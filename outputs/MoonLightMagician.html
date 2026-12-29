@@ -212,6 +212,17 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 const c=document.querySelector('canvas');let g=c.getContext('2d');const $=id=>document.getElementById(id),ui=$('ui'),hud=$('hud'),pause=$('pause'),R=Math.random,T=Math.PI*2,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 let W,H,X,Y,state='menu',p,en,shots,drops,fx,t,kills,boss,spawn,fire,wave,keys={},stick,choice=[],best=0,ac,sound=true
 try{best=+localStorage.moonAtlasBest1||0}catch{}
+const satelliteRadius=100
+// Maximize spacing on the existing screen, even with both extra satellite bonuses.
+function satelliteGrid(count,w,h){
+ let best
+ for(let cols=1;cols<=count;cols++){
+  const rows=Math.ceil(count/cols)
+  const scale=Math.max((cols-1)/(w-28),(rows-1)/(h-28))
+  if(!best||scale<best.scale)best={cols,rows,scale}
+ }
+ return best
+}
 function resize(){
 let scale=Math.min(innerWidth,innerHeight)/(state=="menu"?320:448),dpr=Math.min(devicePixelRatio||1,2,3200/Math.max(innerWidth,innerHeight))
 W=innerWidth/scale;H=innerHeight/scale;X=W/2;Y=H/2;c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr)
@@ -1532,7 +1543,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.22'
+const GAME_VERSION='1.0.23'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1593,7 +1604,7 @@ const sustained=new Set(['cone','wind','pool','quake','well','mine','surf','trai
 const projectile=new Set(['missile','fairy','blade','return','shard','nova','seek','bomb','snow','meteor'])
 function cooldownLabel(s){
  const kind=schools[s.i][3]
- if(kind==='orbit')return '돌진 시'
+ if(kind==='orbit')return s.link?.ok?'위성별 발사 시':'돌진 시'
  if(kind==='blade'&&s.link?.ok)return '검별 발사 시'
  return sustained.has(kind)?'지속 종료 후':projectile.has(kind)?'발사 시':'시전 시'
 }
@@ -1791,6 +1802,7 @@ function visibleEnemy(e){return e.h>0&&Math.abs(e.x-p.x)<=X-e.r-2&&Math.abs(e.y-
 function isInRange(s,e){return visibleEnemy(e)&&dist(e,p)<=reachOf(s)}
 function bladeOrbitRadius(){return 56*reachScale()}
 function rangeDescription(s){
+if(s.i===0&&s.link?.ok)return '위성별 감지 반경 '+satelliteRadius
 if(s.i===7&&s.link?.ok)return '공전 반경 '+fmt(bladeOrbitRadius())+' · 추적 거리 '+fmt(reachOf(s))
 let label=s.i===24||s.i==0&&s.ev!=1?'궤도 반경':[4,15,22].includes(s.i)?'반경':[17,23].includes(s.i)?'감지 거리':'사거리'
 return label+' '+fmt(reachOf(s))
@@ -1803,7 +1815,9 @@ let r=reachOf(s),c=color(s),n=s.l,z=reachScale(),title=(s.link?.ok?s.link.title:
 g.save();g.translate(p.x,p.y);g.lineWidth=1.15;g.strokeStyle=c;g.fillStyle=c+'24';g.setLineDash([5,3])
 function finish(){g.fill();g.stroke()}
 function circle(x,y,r){g.beginPath();g.arc(x,y,r,0,T);finish()}
-if(s.i==2&&s.ev!='circle'){
+if(s.i===0&&s.link?.ok){
+ for(const o of s.units||[])circle(o.dx,o.dy,satelliteRadius)
+}else if(s.i==2&&s.ev!='circle'){
 let w=.52+n*.07;g.beginPath();g.moveTo(0,0);g.arc(0,0,r,face-w,face+w);g.closePath();finish()
 }else if(s.i==0&&s.ev!=1){arc(0,0,r,c+'55',12*z);arc(0,0,r,c,1)}
 else if(s.i===24){arc(0,0,r,c+'55',6*z);arc(0,0,r,c,1)}
@@ -1846,6 +1860,7 @@ return `<section><h3>${title}</h3><table><thead><tr>${headers.map(x=>'<th>'+x+'<
 let skillRows=Object.values(p.skills).map(s=>{
 let i=s.i,ev=s.ev?(i?effects[s.ev]:orbits[s.ev-1]):null
 let details=(skillCardText[schools[i][3]]||schools[i][2])+(ev?'<br><b>'+ev[0]+'</b> · '+evoText(ev[1]):'')
+if(i===0&&s.link?.ok)details='배치 위성 '+satelliteTotal(s)+'개'
 if(i===7&&resonant(7))details=details.replace('35%','40%')
 if(i===2&&s.link?.ok)details="전방위 용의 숨결 · 지속 "+fmt(duration(s.l))+"초";else if(i===2)details+="<br>지속 시간 "+fmt(duration(s.l))+"초 · 시선 방향 추적";if(synced(s.i))details+='<br>✦ '+mageName(s.i)+' · 피해 +25% · '+mageEffect(s.i)
 if(s.link?.ok)details+="<br>✦ "+recipes[i][3]+" · "+recipes[i][4]+" "+recipes[i][5]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
@@ -2127,7 +2142,7 @@ return
 }
 let contacts=[],best=null,limit=o.back?o.l-1.1:o.l
 for(let e of en){
-if(!visibleEnemy(e)||o.seen.has(e)||o.s&&!isInRange(o.s,e))continue
+if(!visibleEnemy(e)||o.seen.has(e)||o.s&&!o.satellite&&!isInRange(o.s,e))continue
 let eta=intercept(o,e)
 if(eta>limit)continue
 if(o.remaining&&o.pierce)contacts.push({e,eta})
@@ -2230,7 +2245,69 @@ case 'trail':zone(p,24+n*3,3);break
 case 'chain':{let o=p,list=[...targets];for(let j=0;j<=n+extraCount(25)&&list.length;j++){list.sort((x,y)=>dist(o,x)-dist(o,y));let e=list.shift();if(!needed(e)){j--;continue}line(o,e,c);hit(s,e,v);o=e}break}
 case 'cross':if(boosted)z*=1.5;if(spec(s))for(let j=0;j<4;j++)beam(s,q,T/8+j*T/4,100*z,v);for(let j=0;j<4;j++)beam(s,q,j*T/4,100*z,v);break
 }}
+function satelliteTotal(s){return s.l+extraCount(0)+(hasRelic(11)?2:0)}
+function deploySatellites(s,count){
+ const {cols,rows,scale}=satelliteGrid(count,W,H),gap=Math.min(2*satelliteRadius,1/scale)
+ // Start with a guaranteed packing, then move each point within free space.
+ const slots=[]
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)slots.push({
+  dx:cols===1?0:(i/(cols-1)-.5)*(W-28),
+  dy:rows===1?0:(j/(rows-1)-.5)*(H-28)
+ })
+ while(slots.length>count)slots.splice(Math.floor(R()*slots.length),1)
+ for(const slot of slots){
+  for(let k=0;k<80;k++){
+   const dx=(R()-.5)*(W-28),dy=(R()-.5)*(H-28)
+   if(slots.every(q=>q===slot||(q.dx-dx)**2+(q.dy-dy)**2>=gap*gap)){
+    Object.assign(slot,{dx,dy});break
+   }
+  }
+ }
+ // For crowded screens try staggered rows. Keep only improvements to the closest pair.
+ if(gap<2*satelliteRadius){
+  let best=gap
+  for(let attempt=0;attempt<6;attempt++){
+   const points=slots.map(o=>({dx:o.dx+R()*12-6,dy:o.dy+R()*12-6}))
+   const limit=(v,r)=>Math.min(r-14,Math.max(14-r,v))
+   for(let step=0;step<60;step++){
+    const aim=2*satelliteRadius-(2*satelliteRadius-best)*step/60
+    for(let i=0;i<count;i++)for(let j=0;j<i;j++){
+     const a=points[i],b=points[j],x=a.dx-b.dx,y=a.dy-b.dy,d=Math.hypot(x,y)
+     if(d>=aim||!d)continue
+     const k=(aim-d)/2/d
+     a.dx+=x*k;a.dy+=y*k;b.dx-=x*k;b.dy-=y*k
+    }
+    for(const a of points){a.dx=limit(a.dx,X);a.dy=limit(a.dy,Y)}
+    let min=2*satelliteRadius
+    for(let i=0;i<count;i++)for(let j=0;j<i;j++)
+     min=Math.min(min,Math.hypot(points[i].dx-points[j].dx,points[i].dy-points[j].dy))
+    if(min>best){best=min;points.forEach((o,i)=>Object.assign(slots[i],o))}
+   }
+  }
+ }
+ s.units=slots.map((o,i)=>({...o,cd:s.units?.[i]?.cd??0}))
+ s.layoutW=W;s.layoutH=H
+}
+function satelliteControl(s,targets){
+ const count=satelliteTotal(s)
+ if(s.units?.length!==count||s.layoutW!==W||s.layoutH!==H)deploySatellites(s,count)
+ for(const o of s.units){
+  o.x=p.x+o.dx;o.y=p.y+o.dy
+  fam.push(o)
+  if(o.cd>t)continue
+  let target=null,nearest=satelliteRadius
+  for(const e of targets){
+   const r=dist(o,e)
+   if(r<=nearest&&needed(e)){nearest=r;target=e}
+  }
+  if(!target)continue
+  shoot(s,o,aimAngle(o,target),68,{satellite:true,pierce:true,l:satelliteRadius/280,tint:schools[7][4]})
+  o.cd=t+skillInterval(0,s.ev)
+  o.flash=t+.15
+ }
+}
 function companions(s,d,targets){
+if(s.i===0&&s.link?.ok)return satelliteControl(s,targets)
 let fairy=s.i==3,z=reachScale();if(fairy)targets=targets.filter(e=>isInRange(s,e))
 s.units??=[]
 while(s.units.length<extraCount(s.i)+s.l*(s.ev=='twins'?2:1)+(hasRelic(fairy?12:11)?2:0))s.units.push({cd:0,phase:0,last:new Map()})
@@ -2401,7 +2478,7 @@ s.vx=(next.x-s.x)/d;s.vy=(next.y-s.y)/d;Object.assign(s,next)
 }else{s.x+=s.vx*d;s.y+=s.vy*d;}s.l-=d
 if(s.bad&&s.l>0&&p.skills[24]?.mirrors)reflectBullet(s,p.skills[24].mirrors)
 if(!s.bad)stunAt(s,10*reachScale())
-if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&(!s.s||isInRange(s.s,e))&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
+if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&(!s.s||s.satellite||isInRange(s.s,e))&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
  if(s.s.i===11)s.s.returning=s.home===p
  hit(s.s,e,s.v)
 }else fragmentHit(s,e);if(!s.pierce||s.remaining&&--s.remaining===0){s.l=0;break}}}
@@ -2808,6 +2885,10 @@ for(let j=0;j<15;j++){let a=j*2.4+t,rho=r*((j*.71+t*.5)%1);dot(rho*Math.cos(a),r
 g.restore()
 }
 function orbArt(o){
+if(o.dx!=null){
+ arc(o.x,o.y,satelliteRadius,o.flash>t?'#91ecff66':'#80daff20',.65)
+ if(o.cd<=t)arc(o.x,o.y,10,'#ffe7ac',1,t*2,t*2+4.6)
+}
 let {x,y,fairy}=o
 if(o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,fairy?'#ff98dc55':'#67e8ff66',j*.24)}
 g.translate(x,y);g.scale(reachScale(),reachScale());g.translate(-x,-y)
@@ -2832,7 +2913,7 @@ else if(o.reflected){
  seg(-12,0,0,0,'#328aff99',3)
  dot(0,0,4,c);dot(0,0,1.7,'#dbfaff');arc(0,0,4.2,'#78dfff',.7)
 }
-else if(o.source===0){path('M-10 0L-4 -1L-4 -4L-2 -1L5 -1L9 0L5 1L-2 1L-4 4L-4 1Z',c,'white')}
+else if(o.satellite){path('M-10 0L-4 -1L-4 -4L-2 -1L5 -1L9 0L5 1L-2 1L-4 4L-4 1Z',c,'white')}
 else if(o.source===3){oval(-3,-3,5,2,c,-.6);oval(-3,3,5,2,c,.6);dot(0,0,2,'white')}
 else if(o.source===24){path('M-8 -3L6 0L-3 3Z',c,'white');seg(-3,3,-1,-1,'white')}
 else if(o.source===26||o.source===21){star(0,0,o.source===26?5:4,c,t*6);dot(0,0,1.5,'white')}
@@ -3349,7 +3430,7 @@ if(s.ev=='inferno')zone32(s,offset(p,face,r*.68),34,3,'trail',18)
 
 }
 const recipes=[
-[7,1,1,'천검성환','돌진 위성이 적을 뚫으면 부채꼴로 세 자루의 검을 펼칩니다.','검 한 자루당 기본 피해 68. 첫 적을 관통한 검은 뒤쪽 대열에서 피해가 20%씩 올라 최대 3회 강화됩니다. 부가 효과 간격 0.075초.'],
+[7,1,1,'위성지배','위성이 화면 곳곳에 흩어져 각자 반경 100 안의 가장 가까운 적에게 비검 한 발을 쏩니다.','기본 7개가 구역을 나눠 지키며 화면이 좁을 때만 일부 겹칩니다. 이동해도 화면에서 자리를 유지하며 위성마다 발사 순간부터 따로 재충전합니다. 비검은 기본 피해 68로 구역 안의 적을 관통합니다.'],
 [25,2,2,'뇌신의 그물','갈래 벼락이 인접한 적들을 그물로 잇고 마지막 매듭을 조입니다.','반경 92 안의 최대 4명에게 각각 68 피해. 둘 이상 연결하면 끝에서 처음으로 전류가 돌아와 반경 29를 32 피해로 덮습니다. 첫 지점에 1초간 전류가 남습니다. 부가 효과 간격 0.075초.'],
 [30,2,1,'화룡의 군세','용의 숨결 속에서 두 불줄기가 서로 반대편으로 휘감겨 나갑니다.','전방위 숨결 중 0.45초마다 관통 화염탄 한 쌍을 발사합니다. 매번 발사 축이 약 40° 회전하며, 화염탄이 지나간 자리에 0.8초간 불길이 남습니다.'],
 [21,2,2,'영혼의 숲','요정의 추적탄이 적을 맞히면 원혼이 깨어나 다른 적을 찾아 옮겨 갑니다.','원혼은 처음 맞은 적을 기억해 되돌아가지 않습니다. 최대 3명을 더 추격하며 기본 피해가 50 → 40 → 32로 줄어듭니다. 부가 효과 간격 0.14초.'],
@@ -3384,7 +3465,6 @@ const recipes=[
 function fragmentHit(o,e){
  const i=o.source,v=o.v
  let power=v
- if(i===0)power*=1+.2*Math.min(3,o.seen.size-1)
  if(i===24&&e.reflection)power*=2
  if(i===26&&o.l<=110*reachScale()/280-.18)power*=1.5
  damage(e,power,false,i)
@@ -3405,7 +3485,7 @@ if(i==22)for(let j=0;j<6;j++)for(let k=1;k<4;k++)zone32(s,offset(p,j*T/6,k*35),2
 }
 function ascendHit(s,e,h){
 let i=s.i,b=s.link.b,c=schools[b][4],a=angle(p,e)
-if(i==7||i==2||i==4||i==15||i==22||i==23)return
+if(i===0||i==7||i==2||i==4||i==15||i==22||i==23)return
 if(i==9){
  e.thorns=e.lock>t&&e.thornUntil>t?Math.min(30,e.thorns+6):0
  e.thornUntil=e.lock=t+.7
@@ -3420,7 +3500,6 @@ if(i==8&&e.h<e.max*.45){
 if((s.ascAt||0)>t)return
 s.ascAt=t+([10,11,16,24,19,3,21,27,29].includes(i)?.14:.075)
 switch(i){
-case 0:fan32(s,e,3,68,a,.95);break
 case 1:{let o=e,count=0;for(let z of en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<92*reachScale()).slice(0,4)){line(o,z,c);damage(z,68,false,s);o=z;count++}if(count>1){line(o,e,c);splash32(s,e,29,32,c)}zone32(s,e,29,1,'trail',24);break}
 case 3:{let z=nextHome({x:e.x,y:e.y,l:110*reachScale()/280,seen:new Set([e])},en.filter(visibleEnemy));if(z)shoot(null,e,angle(e,z),50,{home:z,source:i,tint:c,seen:new Set([e])});break}
 case 5:break

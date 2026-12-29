@@ -94,6 +94,25 @@ for(let i=0;i<31;i++){
 let s=p.skills[i]={i,cd:0,l:7,ev:i===0?1:variants[i][recipes[i][1]-1],link:{a:i,b:recipes[i][0],ok:true,title:recipes[i][3]}}
 en=[];fields=[];delay=[];shots=[];fx=[]
 for(let j=0;j<10;j++)Object.assign(enemy(1,i===24?reachOf(s):j===0?12:45),{h:1e6,max:1e6})
+if(i===0){
+ for(const [w,h] of [[448,448],[448,800],[680,448]])for(const n of [7,9,11]){
+  W=w;H=h;X=w/2;Y=h/2;deploySatellites(s,n)
+  const minGap=n===11&&w===h?139:200
+  for(const o of s.units){
+   if(Math.abs(o.dx)>X||Math.abs(o.dy)>Y||s.units.some(q=>q!==o&&Math.hypot(q.dx-o.dx,q.dy-o.dy)<minGap-1e-6))throw Error('satellite spacing')
+  }
+ }
+ resize();en=[];magic(.01)
+ const [u,v]=s.units
+ const pos=offset(u,angle(u,p),101)
+ satelliteControl(s,[{...pos,h:1e6}])
+ if(u.cd>t)throw Error('satellite out of range')
+ shots=[];s.units.forEach(o=>o.cd=0)
+ const a=Object.assign(enemy(1,1),offset(u,angle(u,p),40),{h:1e6,max:1e6})
+ const b=Object.assign(enemy(1,1),offset(v,angle(v,p),40),{h:1e6,max:1e6})
+ magic(.01);magic(.01)
+ if(shots.length!==2||shots.some(o=>!o.satellite)||u.cd<=t||v.cd<=t)throw Error('independent satellite fire')
+}
 for(let j=0;j<94;j++){
 t+=.016;magic(.016)
 if(j%22===0)draw()
