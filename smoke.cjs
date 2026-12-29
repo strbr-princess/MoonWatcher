@@ -182,4 +182,23 @@ console.log(await ev(()=>{
  state='paused'
  return 'choice protection passed'
 }))
+await a.reload()
+console.log(await ev(()=>{
+ const version=document.querySelector('.gameVersion')
+ if(version.textContent!=='v'+GAME_VERSION||version.getBoundingClientRect().right<innerWidth-30)throw Error('version')
+ mapStage=1;setup();start();p.skills[30].l=7
+ for(let j=0;j<passive.length*7;j++){
+   rollChoices()
+   const card=document.querySelector('.card.pass')
+   if(!card||card.textContent.includes('진화 가능')||!card.textContent.includes('/ 7'))throw Error('passive card')
+   pick(0)
+ }
+ rollChoices()
+ const expected=[72,28.8,120,172.8,57.6,57.6,9.6,72,48]
+ if(expected.some((x,i)=>Math.abs(bonus(i)-x)>1e-6)||Math.abs(reachScale()-1.48)>1e-6)throw Error('passive scaling')
+ if(choice.length||p.u.some(v=>v!==7)||p.max!==220||Math.abs(hasteFactor()-.712)>1e-6)throw Error('passive cap')
+ pausePanel()
+ if(!ui.innerText.includes('받는 피해 −57.6%')||ui.innerText.split('7 / 7').length<10)throw Error('passive totals')
+ return [GAME_VERSION,p.u]
+}))
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})

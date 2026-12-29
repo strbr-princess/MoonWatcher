@@ -346,8 +346,23 @@ const schools=[
 ['심연','심판','체력이 낮은 적부터 처형 타격 +1회','judge','#ce81ff']
 ]
 schools.push(['매직 미사일','매직 미사일','가까운 적에게 마력탄 발사 · 4·7레벨에 탄 수 증가','missile','#94e6ff'])
-const MISSILE=30,PASS=31
-const passive=[['마력','모든 공격력 +15%'],['가속','시전 완료 후 쿨타임 −6%'],['활력','최대 체력 +25 · 즉시 45 회복'],['인력','보석 획득 거리 +36'],['순풍','이동 속도 +12'],['보호막','받는 피해 −12%'],['재생','5초마다 체력 2 회복'],['통찰','획득 경험치 +15%'],['범위','공격 사거리와 효과 범위 +10%']]
+const MISSILE=30,PASS=31,PASSIVE_MAX=7
+// Level 7 grants 120% of the former four-level total.
+const passive=[
+ ['마력','공격력',72,'%'],['가속','쿨타임',28.8,'%'],['활력','최대 체력',120,''],
+ ['인력','획득 거리',172.8,''],['순풍','이동 속도',57.6,''],['보호막','받는 피해',57.6,'%'],
+ ['재생','5초당 회복',9.6,''],['통찰','경험치',72,'%'],['범위','사거리·범위',48,'%']
+]
+function bonus(i,lv=p.u[i]){
+ const amount=passive[i][2]*lv/PASSIVE_MAX
+ return i===2?Math.round(amount):amount
+}
+function vitalityHeal(lv){return Math.round(216*lv/PASSIVE_MAX)-Math.round(216*(lv-1)/PASSIVE_MAX)}
+function passiveText(i,lv,step=false){
+ const [,label,,unit]=passive[i],sign=i===1||i===5?'−':'+'
+ const amount=bonus(i,lv)-(step?bonus(i,lv-1):0)
+ return label+' '+sign+fmt(amount)+unit+(step&&i===2?' · 즉시 '+vitalityHeal(lv)+' 회복':'')
+}
 const effects={storm:['뇌우','낙뢰 수 2배'],fork:['갈래 번개','낙뢰마다 주변 적 최대 3명에게 절반의 피해'],inferno:['화염 지대','숨결이 지나간 자리에 3초간 불길 생성'],circle:['용의 포효','모든 방향에 화염 발사'],twins:['쌍둥이 요정','요정 수 2배'],hunt:['추적의 축복','요정 마법탄이 적을 추적하며 관통'],power:['마력 해방','직접 피해 2배'],speed:['고속 영창','쿨타임 절반'],burst:['연쇄 폭발','명중 지점 주변에 추가 피해 50%'],freeze:['절대 영도','명중한 적을 1초간 속박'],blood:['생명 수확','명중 시 체력 3 회복 · 재사용 1초'],echo:['이중 영창','매 시전 0.25초 뒤 한 번 더 발동'],execute:['사형 선고','체력 35% 이하인 적에게 피해 3배']}
 const orbits=[['궤도붕괴','정지해 대기하다 사거리 안의 적에게 돌진하고 귀환 · 왕복 경로 전체 관통'],['원심강화','위성 회전 속도 2.5배'],['폭발위성','접촉한 적 최대 체력의 12%만큼 주변에 폭발 피해']]
 const variants=['','storm fork echo','inferno circle speed','twins hunt speed','power echo blood','freeze echo power','blood speed burst','execute freeze echo','burst speed blood','freeze power echo','echo execute burst','speed freeze power','burst blood speed','execute echo power','blood power speed','burst echo execute','power freeze speed','blood burst echo','freeze execute speed','burst power echo','execute speed power','blood freeze burst','power echo freeze','blood execute speed','burst freeze echo','power blood speed','echo execute freeze','burst speed power','blood echo execute','speed burst blood','echo speed burst'].map(s=>s.split(' '))
@@ -1044,7 +1059,7 @@ if(o.v===3||o.v===10){
 let key=o.v===3?'yellow':'red',last=p[key]
 p[key]={n:(last?.until>t?last.n:0)+o.v,until:t+1.6}
 }
-if(p.lv<p.cap)p.xp+=o.xp*(1+.15*p.u[7]+p.mods[3])
+if(p.lv<p.cap)p.xp+=o.xp*(1+bonus(7)/100+p.mods[3])
 if(hasRelic(5)&&o.v>=3)recover(o.v==10?12:3)
 }
 o.v=0
@@ -1219,12 +1234,12 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.5'
+const GAME_VERSION='1.0.6'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
 function xpFor(l){return Math.round((10+1.18*l+.0105*l*l)*(1.14+.05*l))}
-function hasteFactor(){return (1-.06*p.u[1])/(1+p.mods[4])/(p.moving&&hasRelic(26)?1.35:1)}
+function hasteFactor(){return (1-bonus(1)/100)/(1+p.mods[4])/(p.moving&&hasRelic(26)?1.35:1)}
 function retimeSkills(old){
 let ratio=hasteFactor()/old
 for(let s of Object.values(p.skills)){
@@ -1237,7 +1252,7 @@ let base=id===7&&hasRelic(17)?.05:id===8&&hasRelic(18)?.15:0
 return 1-(1-base)*(1-p.mods[id])
 }
 function seedJewels(count,rare){
-let angle=R()*T,r=95+36*p.u[3]+p.mods[2]
+let angle=R()*T,r=95+bonus(3)+p.mods[2]
 for(let i=0;i<count;i++){
 let o=offset(p,angle+i*T/count,r+R()*15)
 drops.push({...o,v:rare&&i===0?10:3,xp:1})
@@ -1291,11 +1306,11 @@ s.casting=false;s.cd=skillInterval(s.i,s.ev);s.recharge=s.cd
 function fmt(n){return String(+n.toFixed(2))}
 function schoolPower(i){if(p.retired[i])return 1;return (1+p.mods[0])*(1+.05*save.ranks[i]+(i===save.main?.25:0))*(synced(i)?1.25:1)}
 function damageStats(i,n){
-if(i==MISSILE)return [['타격 피해',missileDamage(n)*schoolPower(i)*(1+p.u[0]*.15),''],['최대 발사 수',missileCount(n),'발'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i),'초']]
+if(i==MISSILE)return [['타격 피해',missileDamage(n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 발사 수',missileCount(n),'발'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i),'초']]
 let v=14+n*4
 let mult=[1,1,.75,1,1,1.6,.46,1,1.6,.46,2,1,1.6,1.6,.46,1,.58,2,.46,1,2,1,1,.46,1.6,1,1,1,1,1.6][i]
 let amount=i===0?14+2*n:i===1?28+3*n:i===3?14:v*mult
-let rows=[[i==2?'피해 / 0.2초':mult==.46?'피해 / 0.35초':'타격 피해',amount*schoolPower(i)*(1+p.u[0]*.15),'']]
+let rows=[[i==2?'피해 / 0.2초':mult==.46?'피해 / 0.35초':'타격 피해',amount*schoolPower(i)*(1+bonus(0)/100),'']]
 if([0,1,3,5,7,8,11,13,21,26,27,29].includes(i))rows.push(['수량',n+((i==0&&hasRelic(11)||i==3&&hasRelic(12))?2:0),''])
 if(i==16||i==19)rows.push(['발사 수',n*2+4,'발'])
 if(i==12||i==25)rows.push([i==12?'지진 횟수':'최대 대상',n+1,''])
@@ -1303,7 +1318,7 @@ if(i==2)rows.push(['지속 시간',duration(n),'초'],['화염 각도',Math.roun
 if([4,15,22].includes(i))rows.push(['반경',78+10*n,''])
 if(i==15)rows.push(['정지 시간',1+n*.15,'초'])
 if(i==20)rows.push(['체력 회복',1+n*.4,''])
-if(i==29)rows.push(['체력 절반 미만',v*3*schoolPower(i)*(1+p.u[0]*.15),''])
+if(i==29)rows.push(['체력 절반 미만',v*3*schoolPower(i)*(1+bonus(0)/100),''])
 let field={6:[32+n*2,1.7],9:[38+4*n,3],14:[38+4*n,3],17:[43+3*n,12],18:[35+n*4,1.6],23:[24+n*3,3]}[i]
 if(field)rows.push(['반경',field[0],''],[i==17?'최대 유지':'지속 시간',field[1],'초'])
 if(i==5)rows.push(['낙하 지연',.55,'초'])
@@ -1319,7 +1334,10 @@ function compareStats(i,n){
 let ps=i>=PASS,k=i-PASS
 function get(l){
 if(!ps)return damageStats(i,l)
-return [[[ "공격력",100+15*l,"%"]],[["쿨타임",100-6*l,"%"]],[["최대 체력",100+25*l,""],["즉시 회복",45,""]],[["획득 거리",65+36*l,""]],[["이동 속도",86+12*l,""]],[["받는 피해",100-12*l,"%"]],[["5초당 회복",2*l,""]],[["경험치",100+15*l,"%"]],[["사거리·범위",100+10*l,"%"]]][k]
+const [,label,,unit]=passive[k],base=[100,100,100,65,86,100,0,100,100][k]
+const stats=[[label,base+(k===1||k===5?-1:1)*bonus(k,l),unit]]
+if(k===2)stats.push(['즉시 회복',vitalityHeal(n),''])
+return stats
 }
 let now=get(n-1),after=get(n)
 return '<div class=statbox>'+after.map(([label,val,u],j)=>{
@@ -1428,7 +1446,7 @@ if([30,60,100].includes(p.lv))p.tokens++
 rollChoices()
 }
 function rollChoices(){
-let active=p.roster.filter(i=>p.skills[i]&&p.skills[i].l<7),fresh=p.roster.filter(i=>!p.skills[i]&&!p.retired[i]),pass=passive.map((s,i)=>PASS+i).filter(i=>p.u[i-PASS]<4)
+let active=p.roster.filter(i=>p.skills[i]&&p.skills[i].l<7),fresh=p.roster.filter(i=>!p.skills[i]&&!p.retired[i]),pass=passive.map((s,i)=>PASS+i).filter(i=>p.u[i-PASS]<PASSIVE_MAX)
 choice=[]
 function take(pool){if(pool.length)choice.push(pool.splice(Math.floor(R()*pool.length),1)[0])}
 take(active.length?active:fresh);take(pass)
@@ -1441,7 +1459,7 @@ const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하
 function showLevel(){
 panel('up',`<small>LEVEL ${p.lv}${p.opening?"　·　시작 선택 "+(11-p.opening)+" / 10":""}</small><h1>${p.lv>=p.cap?'최고 레벨 달성':choice.length?'마법 습득':'모든 강화 완료'}</h1><p>${[30,60,100].includes(p.lv)?'✦ 합성 기회 +1　·　나중에 사용 가능':choice.length?'피해량은 연구·전공·패시브 반영　·　일시 효과 제외':'이후 레벨마다 체력 3 회복'}</p>`+'<div class=cards>'+choice.map((i,j)=>{
 let a=i>=PASS,k=i-PASS,l=(a?p.u[k]:p.skills[i]?.l||0)+1
-return `<button class="card ${a?'pass':''}" onclick="pick(${j})"><span style="color:${a?'#81f7d5':schools[i][4]}">${a?'패시브':'스킬 · '+nameOf(i)}</span>${j+1}. ${a?passive[k][0]:schools[i][1]}<em class="${a?'gain':''}">${a?passive[k][1]:(skillCardText[schools[i][3]]??schools[i][2])}</em>${compareStats(i,l)}<div class=tag>${l==1?'신규　':l==7?'진화 가능　':''}Lv. ${l} / ${a?4:7}</div></button>`
+return `<button class="card ${a?'pass':''}" onclick="pick(${j})"><span style="color:${a?'#81f7d5':schools[i][4]}">${a?'패시브':'스킬 · '+nameOf(i)}</span>${j+1}. ${a?passive[k][0]:schools[i][1]}<em class="${a?'gain':''}">${a?passiveText(k,l,true):(skillCardText[schools[i][3]]??schools[i][2])}</em>${compareStats(i,l)}<div class=tag>${l==1?'신규　':!a&&l==7?'진화 가능　':a&&l===PASSIVE_MAX?'최대　':''}Lv. ${l} / ${a?PASSIVE_MAX:7}</div></button>`
 }).join('')+'</div><div style="margin-top:18px">'+fuseButton()+(choice.length?'':'<button class=mini onclick="play()">계속하기</button>')+'</div>')
 }
 
@@ -1451,13 +1469,13 @@ if(state!=='evolve')continueOpening()
 function applyChoice(i){
 protectChoice()
 if(p.opening)p.opening--
-if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max+=25;recover(45)}}
+if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max=100+bonus(2);recover(vitalityHeal(p.u[2]))}}
 }
 function continueOpening(){if(p.opening>0)rollChoices();else play()}
 function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mageName(save.mage)+'　·　'+nameOf(save.main)+(p.retired[save.main]?' (보너스 종료)':synced(save.main)?' (시너지)':'')+'　·　Lv. '+p.lv+'<br>'+p.bonds.map(b=>b.title+' · '+(b.ok?'공식':'비공식')).join(' / ')+'<br>'+Object.values(p.skills).map(s=>schools[s.i][1]+' '+s.l+(s.ev?' ('+(s.i?effects[s.ev]:orbits[s.ev-1])[0]+')':'')).join('　')+'<br>'+passive.map((a,i)=>p.u[i]?a[0]+' '+p.u[i]:'').filter(Boolean).join('　')+'</p>'}
 
 const shotReach=[49,170,0,140,0,165,160,157,165,147,183,125,0,150,145,0,123,108,160,145,122,173,0,92,160,156,175,154,160,158,145]
-function reachScale(){return 1+p.mods[1]+.1*(p.u[8]||0)}
+function reachScale(){return 1+p.mods[1]+bonus(8)/100}
 function rangeOf(i,n=1,ev=''){
 let z=i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1):shotReach[i]
 return z*reachScale()
@@ -1524,8 +1542,8 @@ if(s.link?.ok)details+="<br>✦ "+recipes[i][3]+" · "+recipes[i][4]+" · 주력
 let interval=i==0&&s.ev!=1?'상시 유지':(i===7&&s.link?.ok?'검별 귀환 후 ':i===0?'귀환 후 ':'완료 후 ')+fmt(skillInterval(i,s.ev))+'초'
 return ['<strong style="color:'+color(s)+'">'+(s.link?.ok?s.link.title:schools[i][1])+'</strong>',s.l+' / 7',rangeDescription(s)+'<br>'+interval,details]
 })
-let totals=['공격력 +'+15*p.u[0]+'%','쿨타임 −'+6*p.u[1]+'%','최대 체력 +'+25*p.u[2],'획득 거리 +'+36*p.u[3],'이동 속도 +'+12*p.u[4],'받는 피해 −'+12*p.u[5]+'%','5초마다 체력 '+2*p.u[6]+' 회복','경험치 +'+15*p.u[7]+'%','사거리·효과 범위 +'+10*p.u[8]+'%']
-let pass=passive.flatMap(([name],i)=>p.u[i]?[[name,p.u[i]+' / 4',totals[i]]]:[])
+let totals=passive.map((_,i)=>passiveText(i,p.u[i]))
+let pass=passive.flatMap(([name],i)=>p.u[i]?[[name,p.u[i]+' / '+PASSIVE_MAX,totals[i]]]:[])
 let loot=p.relics.map(i=>["유물 · "+relics[i][1],i>=23&&i<=26?(p.moving===(i>=25)?i===25?'+'+fmt(p.motion*.3)+'%':'적용':'대기'):i==4&&p.revived?'소진':(i==1||i==2)&&!p.skills[MISSILE]?'비활성':'적용',relics[i][2]])
 let fair=gifts.map(([name,c,dur,desc],i)=>['<strong style="color:'+c+'">'+name+'</strong>',p.spawned[i]+' / '+p.taken[i],desc+(dur?' · '+dur+'초':'')+(p.boost[i]>t?' · 남은 '+Math.ceil(p.boost[i]-t)+'초':'')])
 panel('paused',`<div class="sheet pauseSheet"><div class=row><strong>일시 정지　${clock()}　Lv. ${p.lv} / ${p.cap}</strong><div class=nav><button class=ghost onclick="tasks()">도전과제 · 업적</button><button onclick="play()">계속하기</button><button class=ghost onclick="end(false)">전투 종료</button></div></div>
@@ -1583,7 +1601,7 @@ return s?v*(s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPow
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
-return fixed?v:v*(p.moving?(hasRelic(25)?1+p.motion*.003:1):(hasRelic(24)?1.4:1))*(hasRelic(16)&&(e.group||e.n===4)?1.35:1)*(1+.04*Math.max(0,p.lv-BASE_CAP))*(1+p.u[0]*.15)*(p.boost[3]>when?1.8:1)
+return fixed?v:v*(p.moving?(hasRelic(25)?1+p.motion*.003:1):(hasRelic(24)?1.4:1))*(hasRelic(16)&&(e.group||e.n===4)?1.35:1)*(1+.04*Math.max(0,p.lv-BASE_CAP))*(1+bonus(0)/100)*(p.boost[3]>when?1.8:1)
 }
 // Rebuild reservations each simulation step. No contribution survives a miss or expiry.
 function needed(e){return e.h>(e.incoming||0)+1e-7}
@@ -1831,7 +1849,7 @@ function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
 if(hasRelic(20)&&t>=p.barrier){p.barrier=t+18;p.inv=.65;shots=shots.filter(o=>!o.bad||dist(o,p)>110);ring(p,110,'#ffeca0');return}
 if(p.mods[10]&&R()<p.mods[10]){p.inv=.65;ring(p,22,'#a6edff');return}
 if(hasRelic(21)&&t>=p.coldAt){p.coldAt=t+8;ring(p,115,'#73f6ff');for(let e of en)if(dist(e,p)<115)e.lock=Math.max(e.lock||0,t+3)}
-p.lastHurt=t;p.hp-=Math.round(v*(!p.moving&&hasRelic(23)?.65:1)*((1-.12*p.u[5])/(1+p.mods[6])));p.inv=.65;tone(95,.2)
+p.lastHurt=t;p.hp-=Math.round(v*(!p.moving&&hasRelic(23)?.65:1)*((1-bonus(5)/100)/(1+p.mods[6])));p.inv=.65;tone(95,.2)
 if(hasRelic(8)&&p.sand<=t){p.sand=t+15;for(let e of en)e.lock=t+2;for(let o of shots)if(o.bad&&dist(o,p)<135)o.l=0;ring(p,135,'#f7e0a5')}
 if(p.hp<=0&&hasRelic(4)&&!p.revived){p.revived=true;p.hp=p.max/2;p.inv=5;p.message='불사조 깃털 · 부활';p.until=t+3;ring(p,100,'#ff9d52')}}}
 let raid=null,nextElite=ELITE_INTERVAL,quiet=0
@@ -2083,7 +2101,7 @@ if(p.auto&&!dx&&!dy){
  const target=autoTarget()
  if(target){dx=target.x-p.x;dy=target.y-p.y}
 }
-let ox=p.x,oy=p.y,m=(86+12*u[4]+p.mods[5])*(p.boost[4]>t?1.5:1)*d/Math.max(1,Math.hypot(dx,dy));p.x+=dx*m;p.y+=dy*m
+let ox=p.x,oy=p.y,m=(86+bonus(4)+p.mods[5])*(p.boost[4]>t?1.5:1)*d/Math.max(1,Math.hypot(dx,dy));p.x+=dx*m;p.y+=dy*m
 let oldSpeed=hasteFactor()
 siegeTick()
 p.motion=Math.min(Math.hypot(dx*m,dy*m),Math.hypot(p.x-ox,p.y-oy))/Math.max(.000001,d)
@@ -2091,7 +2109,7 @@ p.moving=p.motion>.01
 if(oldSpeed!==hasteFactor())retimeSkills(oldSpeed)
 stepLoot(d);dangerTick();relicPulse();waves(d);if(t>=bossTime()&&!boss){boss=enemy(4,156);p.message=land()[1]+' · '+land()[5];p.until=t+3}
 population(d)
-if(p.moving){p.travel+=d;face=Math.atan2(dy,dx);p.walk+=d*(13+u[4])}if((regen+=d)>=5){regen=0;recover(2*u[6])}
+if(p.moving){p.travel+=d;face=Math.atan2(dy,dx);p.walk+=d*(13+u[4])}if((regen+=d)>=5){regen=0;recover(bonus(6))}
 for(let e of en){e.oldX=e.x;e.oldY=e.y;let r=dist(p,e)||.01;e.hit-=d;if(e.burn>t)damage(e,d*24,false,e.burnSource);e.orb-=d
 if(specialMove(e,d,r))continue;if(!e.guard&&r>Math.hypot(X,Y)+90){let a=R()*T;e.x=p.x+Math.cos(a)*(Math.hypot(X,Y)+10);e.y=p.y+Math.sin(a)*(Math.hypot(X,Y)+10);continue}
 let v=(e.n==4&&r>135?155:e.speed+Math.min(t,bossTime())*.009)*d/r*(e.lock>t?0:e.slow>t?.4:1);let sway=e.n===4||e.group||e.horde||r<38?0:e.era===1?.56*Math.sin(3*t+e.phase):e.era===2?.32*Math.sin(5*t+e.phase):0
@@ -2107,7 +2125,7 @@ if(e.n==4)bossAttackTick(e,d)
 for(let e of en){e.dx=(e.x-e.oldX)/d;e.dy=(e.y-e.oldY)/d;if(Math.abs(e.dx)+Math.abs(e.dy)>330)e.dx=e.dy=0}
 magic(d)
 for(let o of drops){let r=dist(o,p);if(r<11){takeDrop(o)}
-else if(o.pull||r<65+36*u[3]+p.mods[2]){o.x+=(p.x-o.x)*d*240/r;o.y+=(p.y-o.y)*d*240/r}}
+else if(o.pull||r<65+bonus(3)+p.mods[2]){o.x+=(p.x-o.x)*d*240/r;o.y+=(p.y-o.y)*d*240/r}}
 drops=drops.filter(o=>o.v);fx=fx.filter(f=>(f.l-=d)>0)
 progress();if(p.hp<=0)end(false);else if(p.rewards.length)offerRelic();else if(boss&&boss.h<=0)end(true);else if(openEncounter())return;else if(p.lv<p.cap&&p.xp>=p.need)level()
 }
@@ -2320,7 +2338,7 @@ visuals();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(true);siegeArt
 
 if(p.skills[2]||p.skills[6]||p.skills[12]||p.skills[24]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
-let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+Math.max(0,p.hp)+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":Math.floor(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
+let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":Math.floor(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
 if(p.auto&&state==='play')html+='<span style="position:fixed;bottom:3%;left:2%;color:#ffdb83;font-size:12px">자동 모드</span>'
 if(p.tokens&&state=='play')html+='<button class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0" onclick="openFusion()" '+(available().length>=2?'':'disabled')+'>✦ 합성 '+p.tokens+'회</button>';if(boss)html+='<div class=bossHP style="position:fixed;bottom:4%;left:50%;transform:translateX(-50%);text-align:center">'+land()[1]+'<i><b style="background:#f34866;width:'+Math.max(0,100*boss.h/boss.max)+'%"></b></i></div>'
