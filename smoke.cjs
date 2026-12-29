@@ -112,13 +112,18 @@ if(i===0){
   }
  }
  resize();en=[];magic(.01)
- const clock=t,old=s.units.map(o=>({...o}))
- t=s.redeployAt-.01;fam=[];satelliteControl(s,[])
- if(s.units.some((o,k)=>o.dx!==old[k].dx||o.dy!==old[k].dy))throw Error('early relocation')
- s.units[0].cd=t+1
- t=s.redeployAt;fam=[];satelliteControl(s,[])
- if(s.redeployAt!==t+10||s.units[0].cd<=t||s.units.some((o,k)=>Math.hypot(o.dx-old[k].dx,o.dy-old[k].dy)<100))throw Error('satellite timer')
- draw();t=clock;s.units.forEach(o=>{o.cd=0;delete o.jumped})
+ const clock=t,old=s.units.map(o=>({...o})),dest=s.flight.at(-1)
+ s.units[0].cd=t+6
+ for(let j=1;j<=51;j++){
+  t=clock+j/10;fam=[];satelliteControl(s,[])
+  if(!s.units.some(o=>Math.hypot(o.dx,o.dy)<=100.00001))throw Error('flight coverage')
+  const gap=(a,b)=>Math.hypot(a.dx-b.dx,a.dy-b.dy)
+  if(j===25&&s.units.some((o,i)=>gap(o,old[i])<1e-6))throw Error('stationary satellite')
+  if(j===50&&s.units.some((o,i)=>gap(o,dest[i])>.001||gap(o,old[i])<100))throw Error('flight arrival')
+  if(j===51&&s.units.some((o,i)=>gap(o,dest[i])<1e-6))throw Error('flight restart')
+ }
+ if(s.units[0].cd<=t)throw Error('satellite cooldown')
+ draw();t=clock;s.flight=null;fam=[];satelliteControl(s,[]);s.units.forEach(o=>o.cd=0)
  const [u,v]=s.units
  const pos=offset(u,angle(u,p),101)
  satelliteControl(s,[{...pos,h:1e6}])

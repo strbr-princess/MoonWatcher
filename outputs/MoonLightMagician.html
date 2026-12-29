@@ -1637,7 +1637,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.26'
+const GAME_VERSION='1.0.27'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2410,18 +2410,110 @@ function deploySatellites(s,count){
  const units=[]
  owner.forEach((i,j)=>{
   const o=previous[i]||{cd:0}
-  if(o.dx!=null)Object.assign(o,{fromX:o.dx,fromY:o.dy,jumped:t})
   units[i]=Object.assign(o,slots[j])
  })
  s.units=units
- s.redeployAt??=t+10
  s.layoutW=W;s.layoutH=H
 }
+const satelliteLeg=5,flightSteps=12
+function satellitePath(s){
+ const units=s.units,n=units.length
+ const from=units.map(({dx,dy})=>({dx,dy}))
+ const next={units:from.map(o=>({...o}))}
+ deploySatellites(next,n)
+ const to=next.units
+ const distance=(a,b)=>Math.hypot(a.dx-b.dx,a.dy-b.dy)
+ // Shorter assignments avoid sending opposite satellites through one another.
+ for(let pass=0;pass<3;pass++)for(let i=0;i<n;i++)for(let j=0;j<i;j++){
+  const a=distance(from[i],to[j]),b=distance(from[j],to[i])
+  if(a>=100&&b>=100&&a*a+b*b<distance(from[i],to[i])**2+distance(from[j],to[j])**2){
+   const tmp=to[i];to[i]=to[j];to[j]=tmp
+  }
+ }
+ const guard=list=>list.findIndex(o=>Math.hypot(o.dx,o.dy)<=satelliteRadius)
+ const first=guard(from),last=guard(to),half=flightSteps/2
+ const frames=Array.from({length:flightSteps+1},(_,k)=>from.map((o,i)=>({
+  dx:o.dx+(to[i].dx-o.dx)*k/flightSteps,dy:o.dy+(to[i].dy-o.dy)*k/flightSteps
+ })))
+ frames[flightSteps]=to
+ // Smooth the paths, pushing close neighbors apart. Both guards cover the midpoint.
+ // Straight interpolation inside each half keeps its guard inside the radius.
+ for(let pass=0;pass<16;pass++)for(let k=1;k<flightSteps;k++){
+  const row=frames[k]
+  for(let i=0;i<n;i++){
+   const a=row[i],prev=frames[k-1][i],after=frames[k+1][i]
+   a.dx+=(prev.dx+after.dx-2*a.dx)*.3
+   a.dy+=(prev.dy+after.dy-2*a.dy)*.3
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<i;j++){
+   const a=row[i],b=row[j],d=distance(a,b)
+   if(d>=2*satelliteRadius)continue
+   const push=(2*satelliteRadius-d)*.32/(d||1)
+   const x=d?(a.dx-b.dx)*push:push,y=(a.dy-b.dy)*push
+   a.dx+=x;a.dy+=y;b.dx-=x;b.dy-=y
+  }
+  row.forEach((o,i)=>{
+   o.dx=Math.max(14-X,Math.min(X-14,o.dx))
+   o.dy=Math.max(14-Y,Math.min(Y-14,o.dy))
+   if((k<=half&&i===first)||(k>=half&&i===last)){
+    const scale=Math.min(1,(satelliteRadius-.1)/(Math.hypot(o.dx,o.dy)||1))
+    o.dx*=scale;o.dy*=scale
+   }
+  })
+ }
+ // Keep forward motion where separation pushes successive points onto the same edge.
+ for(let i=0;i<n;i++){
+  const a=from[i],b=to[i],middle={dx:(a.dx+b.dx)/2,dy:(a.dy+b.dy)/2}
+  if(i===first||i===last){
+   const factor=Math.min(1,90/(Math.hypot(middle.dx,middle.dy)||1))
+   middle.dx*=factor;middle.dy*=factor
+  }
+  for(let k=1;k<flightSteps;k++){
+   const left=k<=half?a:middle,right=k<=half?middle:b
+   const u=k<=half?k/half:(k-half)/half,o=frames[k][i]
+   o.dx=.82*o.dx+.18*(left.dx+(right.dx-left.dx)*u)
+   o.dy=.82*o.dy+.18*(left.dy+(right.dy-left.dy)*u)
+  }
+ }
+ return frames
+}
+function planSatelliteFlight(s,start){
+ // Compare closest approaches along the segments, including between samples.
+ let best=-1
+ for(let attempt=0;attempt<4&&best<65;attempt++){
+  const frames=satellitePath(s)
+  let gap=Infinity
+  for(let k=1;k<frames.length;k++){
+   const a=frames[k-1],b=frames[k]
+   for(let i=0;i<a.length;i++)for(let j=0;j<i;j++){
+    const x=a[i].dx-a[j].dx,y=a[i].dy-a[j].dy
+    const vx=b[i].dx-b[j].dx-x,vy=b[i].dy-b[j].dy-y
+    const u=Math.max(0,Math.min(1,-(x*vx+y*vy)/(vx*vx+vy*vy||1)))
+    gap=Math.min(gap,Math.hypot(x+vx*u,y+vy*u))
+   }
+  }
+  if(gap>best){s.flight=frames;best=gap}
+ }
+ s.flightStart=start
+}
+function moveSatellites(s,count){
+ if(!s.flight||s.units.length!==count||s.layoutW!==W||s.layoutH!==H){
+  deploySatellites(s,count)
+  planSatelliteFlight(s,t)
+ }
+ while(t>=s.flightStart+satelliteLeg){
+  s.units.forEach((o,i)=>Object.assign(o,s.flight[flightSteps][i]))
+  planSatelliteFlight(s,s.flightStart+satelliteLeg)
+ }
+ const step=Math.max(0,(t-s.flightStart)*flightSteps/satelliteLeg)
+ const k=Math.min(flightSteps-1,Math.floor(step)),u=step-k
+ s.units.forEach((o,i)=>{
+  const a=s.flight[k][i],b=s.flight[k+1][i]
+  o.dx=a.dx+(b.dx-a.dx)*u;o.dy=a.dy+(b.dy-a.dy)*u
+ })
+}
 function satelliteControl(s,targets){
- const count=satelliteTotal(s)
- const due=t+1e-8>=s.redeployAt
- if(due||s.units?.length!==count||s.layoutW!==W||s.layoutH!==H)deploySatellites(s,count)
- if(due)s.redeployAt+=10
+ moveSatellites(s,satelliteTotal(s))
  for(const o of s.units){
   o.x=p.x+o.dx;o.y=p.y+o.dy
   fam.push(o)
@@ -3019,13 +3111,6 @@ g.restore()
 }
 function orbArt(o){
 if(o.dx!=null){
- if(t-o.jumped<.42){
-  const fade=1-(t-o.jumped)/.42
-  g.save();g.globalAlpha*=fade
-  seg(o.x+(o.fromX-o.dx)*fade,o.y+(o.fromY-o.dy)*fade,o.x,o.y,'#8bddff80',1.6)
-  star(o.x,o.y,16*fade,'#d9fbff',t*4)
-  g.restore()
- }
  arc(o.x,o.y,satelliteRadius,o.flash>t?'#91ecff66':'#80daff20',.65)
  if(o.cd<=t)arc(o.x,o.y,10,'#ffe7ac',1,t*2,t*2+4.6)
 }
@@ -3570,7 +3655,7 @@ if(s.ev=='inferno')zone32(s,offset(p,face,r*.68),34,3,'trail',18)
 
 }
 const recipes=[
-[7,1,1,'위성지배','위성이 화면 곳곳에 흩어져 각자 반경 100 안의 가장 가까운 적에게 비검 한 발을 쏩니다.','기본 7개가 구역을 나눠 지키며 적어도 한 위성은 항상 시전자를 감지 반경 안에 둡니다. 화면이 좁을 때만 일부 겹칩니다. 10초마다 각 위성이 직전 위치에서 100 이상 떨어진 무작위 지점으로 이동합니다. 위성마다 발사 순간부터 따로 재충전합니다. 비검은 기본 피해 68로 구역 안의 적을 관통합니다.'],
+[7,1,1,'위성지배','위성이 화면 곳곳에 흩어져 각자 반경 100 안의 가장 가까운 적에게 비검 한 발을 쏩니다.','기본 7개가 구역을 나눠 지키며 적어도 한 위성은 항상 시전자를 감지 반경 안에 둡니다. 각 위성이 5초에 걸쳐 100 이상 떨어진 무작위 지점으로 이동한 뒤 곧바로 다음 지점으로 향합니다. 이동 중에도 비검을 발사합니다. 위성마다 발사 순간부터 따로 재충전합니다. 비검은 기본 피해 68로 구역 안의 적을 관통합니다.'],
 [25,2,2,'뇌신의 그물','갈래 벼락이 인접한 적들을 그물로 잇고 마지막 매듭을 조입니다.','반경 92 안의 최대 4명에게 각각 68 피해. 둘 이상 연결하면 끝에서 처음으로 전류가 돌아와 반경 29를 32 피해로 덮습니다. 첫 지점에 1초간 전류가 남습니다. 부가 효과 간격 0.075초.'],
 [30,2,1,'화룡의 군세','용의 숨결 속에서 두 불줄기가 서로 반대편으로 휘감겨 나갑니다.','전방위 숨결 중 0.45초마다 관통 화염탄 한 쌍을 발사합니다. 매번 발사 축이 약 40° 회전하며, 화염탄이 지나간 자리에 0.8초간 불길이 남습니다.'],
 [21,2,2,'영혼의 숲','요정의 추적탄이 적을 맞히면 원혼이 깨어나 다른 적을 찾아 옮겨 갑니다.','원혼은 처음 맞은 적을 기억해 되돌아가지 않습니다. 최대 3명을 더 추격하며 기본 피해가 50 → 40 → 32로 줄어듭니다. 부가 효과 간격 0.14초.'],
