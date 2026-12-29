@@ -383,7 +383,7 @@ const schools=[
 ['영혼','원혼 추적','적을 따라가는 영혼 +1개','seek','#b5a5ff'],
 ['자력','자기 폭풍','주변 적을 밀어내는 충격파','push','#60e5ea'],
 ['화산','용암 자국','이동 경로에 타오르는 불길 생성','trail','#ff6041'],
-['거울','거울 창','앞뒤로 동시에 발사하는 관통창','mirror','#bbf5ff'],
+['거울','공전 거울','공전하는 거울이 접촉 피해를 주고 2초간 적을 반사합니다. 일반 50% · 특수 10% · 보스 0%. 충돌 시 두 적이 서로 피해를 줍니다.','mirror','#bbf5ff'],
 ['연쇄','전류 도약','가까운 적을 따라 튕기는 전류 +1회','chain','#fdf68d'],
 ['혜성','혜성 꼬리','가장 먼 적에게 폭발탄 +1발','bomb','#ffb998'],
 ['서리','고드름 비','무작위 적을 노리는 둔화 화살 +1발','snow','#9aeaff'],
@@ -782,7 +782,7 @@ const icons=[
 'M0-34L26-17V17L0 34L-26 17V-17ZM0-22L-16-11V11L0 22L16 11V-11ZM0-13V13M-11 0H11',
 'M-36 0Q0-38 36 0Q0 38-36 0ZM-12 0A12 12 0 1 0 12 0A12 12 0 1 0-12 0M0-10L4 0L0 10L-4 0Z']
 icons.push('M-34 26L-4-3L-12-12L33-29L16 16L6 7L-24 34L-15 13Z')
-const lore=['별의 궤도를 엮어 주위를 지킨다.','먹구름에 쌓인 전하를 적에게 쏟는다.','고대 용의 불씨를 숨결에 담는다.','작은 숲의 수호자와 계약한다.','얼어붙은 호수의 냉기를 불러낸다.','밤하늘에서 불타는 암석을 끌어온다.','바람을 압축해 돌풍을 빚는다.','의지로 칼날을 움직이는 검술을 익힌다.','어둠을 타고 적의 배후를 노린다.','늪의 독초로 안개를 빚는다.','한낮의 햇살을 한 점에 모은다.','저무는 달의 궤적을 따라 날을 던진다.','깊은 지층을 흔들어 균열을 낸다.','잠든 씨앗에서 가시덤불을 깨운다.','공간을 접어 작은 중력장을 만든다.','종이 울리는 순간 시간을 멈춘다.','마나를 결정으로 굳혀 흩뿌린다.','발밑에 폭발하는 마법진을 새긴다.','밀려오는 조수를 양손으로 가른다.','별자리를 풀어 수많은 빛으로 바꾼다.','적의 기운을 생명력으로 바꾼다.','길 잃은 혼을 전장으로 인도한다.','보이지 않는 힘으로 거리를 벌린다.','발자국마다 불씨를 남긴다.','거울 너머에 또 하나의 창을 세운다.','적과 적 사이에 전류의 길을 놓는다.','먼 곳의 적을 향해 혜성을 부른다.','공기 속 수분을 날카롭게 얼린다.','고대의 문자를 새겨 적을 봉인한다.','쇠약해진 적의 마지막 순간을 읽는다.']
+const lore=['별의 궤도를 엮어 주위를 지킨다.','먹구름에 쌓인 전하를 적에게 쏟는다.','고대 용의 불씨를 숨결에 담는다.','작은 숲의 수호자와 계약한다.','얼어붙은 호수의 냉기를 불러낸다.','밤하늘에서 불타는 암석을 끌어온다.','바람을 압축해 돌풍을 빚는다.','의지로 칼날을 움직이는 검술을 익힌다.','어둠을 타고 적의 배후를 노린다.','늪의 독초로 안개를 빚는다.','한낮의 햇살을 한 점에 모은다.','저무는 달의 궤적을 따라 날을 던진다.','깊은 지층을 흔들어 균열을 낸다.','잠든 씨앗에서 가시덤불을 깨운다.','공간을 접어 작은 중력장을 만든다.','종이 울리는 순간 시간을 멈춘다.','마나를 결정으로 굳혀 흩뿌린다.','발밑에 폭발하는 마법진을 새긴다.','밀려오는 조수를 양손으로 가른다.','별자리를 풀어 수많은 빛으로 바꾼다.','적의 기운을 생명력으로 바꾼다.','길 잃은 혼을 전장으로 인도한다.','보이지 않는 힘으로 거리를 벌린다.','발자국마다 불씨를 남긴다.','달빛을 담은 거울로 적의 발걸음을 되돌린다.','적과 적 사이에 전류의 길을 놓는다.','먼 곳의 적을 향해 혜성을 부른다.','공기 속 수분을 날카롭게 얼린다.','고대의 문자를 새겨 적을 봉인한다.','쇠약해진 적의 마지막 순간을 읽는다.']
 lore.push('견습마법사가 처음 익히는 마력탄을 여러 갈래로 엮는다.')
 function art(i,j,mode){
 let id='g'+mode+'a'+i+'b'+j,c=schools[i][4],v=schools[j??i][4],repeat=(n,fn)=>Array.from({length:n},(_,k)=>fn(k)).join('')
@@ -1332,7 +1332,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.15'
+const GAME_VERSION='1.0.16'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1409,6 +1409,7 @@ function finishCasts(){
 function fmt(n){return String(+n.toFixed(2))}
 function schoolPower(i){if(p.retired[i])return 1;return (1+p.mods[0])*(1+.05*save.ranks[i]+(i===save.main?.25:0))*(synced(i)?1.25:1)}
 function damageStats(i,n){
+if(i===24)return [['접촉 피해',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['거울 수',mirrorCount(n),'개'],['공전 반경',rangeOf(i,n),'']]
 if(i==MISSILE)return [['타격 피해',missileDamage(n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 발사 수',missileCount(n),'발'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i),'초']]
 let v=14+n*4
 let mult=[1,1,.75,1,1,1.6,.46,1,1.6,.46,2,1,1.6,1.6,.46,1,.58,2,.46,1,2,1,1,.46,1.6,1,1,1,1,1.6][i]
@@ -1472,7 +1473,7 @@ for(let blade of s.chorus||[])if(!next||(blade.cd||0)<(next.cd||0))next=blade
 busy=!next
 left=next?.cd||0
 total=next?.recharge||total
-}else if(s.i==0||s.i==3){
+}else if(s.i===24){left=0;label='∞'}else if(s.i==0||s.i==3){
 if(s.i==0&&s.ev!=1){left=0;label='∞'}
 else{let units=s.units||[]
 busy=!units.length
@@ -1580,7 +1581,7 @@ function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mag
 const shotReach=[49,170,0,140,0,165,160,157,165,147,183,125,0,150,145,0,123,108,160,145,122,173,0,92,160,156,175,154,160,158,145]
 function reachScale(){return 1+p.mods[1]+bonus(8)/100}
 function rangeOf(i,n=1,ev=''){
-let z=i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1):shotReach[i]
+let z=i===24?34:i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1):shotReach[i]
 return z*reachScale()
 }
 const reachOf=s=>rangeOf(s.i,s.l,s.ev)
@@ -1589,7 +1590,7 @@ function isInRange(s,e){return visibleEnemy(e)&&dist(e,p)<=reachOf(s)}
 function bladeOrbitRadius(){return 56*reachScale()}
 function rangeDescription(s){
 if(s.i===7&&s.link?.ok)return '공전 반경 '+fmt(bladeOrbitRadius())+' · 추적 거리 '+fmt(reachOf(s))
-let label=s.i==0&&s.ev!=1?'궤도 반경':[4,15,22].includes(s.i)?'반경':[17,23].includes(s.i)?'감지 거리':'사거리'
+let label=s.i===24||s.i==0&&s.ev!=1?'궤도 반경':[4,15,22].includes(s.i)?'반경':[17,23].includes(s.i)?'감지 거리':'사거리'
 return label+' '+fmt(reachOf(s))
 }
 function previewRange(){
@@ -1603,11 +1604,12 @@ function circle(x,y,r){g.beginPath();g.arc(x,y,r,0,T);finish()}
 if(s.i==2&&s.ev!='circle'){
 let w=.52+n*.07;g.beginPath();g.moveTo(0,0);g.arc(0,0,r,face-w,face+w);g.closePath();finish()
 }else if(s.i==0&&s.ev!=1){arc(0,0,r,c+'55',12*z);arc(0,0,r,c,1)}
-else if(s.i==24||s.i==12||s.i==6||s.i==18){
+else if(s.i===24){arc(0,0,r,c+'55',6*z);arc(0,0,r,c,1)}
+else if(s.i==12||s.i==6||s.i==18){
 g.save();g.rotate(face+(s.i==18?T/4:0))
 if(s.i==12){for(let i=1;i<=n+1;i++){circle(30*i*z,0,29*z);if(spec(s)&&i<=n)for(let a of [-.34,.34])circle(Math.cos(a)*30*i*z,Math.sin(a)*30*i*z,19*z)}}
-else{let w=s.i==24?5*z:s.i==6?(32+n*2)*z:(35+4*n)*z
-g.beginPath();g.rect(s.i==6?0:-r,-w,s.i==6?r:r*2,2*w);finish();if(spec(s)&&[18,24].includes(s.i)){g.beginPath();g.rect(-w,-r,2*w,r*2);finish()}}
+else{let w=s.i==6?(32+n*2)*z:(35+4*n)*z
+g.beginPath();g.rect(s.i==6?0:-r,-w,s.i==6?r:r*2,2*w);finish();if(spec(s)&&s.i===18){g.beginPath();g.rect(-w,-r,2*w,r*2);finish()}}
 g.restore()
 }else{
 circle(0,0,r)
@@ -1644,7 +1646,7 @@ let i=s.i,ev=s.ev?(i?effects[s.ev]:orbits[s.ev-1]):null
 let details=(skillCardText[schools[i][3]]||schools[i][2])+(ev?'<br><b>'+ev[0]+'</b> · '+evoText(ev[1]):'')
 if(i===2&&s.link?.ok)details="전방위 용의 숨결 · 지속 "+fmt(duration(s.l))+"초";else if(i===2)details+="<br>지속 시간 "+fmt(duration(s.l))+"초 · 시선 방향 추적";if(synced(s.i))details+='<br>✦ '+mageName(s.i)+' · 피해 +25% · '+mageEffect(s.i)
 if(s.link?.ok)details+="<br>✦ "+recipes[i][3]+" · "+recipes[i][4]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
-let interval=i==0&&s.ev!=1?'상시 유지':cooldownLabel(s)+' '+fmt(skillInterval(i,s.ev))+'초'
+let interval=i===24||i==0&&s.ev!=1?'상시 유지':cooldownLabel(s)+' '+fmt(skillInterval(i,s.ev))+'초'
 return ['<strong style="color:'+color(s)+'">'+(s.link?.ok?s.link.title:schools[i][1])+'</strong>',s.l+' / 7',rangeDescription(s)+'<br>'+interval,details]
 })
 let totals=passive.map((_,i)=>passiveText(i,p.u[i]))
@@ -1829,7 +1831,7 @@ if(s.ev=='burst'){ring(e,24*reachScale(),color(s));for(let a of en)if(a!=e&&visi
 }
 function area(s,o,r,v){stunAt(o,r);ring(o,r,color(s));for(let e of en)if(visibleEnemy(e)&&dist(o,e)<r+e.r)hit(s,e,v)}
 function directPower(s,e,v){
-return s?v*(s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'?2:s.ev=='execute'&&e.h<e.max*.35?3:1):v
+return s?v*(s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<e.max*.35?3:1):v
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
@@ -2004,7 +2006,6 @@ case 'mine':zone(p,43+3*n,12);break
 case 'surf':if(spec(s))for(let a of [face,face+Math.PI])zone(p,35+n*4,radius/100,k,a);zone(p,35+n*4,radius/100,k,face+T/4);zone(p,35+n*4,radius/100,k,face-T/4);break
 case 'drain':line(b,p,c,3);hit(s,b,v*2);recover(1+n*.4);break
 case 'trail':zone(p,24+n*3,3);break
-case 'mirror':if(spec(s))for(let a of [face-T/4,face+T/4])beam(s,p,a,radius,v);beam(s,p,face,radius,v*1.6);beam(s,p,face+Math.PI,radius,v*1.6);break
 case 'chain':{let o=p,list=[...targets];for(let j=0;j<=n&&list.length;j++){list.sort((x,y)=>dist(o,x)-dist(o,y));let e=list.shift();if(!needed(e)){j--;continue}line(o,e,c);hit(s,e,v);o=e}break}
 case 'cross':if(spec(s))for(let j=0;j<4;j++)beam(s,q,T/8+j*T/4,100*z,v);for(let j=0;j<4;j++)beam(s,q,j*T/4,100*z,v);break
 }}
@@ -2030,11 +2031,88 @@ if(s.ev==3){ring(e,36*z,'#ffc578');for(let other of en)if(visibleEnemy(other)&&d
 if(o.last.size>200)for(let e of o.last.keys())if(e.h<=0||!en.includes(e))o.last.delete(e)
 }}
 const periods=[0,1.8,1.15,0,2.4,2.7,2.1,1.25,1.8,2.5,1.8,1.6,2.2,1.9,3.5,4,1.2,1.3,2.2,1.4,2.6,1.8,2.4,.45,1.35,1.7,2,1.5,2,1.7,.65]
+function mirrorCount(n,ev){return ev==='spec24'?4:1+Math.floor((n-1)/3)}
+function contactDamage(e){
+ if(e.warden)return 32
+ if(e.rush)return 12
+ return e.group?36:e.elite?25:e.n>=3?20:10+Math.floor(t/240)
+}
+function reflectionChance(e){
+ if(e.n===4||e.warden)return 0
+ return e.elite||e.group||e.hunter||e.raider||e.guard||e.horde||e.rush||e.waveUnit ? .1 : .5
+}
+function reflectEnemy(e,a,roll=R()){
+ if(e.h<=0||e.reflection||roll>=reflectionChance(e))return
+ // The mirror's face is tangent to its orbit. Reverse the normal velocity only.
+ const incoming=Math.hypot(e.dx||0,e.dy||0)>.01?Math.atan2(e.dy,e.dx):angle(e,p)
+ const dir=2*a+Math.PI-incoming
+ e.reflection={until:t+2,dir,speed:e.speed+Math.min(t,bossTime())*.009,contacts:new WeakSet()}
+ ring(e,e.r+5,'#95f5ff')
+}
+function mirrorCollisions(){
+ for(const e of en){
+  const bounce=e.reflection
+  if(!bounce||e.h<=0)continue
+  for(const other of en){
+   if(other===e||other.h<=0||bounce.contacts.has(other)||dist(e,other)>e.r+other.r)continue
+   bounce.contacts.add(other)
+   other.reflection?.contacts.add(e)
+   const outgoing=contactDamage(e),incoming=contactDamage(other)
+   damage(other,outgoing,true,24)
+   damage(e,incoming,true,24)
+   ring(e,e.r+2,'#d5fcff')
+   if(e.h<=0)break
+  }
+ }
+}
+function orbitMirrors(s,d,targets){
+ const z=reachScale(),count=mirrorCount(s.l,s.ev)
+ s.phase=((s.phase||0)+d*2.8*(s.ev==='swiftMirror'?2:s.ev==='heavyMirror'?1/1.3:1))%T
+ s.mirrors??=[]
+ for(let j=0;j<count;j++){
+  const a=s.phase+j*T/count,m=s.mirrors[j]??={touch:new WeakSet()}
+  Object.assign(m,offset(p,a,reachOf(s)),{a})
+  const nx=Math.cos(a),ny=Math.sin(a)
+  stunAt(m,9*z)
+  for(const e of targets){
+   if(e.h<=0)continue
+   const x=e.x-m.x,y=e.y-m.y
+   // Rounded glass panel, 18 units tall with a 3-unit rim.
+   if(Math.hypot(x*nx+y*ny,Math.max(0,Math.abs(y*nx-x*ny)-9*z))>e.r+3*z){
+    m.touch.delete(e);continue
+   }
+   if(m.touch.has(e))continue
+   m.touch.add(e)
+   hit(s,e,14+4*s.l)
+   reflectEnemy(e,a)
+  }
+ }
+}
+function mirrorArt(s){
+ const z=reachScale()
+ for(const m of s.mirrors||[]){
+  arc(p.x,p.y,reachOf(s),'#83dfff77',1.6*z,m.a-.7,m.a)
+  g.save();g.translate(m.x,m.y);g.rotate(m.a);g.scale(z,z)
+  glow(0,0,14,'#67edff')
+  const glass=g.createLinearGradient(-3,-8,3,8)
+  for(const [k,c] of [[0,'#504699'],[.32,'#83edff'],[.5,'#fff'],[.56,'#72cfff'],[1,'#352992']])glass.addColorStop(k,c)
+  path('M-3 -8Q0 -14 3 -8V8Q0 14 -3 8Z',glass,'#ffe59a',1)
+  seg(-2,2,2,-4,'#fff',.8)
+  for(const y of [-11,11])star(0,y,2.8,'#fff1bd')
+  g.restore()
+ }
+ for(const e of en)if(e.reflection&&e.h>0){
+  const a=e.reflection.dir,b=offset(e,a+Math.PI,e.r+9)
+  seg(b.x,b.y,e.x,e.y,'#7eeaffaa',2)
+  arc(e.x,e.y,e.r+2,'#94ffff',1.4,a-.9,a+.9)
+ }
+}
 function magic(d){
 let targets=en.filter(visibleEnemy);for(let e of targets)e.range=dist(e,p);targets=targets.sort((a,b)=>a.range-b.range)
 planDamage(targets)
 fam=[];shotArtCache=[]
 for(let s of Object.values(p.skills)){if(s.i===7&&s.link?.ok){recordUse(s);swordDance(s,d,targets);continue}
+if(s.i===24){recordUse(s);orbitMirrors(s,d,targets);continue}
 if(s.i==0||s.i==3){recordUse(s);companions(s,d,targets);continue}
 if(!s.casting&&(s.cd=Math.max(0,s.cd-d))===0&&targets.some(needed)){
 const firstField=fields.length
@@ -2136,7 +2214,7 @@ if(!ar||e.h<=0)return
 let fury=e.h<e.max*.5,a=angle(e,p)
 if(r>40)Object.assign(e,offset(e,a,d*(fury?39:29)*(e.lock>t||e.slow>t?.55:1)))
 confine(e,ar.core,ar.r-32)
-if(dist(p,e)<e.r+6)hurt(32)
+if(dist(p,e)<e.r+6)hurt(contactDamage(e))
 }
 function finishSiege(e){
 p.siege=null;ring(e,88,'#b3faff');ring(e,52,'#ffa3eb')
@@ -2228,7 +2306,7 @@ let a=h.phase+(j+row*.37+(R()-.5)*.29)*T/h.n
 let r=boundary(a,16+R()*18)
 let n=row===2&&j%5===0?3:row===1&&j%3===0?2:1
 let e=enemy(n,0)
-Object.assign(e,offset(p,a,r),{horde:true,approach:t+pace,speed:40+3*h.rank})
+Object.assign(e,offset(p,a,r),{horde:true,waveUnit:true,approach:t+pace,speed:40+3*h.rank})
 e.h=e.max=e.max*(n===3?.7:.88)
 }
 h.next=t+2.4;tone(185+row*35,.18)
@@ -2284,13 +2362,21 @@ let {elite,launched,a,at}=raid,dir=['동','남동','남','남서','서','북서'
 return '<div class="notice '+(elite?'elite':'')+'">'+(elite?'✦ 특급 포위':dir+'쪽 기습')+'　'+(launched?'습격 개시':Math.max(0,at-t).toFixed(1)+'초')+'</div>'
 }
 function specialMove(e,d,r){
+if(e.reflection){
+ const b=e.reflection
+ if(t<b.until){
+  Object.assign(e,offset(e,b.dir,b.speed*d*(e.lock>t?0:e.slow>t?.4:1)))
+  return true
+ }
+ delete e.reflection
+}
 if(e.warden){wardenMove(e,d,r);return true}
 if(e.horde&&t<e.approach)e.speed=Math.min(145,Math.max(42,(r-8)/Math.max(.3,e.approach-t)));else if(e.horde){e.speed=42+p.hordeIndex*3;e.horde=false}
 let speed=e.lock>t?0:e.slow>t?.4:1
 if(e.rush){
 let step=d*e.speed*speed
 e.x+=step*Math.cos(e.dir);e.y+=step*Math.sin(e.dir);e.remaining-=step
-if(dist(p,e)<e.r+6)hurt(12)
+if(dist(p,e)<e.r+6)hurt(contactDamage(e))
 if(e.remaining<=0){e.rush=false;e.speed=55}
 return true
 }
@@ -2357,11 +2443,12 @@ let vx=(p.x-e.x)*v,vy=(p.y-e.y)*v
 e.x+=vx-vy*sway;e.y+=vy+vx*sway
 
 if(e.h<=0)continue
-if(r<e.r+6)hurt(e.group?36:e.elite?25:e.n>=3?20:10+Math.floor(t/240))
+if(r<e.r+6)hurt(contactDamage(e))
 if(e.n==4)bossAttackTick(e,d)
 
 }
 for(let e of en){e.dx=(e.x-e.oldX)/d;e.dy=(e.y-e.oldY)/d;if(Math.abs(e.dx)+Math.abs(e.dy)>330)e.dx=e.dy=0}
+if(en.some(e=>e.reflection))mirrorCollisions()
 magic(d)
 for(let o of drops){let r=dist(o,p);if(r<11){takeDrop(o)}
 else if(o.pull||r<65+bonus(3)+p.mods[2]){o.x+=(p.x-o.x)*d*240/r;o.y+=(p.y-o.y)*d*240/r}}
@@ -2510,6 +2597,7 @@ glow(to.x,to.y,12,c);star(to.x,to.y,8,'#fff')
 seg(x,y,to.x,to.y,c+'35',w*2.7);seg(x,y,to.x,to.y,c,w);seg(x,y,to.x,to.y,'white',w*.35);star(to.x,to.y,6,c)
 }}
 function visuals(){
+if(p.skills[24])mirrorArt(p.skills[24])
 if(p.skills[0]&&p.skills[0].ev!=1)arc(p.x,p.y,49*reachScale(),'#7fdfff41',.5)
 for(let o of shots)shotArt(o)
 for(let o of fam){g.save();orbArt(o);g.restore()}
@@ -2594,7 +2682,7 @@ for(let f of fields)fieldArt(f)
 for(let e of en)if(Math.abs(p.x-e.x)<X+30&&Math.abs(p.y-e.y)<Y+30)monster(e)
 visuals();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(true);siegeArt();extrasArt();lootArt();previewRange()
 
-if(p.skills[2]||p.skills[6]||p.skills[12]||p.skills[24]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
+if(p.skills[2]||p.skills[6]||p.skills[12]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
 let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":Math.floor(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
@@ -2974,7 +3062,7 @@ null,null,null,null,
 ['망령 행렬','원혼이 적을 관통하며 다음 적 추적'],
 ['자극 반전','밀어낸 적을 중심으로 추가 충격파'],
 ['분화구','불길이 사라질 때 폭발'],
-['사면경','관통창이 좌우로도 발사'],
+['사면경','거울 4개가 사방을 지키며 공전'],
 ['전기장','전류가 지난 곳에 전기장 생성'],
 ['유성 분열','혜성 폭발 후 작은 별이 사방으로 퍼짐'],
 ['서리 관통','둔화 화살이 적을 관통'],
@@ -2988,9 +3076,13 @@ if(index>=0){variants[i][index]='spec'+i;effects['spec'+i]=specialties[i]}
 for(let j=0;j<3;j++)if(['freeze','blood'].includes(variants[i][j]))variants[i][j]='echo'
 }
 for(let [k,v] of Object.entries(effects))v[1]+=k==='power'||k==='execute'||k==='burst'?' · 쿨타임 +30%':' · 기본 타격 피해 −25%'
+variants[24][0]='heavyMirror'
+effects.heavyMirror=['중광경','타격 피해 2배 · 공전 주기 +30%']
+variants[24][2]='swiftMirror'
+effects.swiftMirror=['속광경','공전 속도 2배 · 기본 타격 피해 −25%']
 effects.circle[1]='모든 방향에 화염 발사 · 기본 타격 피해 −25% / 쿨타임 1.44초 → 4초'
 for(let row of orbits)row[1]+=' · 위성 타격 피해 −25%'
-function penalty(ev){return ['power','execute','burst'].includes(ev)}
+function penalty(ev){return ['power','execute','burst','heavyMirror'].includes(ev)}
 function spec(s){return s.ev==='spec'+s.i}
 function duration(n){return .35+n*.1}
 function zone32(s,o,r,l,kind='trail',v=45,dir=face){addZone({secondary:true,s,x:o.x,y:o.y,r:r*reachScale(),l,kind,cd:0,v,dir})}
@@ -3051,7 +3143,7 @@ const recipes=[
 [3,2,2,'망령의 행렬','추적하는 원혼이 적중할 때 요정의 십자 사격을 펼칩니다.'],
 [12,3,2,'자력 균열','자기 폭풍이 적을 밀어내며 여섯 방향으로 지진을 일으킵니다.'],
 [17,1,1,'용암 기뢰','걸음마다 남긴 불길이 사라지면 폭발성 지뢰로 변합니다.'],
-[16,2,2,'거울 파편','사방으로 비춘 거울 광선이 적에게 닿아 수정 산탄으로 부서집니다.'],
+[16,2,2,'거울 파편','공전 거울에 적이 닿으면 수정 산탄이 발사됩니다.'],
 [1,2,2,'낙뢰 사슬','전류가 도약할 때마다 지연 낙뢰가 타격 지점을 덮칩니다.'],
 [19,3,1,'초신성 혜성','혜성이 폭발하며 별빛 열두 발을 내뿜습니다.'],
 [4,1,1,'빙하의 화살','관통 고드름이 적을 꿰뚫으며 둔화하는 냉기 고리를 만듭니다.'],

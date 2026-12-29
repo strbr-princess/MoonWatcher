@@ -55,7 +55,7 @@ mapStage=1;t=0;hazards=[];en=[];p.skills={}
 for(let i=0;i<31;i++){
 let s=p.skills[i]={i,cd:0,l:7,ev:i===0?1:variants[i][recipes[i][1]-1],link:{a:i,b:recipes[i][0],ok:true,title:recipes[i][3]}}
 en=[];fields=[];delay=[];shots=[];fx=[]
-for(let j=0;j<10;j++)Object.assign(enemy(1,j===0?12:45),{h:1e6,max:1e6})
+for(let j=0;j<10;j++)Object.assign(enemy(1,i===24?reachOf(s):j===0?12:45),{h:1e6,max:1e6})
 for(let j=0;j<94;j++){
 t+=.016;magic(.016)
 if(j%22===0)draw()
@@ -63,7 +63,7 @@ if(i===2&&j===9&&!shots.some(o=>o.dragon&&o.trail.length>0&&Math.abs(o.y)>1))thr
 }
 delete p.skills[i]
 }
-if(recipes.some(r=>!p.ledger[r[3]]))throw Error("Missing fusion damage");return recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3])
+if(recipes.some(r=>!p.ledger[r[3]]))throw Error('Missing fusion damage '+recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3]));return recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3])
 }))
 
 await a.reload()
@@ -230,6 +230,10 @@ console.log(await ev(()=>{
  }
  for(let i=0;i<31;i++){
    const s=castOnce(i)
+   if(i===24){
+     if(s.mirrors.length!==1||s.cd||shots.length||en[0].h===en[0].max)throw Error('mirror contact')
+     continue
+   }
    if(i===0){if(!s.units.length||s.cd)throw Error('orbit');continue}
    if(i===3){if(!shots.length||s.units[0].cd<=t)throw Error('fairy');continue}
    if([2,6,9,12,14,17,18,23].includes(i)){
@@ -239,6 +243,27 @@ console.log(await ev(()=>{
      if(fields.length||s.cd!==skillInterval(i))throw Error('duration '+i)
    }else if(s.casting||s.cd!==skillInterval(i))throw Error('late cooldown '+i)
  }
+ const mirror=castOnce(24,variants[24][1],true)
+ if(mirror.mirrors.length!==4||!shots.length||mirror.cd)throw Error('mirror fusion')
+ mirrorArt(mirror)
+ const foe=en[0]
+ delete foe.reflection
+ foe.dx=-30;foe.dy=10
+ reflectEnemy(foe,0,.5)
+ if(foe.reflection||reflectionChance({n:4})||reflectionChance({warden:true}))throw Error('mirror immunity')
+ for(const kind of ['elite','hunter','raider','group','guard','horde','rush']){
+  if(reflectionChance({[kind]:true})!==.1)throw Error('mirror class '+kind)
+ }
+ reflectEnemy(foe,0,.499)
+ if(Math.abs(foe.reflection.dir-Math.atan2(10,30))>1e-6)throw Error('reflection angle')
+ const obstacle=Object.assign(enemy(3,0),{x:foe.x+4,y:foe.y,h:100})
+ const hp=foe.h
+ specialMove(foe,.01,40)
+ if(foe.x<=p.x+40||foe.y<=p.y)throw Error('reflection direction')
+ mirrorCollisions();mirrorCollisions()
+ if(foe.h!==hp-20||obstacle.h!==90)throw Error('mutual contact damage')
+ t+=2
+ if(specialMove(foe,.01,40)||foe.reflection)throw Error('reflection duration')
  const bolt=castOnce(1,'echo')
  if(!delay.length||!bolt.cd)throw Error('echo')
  const breath=castOnce(2,'inferno')
