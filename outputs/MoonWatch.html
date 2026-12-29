@@ -1111,7 +1111,7 @@ if(i<0)i=MISSILE
 if(!canMajor(i))return
 save.main=i;normalizeRoster();remember();if(fromTeam)setup();else prep()
 }
-const GAME_VERSION='1.0.0'
+const GAME_VERSION='1.0.1'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>MOON WATCH</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 파수꾼</h1><p>30분간 살아남아 지역을 지키는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 const RUN_TIME=1800,ELITE_INTERVAL=300,BASE_CAP=100
 function xpFor(l){return Math.round((10+1.18*l+.0105*l*l)*(1.14+.05*l))}
