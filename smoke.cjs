@@ -7,6 +7,7 @@ let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
 setup();start();state='paused';spawn=999
 function ok(v,k){if(!v)throw Error(k)}
+ok($('liveAuto').hidden,'uncleared map')
 p.inv=0
 for(let i=23;i<27;i++){ok(relicPool().includes(i),'pool');grantRelic(i)}
 ok(p.inv===1.5,"relic protection");p.inv=0
@@ -146,6 +147,12 @@ console.log(await ev(()=>{
  start()
  check(p.auto&&state==='play'&&p.opening===0&&p.skills[30].branch===1,'opening & evolution')
  check(speedRun===10&&$('pace').textContent==='10×','auto speed')
+ const control=$('liveAuto')
+ check(!control.hidden&&control.getAttribute('aria-pressed')==='true','auto visible')
+ control.click()
+ check(!p.auto&&speedRun===10&&control.textContent==='자동 꺼짐','auto off')
+ control.click()
+ check(p.auto&&speedRun===10,'auto on')
  for(const v of [1,1.5,3,6,10]){speedUp();check(speedRun===v,'speed')}
  en=[];spawn=999;drops=[];p.inv=100
  spritesLoot=[{id:2,x:85,y:0,until:22,stun:15}]
@@ -251,6 +258,11 @@ for(const automatic of [false,true]){
    save.unlocked=[MISSILE];save.cleared=1;mapStage=1;roster=[MISSILE];save.main=MISSILE
    if(auto)autoStages.add(1)
    setup();start()
+   if(!auto){
+     $('liveAuto').click()
+     if(!p.auto||speedRun!==1)throw Error('live auto at normal speed')
+     $('liveAuto').click()
+   }
    if(speedRun!==(auto?10:1))throw Error('start speed')
    en=[];spawn=999;p.inv=100
    p.u[1]=4;p.bolts=450;p.u[0]=4;kills=1500
