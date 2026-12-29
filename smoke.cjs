@@ -654,4 +654,23 @@ await ev(()=>{
  delete save.route
 })
 console.log('31 automatic routes, rewards and fallback passed')
+const codex=await b.newPage({viewport:{width:375,height:667}})
+await codex.goto(a.url())
+await codex.evaluate(()=>{
+ setup();start();t=150;p.elites=6;p.bolts=100;p.u[1]=4
+ p.recent=Array(15).fill(t);progress();t+=6;progress()
+ end(false);dex()
+ if(ui.querySelectorAll('.secret progress').length!==30||save.schoolBest[17][1]!==15)throw Error('locked schools and burst record')
+ if(!goalMeter(1).includes('61%')||!goalMeter(5).includes('50%'))throw Error('partial progress')
+})
+await codex.reload()
+await codex.evaluate(()=>{
+ if(save.schoolBest[15][0]!==156||save.schoolBest[1].join()!=='4,100')throw Error('saved school records')
+ setup();start();p.elites=6;p.bolts=450;end(false)
+ if(openSchool(5)||openSchool(1)||save.schoolBest[1].join()!=='4,100')throw Error('cross-battle progress')
+ setup();start();p.elites=12;progress()
+ if(!openSchool(5))throw Error('actual unlock')
+})
+await codex.close()
+console.log('locked school progress, reload, independent battles and unlock passed')
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})

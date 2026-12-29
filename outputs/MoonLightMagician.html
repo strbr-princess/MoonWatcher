@@ -45,6 +45,13 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 .tcg{--accent:#686e90;position:relative;display:flex;flex-direction:column;overflow:hidden;min-height:235px;background:linear-gradient(145deg,#252542,#0c1228 68%);border:1px solid var(--accent);border-radius:12px;box-shadow:inset 0 0 0 4px #0b0f23,inset 0 0 0 5px #ffffff24;padding:9px;text-align:center}
 .tcg header{display:flex;justify-content:space-between;padding:4px 6px 8px;color:var(--accent);font-size:12px}
 .tcg svg{display:block;width:100%;border-radius:5px;border:1px solid #ffffff30}.tcg h3{font-size:17px;margin:10px 0 3px;color:var(--accent)}.tcg p{font-size:13px;line-height:1.5;word-break:keep-all;margin:5px 5px 12px;font-weight:400}.tcg .bottom{margin-top:auto;color:#ffe4aa;border-top:1px solid #ffffff22;padding:8px 0 4px;font-size:11px}
+.goalMeter{margin-top:auto;width:100%;border-top:1px solid #454262;padding-top:9px;color:#cdc9e3;font-size:12px;text-align:left}
+.goalMeter strong,.goalMeter li{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap}
+.goalMeter strong b{color:#ffdb89}
+.goalMeter progress{width:100%;display:block;height:8px;accent-color:#8ddfff;margin:6px 0 9px}
+.goalMeter ul{list-style:none;margin:0;padding:0;font-size:11px;line-height:1.8}
+.goalMeter li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.goalMeter .met{color:#82ebbf}
 .secret{justify-content:center;align-items:center;background:repeating-linear-gradient(45deg,#171b32,#171b32 10px,#191d36 11px,#191d36 12px)}.secret div{font-size:34px;line-height:60px;width:62px;border-radius:50%;border:1px solid #525c84;color:#838cb3}.secret h3{color:#c1c5de}.secret span{color:#9ba5c7;font-size:11px;margin-top:12px}
 @media(max-width:740px){.collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sheet button{font-size:12px;padding:8px}.tcg h3{font-size:14px}.tcg p{font-size:12px}.grid.roster button{padding:6px 2px}.nav{gap:4px}.grid.roster{max-height:31vh}.hint{font-size:12px}.menuBtns button{padding:10px 12px;font-size:13px;margin:5px}}
 @media(max-height:550px){.sheet{max-height:94dvh}.grid.roster{max-height:210px}}
@@ -735,37 +742,41 @@ if(save.main>=0&&!roster.includes(save.main))roster=[save.main,...roster].slice(
 const safeName=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function earnedLevel(){return p.lv-(p.warpLevel??p.startLevel)+p.startLevel}
 function earnedSkills(){return historySkills().filter(s=>!p.warpMaxed?.has(s.i))}
+// The codex and unlock checks read the same counters. Boss rewards use clearLand.
+const trainingGoal=(i,n)=>[passive[i][0],n,()=>p.u[i]-(p.skip?.u[i]||0)]
+const rareGoal=n=>['중급 이상',n,()=>p.grades[1]+p.grades[2]-(p.warpRare||0)]
 const objectives=[
-['매직 미사일 Lv.7 달성 및 5분 생존',()=>scoredTime()>=300&&earnedSkills().some(s=>s.i===MISSILE&&s.l>=7)],
-['가속수련 4레벨과 매직 미사일 450회 발사',()=>(p.u[1]-(p.skip?.u[1]||0))>=4&&p.bolts>=450],
-['위력수련 4레벨로 적 1,500마리 누적 처치',()=>kills>=1500&&(p.u[0]-(p.skip?.u[0]||0))>=4],
-['수집한 보석 750개와 요정 획득 1회',()=>p.gems-(p.warpGems||0)>=750&&p.fairies>=1],
-['보호막수련 3레벨 이상으로 무피격 90초 달성',()=>(p.u[5]-(p.skip?.u[5]||0))>=3&&t-p.lastHurt>=90],
-['정예 12마리 처치',()=>p.elites>=12],
-['순풍수련 4레벨과 이동 시간 누적 5분',()=>(p.u[4]-(p.skip?.u[4]||0))>=4&&p.travel>=300],
-['매직 미사일 1,100회 발사 및 정예 7마리 처치',()=>p.bolts>=1100&&p.elites>=7],
-['기습대 180마리 처치',()=>p.raiders>=180],
-['재생수련 4레벨과 체력 누적 200 회복',()=>(p.u[6]-(p.skip?.u[6]||0))>=4&&(p.recovered-(p.skip?.recovered||0))>=200],
-['위력수련 4레벨과 정예 18마리 처치',()=>(p.u[0]-(p.skip?.u[0]||0))>=4&&p.elites>=18],
-['위성 진화 후 캐릭터 30레벨 이상 도달',()=>!p.warpMaxed?.has(0)&&!!(p.skills[0]||p.retired[0])?.ev&&earnedLevel()>=30],
-['보호막수련 4레벨과 정예 12마리 처치',()=>(p.u[5]-(p.skip?.u[5]||0))>=4&&p.elites>=12],
-['갑옷을 입은 적 350마리 처치',()=>p.armored>=350],
-['인력수련 4레벨과 보석 3,000개 수집',()=>(p.u[3]-(p.skip?.u[3]||0))>=4&&p.gems-(p.warpGems||0)>=3000],
-['25분 생존 및 유물 4개 획득',()=>scoredTime()>=1500&&(p.relics.length-(p.skip?.relics||0))>=4],
-['중급 이상 보석 80개 수집',()=>p.grades[1]+p.grades[2]-(p.warpRare||0)>=80],
-['5초 안에 적 25마리 처치',()=>p.recent.length>=25],
-['이동 시간 누적 12분',()=>p.travel>=720],
-['학파 스킬 5개 진화',()=>earnedSkills().filter(s=>s.ev).length>=5],
-['체력 30% 이하에서 회복한 뒤 20분 이상 생존',()=>p.rescued&&scoredTime()>=1200],
-['적 4,000마리 처치',()=>kills>=4000],
-['인력수련 4레벨과 중급 이상 보석 40개 수집',()=>(p.u[3]-(p.skip?.u[3]||0))>=4&&p.grades[1]+p.grades[2]-(p.warpRare||0)>=40],
-['기습대 260마리 처치',()=>p.raiders>=260],
-['스킬 4개 진화 및 합성 1회',()=>(p.bonds.length-(p.skip?.bonds||0))>=1&&earnedSkills().filter(s=>s.ev).length>=4],
-['학파 스킬 6개 사용 및 캐릭터 65레벨 달성',()=>p.used.size>=6&&earnedLevel()>=65],
-['캐릭터 95레벨 달성',()=>earnedLevel()>=95],
-['무피격 120초 달성',()=>t-p.lastHurt>=120],
-['합성 2회 완료',()=>(p.bonds.length-(p.skip?.bonds||0))>=2],
-['유물 5개를 보유하고 지역 마법사 처치',()=>(p.relics.length-(p.skip?.relics||0))>=5&&boss&&boss.h<=0]]
+ ['매직 미사일 Lv.7 달성 및 5분 생존',['미사일 Lv.',7,()=>earnedSkills().find(s=>s.i===MISSILE)?.l||0],['생존',300,()=>scoredTime(),'초']],
+ ['가속수련 4레벨과 매직 미사일 450회 발사',trainingGoal(1,4),['미사일 발사',450,()=>p.bolts]],
+ ['위력수련 4레벨로 적 1,500마리 누적 처치',trainingGoal(0,4),['처치',1500,()=>kills]],
+ null,
+ ['보호막수련 3레벨 이상으로 무피격 90초 달성',trainingGoal(5,3),['무피격',90,()=>t-p.lastHurt,'초']],
+ ['정예 12마리 처치',['정예 처치',12,()=>p.elites]],
+ ['순풍수련 4레벨과 이동 시간 누적 5분',trainingGoal(4,4),['이동',300,()=>p.travel,'초']],
+ ['매직 미사일 1,100회 발사 및 정예 7마리 처치',['미사일 발사',1100,()=>p.bolts],['정예 처치',7,()=>p.elites]],
+ null,
+ null,
+ ['위력수련 4레벨과 정예 18마리 처치',trainingGoal(0,4),['정예 처치',18,()=>p.elites]],
+ null,
+ ['보호막수련 4레벨과 정예 12마리 처치',trainingGoal(5,4),['정예 처치',12,()=>p.elites]],
+ ['갑옷을 입은 적 350마리 처치',['갑옷 적 처치',350,()=>p.armored]],
+ ['인력수련 4레벨과 보석 3,000개 수집',trainingGoal(3,4),['보석',3000,()=>p.gems-(p.warpGems||0)]],
+ null,
+ ['중급 이상 보석 80개 수집',rareGoal(80)],
+ ['5초 안에 적 25마리 처치',['5초 내 처치',25,()=>p.recent.length]],
+ null,
+ null,
+ null,
+ null,
+ ['인력수련 4레벨과 중급 이상 보석 40개 수집',trainingGoal(3,4),rareGoal(40)],
+ ['기습대 260마리 처치',['기습대 처치',260,()=>p.raiders]],
+ ['스킬 4개 진화 및 합성 1회',['진화',4,()=>earnedSkills().filter(s=>s.ev).length],['합성',1,()=>p.bonds.length-(p.skip?.bonds||0)]],
+ ['학파 스킬 6개 사용 및 캐릭터 65레벨 달성',['스킬 사용',6,()=>p.used.size],['캐릭터 Lv.',65,()=>earnedLevel()]],
+ ['캐릭터 95레벨 달성',['캐릭터 Lv.',95,()=>earnedLevel()]],
+ ['무피격 120초 달성',['무피격',120,()=>t-p.lastHurt,'초']],
+ null,
+ ['유물 5개를 보유하고 지역 마법사 처치',['유물',5,()=>p.relics.length-(p.skip?.relics||0)],['보스 격파',1,()=>Number(!!boss&&boss.h<=0)]]
+]
 const paths={8:[7,2],9:[4,3],10:[2,1],12:[5,2],13:[12,1],14:[22,2],15:[4,1],16:[4,2],17:[5,3],18:[6,1],19:[11,3],20:[9,1],21:[3,2],23:[2,3],24:[7,1],25:[1,2],26:[5,1],27:[4,3],29:[28,2]}
 const MAX_UNLOCK=2
 function goalText(i){
@@ -773,6 +784,38 @@ let k0=bossIndex(i);if(k0>=0)return canVisit(k0+1)?lands[k0][0]+' · '+lands[k0]
 if(!paths[i])return objectives[i][0]
 let [k,l]=paths[i]
 return (openSchool(k)?schools[k][1]:'도감 '+String(k+1).padStart(2,'0')+'번 스킬')+' '+l+'번 진화 · '+objectives[i][0]
+}
+function hasGoalBranch(i){
+ const [k,branch]=paths[i]
+ return !p.warpMaxed?.has(k)&&(p.skills[k]||p.retired[k])?.branch===branch
+}
+function schoolGoals(i){
+ const region=bossIndex(i)
+ if(region>=0)return [
+  ['보스 등장',bossTime(region+1),()=>t,'초'],
+  ['보스 피해',100,()=>boss&&boss.max?Math.min(99,100*(1-boss.h/boss.max)):0,'%']
+ ]
+ const goals=objectives[i].slice(1)
+ if(paths[i])goals.unshift(['지정 진화',1,()=>Number(hasGoalBranch(i))])
+ return goals
+}
+function goalScore(goals,values){
+ return goals.reduce((sum,[,target],k)=>sum+(values[k]||0)/target,0)/goals.length
+}
+function recordGoal(i){
+ if(openSchool(i)||p.warp||p.warpRewards)return
+ const goals=schoolGoals(i),best=save.schoolBest??={}
+ const values=goals.map(([,n,get])=>Math.min(n,Math.max(0,Math.floor(get()||0))))
+ if(goalScore(goals,values)>goalScore(goals,best[i]||[]))best[i]=values
+}
+function goalMeter(i){
+ const goals=schoolGoals(i),values=save.schoolBest?.[i]||[]
+ const percent=Math.floor(goalScore(goals,values)*100+1e-8)
+ const rows=goals.map(([label,n,,unit=''],k)=>{
+  const v=values[k]||0
+  return `<li class="${v===n?'met':''}">${label}<b>${v} / ${n}${unit}</b></li>`
+ }).join('')
+ return `<aside class="goalMeter"><strong>한 전투 최고 <b>${percent}%</b></strong><progress aria-label="학파 해금 진행률" max="100" value="${percent}"></progress><ul>${rows}</ul>${percent===100?'<small>조건 충족 · 한 전투 최대 2개까지 해금</small>':''}</aside>`
 }
 function historySkills(){return [...Object.values(p.skills),...Object.values(p.retired)]}
 // Keep the current reward panel and game state intact under the notice.
@@ -807,14 +850,20 @@ function announceSchools(ids){
 }
 function progress(){
 if(p.warp||p.warpRewards)return
-if(save.unlocked.length==schools.length||p.newSchools.length>=MAX_UNLOCK)return
+if(save.unlocked.length==schools.length)return
 while(p.recent.length&&p.recent[0]<t-5)p.recent.shift()
+if(p.recent.length&&!openSchool(17)){
+ const branch=Number(hasGoalBranch(17)),count=Math.min(25,p.recent.length)
+ if(count>(p.burstBest?.[branch]||0)){
+  p.burstBest??=[0,0];p.burstBest[branch]=count;recordGoal(17)
+ }
+}
+if(p.newSchools.length>=MAX_UNLOCK)return
 let got=[]
 for(let i=0;i<MISSILE&&p.newSchools.length+got.length<MAX_UNLOCK;i++){
 if(openSchool(i)||bossIndex(i)>=0)continue
-if(paths[i]&&p.warpMaxed?.has(paths[i][0]))continue
-if(paths[i]&&(p.skills[paths[i][0]]||p.retired[paths[i][0]])?.branch!==paths[i][1])continue
-if(objectives[i][1]()){got.push(i);save.unlocked.push(i);save.ranks[i]=Math.max(1,save.ranks[i])}
+if(paths[i]&&!hasGoalBranch(i))continue
+if(objectives[i].every((goal,k)=>!k||goal[2]()>=goal[1])){got.push(i);save.unlocked.push(i);save.ranks[i]=Math.max(1,save.ranks[i])}
 }
 if(got.length){p.newSchools.push(...got);persist();announceSchools(got)}
 }
@@ -1036,7 +1085,7 @@ panel('dex',`<div class="sheet gallery"><div class=row><strong>달빛 도감 · 
 <div class=nav style="margin:14px 0">${['학파 '+save.unlocked.length+' / 31','사용한 스킬 '+used.length+' / 31','공식 조합 '+wins.length+' / 31','아티팩트 '+save.artifacts.length+' / '+(catalog.length*3+relics.length+schools.length)].map((s,k)=>`<button class="${tab==k?'':'ghost'}" onclick="dex(${k})">${s}</button>`).join('')}</div>
 <div class=collection>${tab===3?artifactPages():items.map(([i,j,a,b])=>{
 if(tab===2)return routeCard(i,j,a,b)
-if(!openSchool(i))return `<section class="tcg secret"><div>✧</div><h3>???</h3><span>${String(i+1).padStart(2,'0')}　해금 조건</span><p>${goalText(i)}</p></section>`
+if(!openSchool(i))return `<section class="tcg secret"><div>✧</div><h3>???</h3><span>${String(i+1).padStart(2,'0')}　해금 조건</span><p>${goalText(i)}</p>${goalMeter(i)}</section>`
 let s=schools[i]
 return `<section class=tcg style="--accent:${tab==2?'#ffd27d':s[4]}"><header><span>${['학파','스킬','✦ 초월'][tab]}</span><span>${tab==2?'★ ★ ★':String(i+1).padStart(2,'0')}</span></header>${art(i,j,tab)}<h3>${tab==0?nameOf(i):tab==1?s[1]:recipes[i][3]}</h3><p>${tab==0?lore[i]:tab==1?s[2]:s[1]+' '+a+'번 · '+evName(i,a)+'<br>'+schools[j][1]+' '+b+'번 · '+evName(j,b)}</p><div class=bottom>${tab==0?'연구 '+save.ranks[i]+' / 5 · 카드 '+save.cards[i]+'장':tab==1?nameOf(i):recipes[i][4]}</div>${rewardButton(tab,i)}</section>`
 }).join('')}</div>${tab===3?"<small>전투에서 획득한 등급만 기록됩니다. 시간가속 보상은 제외됩니다.</small>":!items.length?'<article>'+(tab==1?'전투에서 실제로 발동한 학파 스킬이 이곳에 기록됩니다.':'주력과 보조 학파를 모두 해금하면 공식 조합이 공개됩니다.')+'</article>':''}</div>`)
@@ -1351,6 +1400,7 @@ win=!!(win&&t>=bossTime()&&boss&&boss.h<=0&&p.hp>0)
 progress();let news=win?clearLand():'';syncTasks(true);best=Math.max(best,kills);try{localStorage.moonAtlasBest1=best}catch{}
 let pay=rewardGold(win),earned=historySkills().filter(s=>s.l>=7&&!p.warpMaxed?.has(s.i)).map(s=>s.i)
 for(let i of earned)save.cards[i]++
+for(let i=0;i<MISSILE;i++)if(bossIndex(i)<0||bossIndex(i)===mapStage-1)recordGoal(i)
 checkFeats(dayData());p.settled=true
 save.gold+=pay.total;persist()
 panel('end',`<div class="sheet results"><small>${land()[0]}　·　${clock()}</small><h1>${win?'새벽이 왔다':'파수 종료'}</h1><div style="color:#ffd979">${news}</div>
@@ -1587,7 +1637,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.25'
+const GAME_VERSION='1.0.26'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2579,13 +2629,14 @@ let id=src?.i??src,key=typeof id==='number'?(src?.link?.ok||p.skills[id]?.link?.
 p.ledger[key]=(p.ledger[key]||0)+Math.min(v,e.h)
 if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
-if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;if(!p.warp&&!p.warpRewards)gainExperience(.15);fairyDrop(e);if(!openSchool(17)&&p.newSchools.length<MAX_UNLOCK)p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
+if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;if(!p.warp&&!p.warpRewards)gainExperience(.15);fairyDrop(e);if(!openSchool(17))p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
 for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
 function protectChoice(){p.inv=Math.max(p.inv,1.5)}
 function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
 if(hasRelic(20)&&t>=p.barrier){p.barrier=t+18;p.inv=.65;shots=shots.filter(o=>!o.bad||dist(o,p)>110);ring(p,110,'#ffeca0');return}
 if(p.mods[10]&&R()<p.mods[10]){p.inv=.65;ring(p,22,'#a6edff');return}
 if(hasRelic(21)&&t>=p.coldAt){p.coldAt=t+8;ring(p,115*reachScale(),'#73f6ff');for(let e of en)if(dist(e,p)<115*reachScale())e.lock=Math.max(e.lock||0,t+3)}
+recordGoal(4);recordGoal(27)
 p.lastHurt=t;p.hp-=Math.round(v*(!p.moving&&hasRelic(23)?.65:1)*((1-bonus(5)/100)/(1+p.mods[6])));p.inv=.65;tone(95,.2)
 if(hasRelic(8)&&p.sand<=t){p.sand=t+15;for(let e of en)e.lock=t+2;for(let o of shots)if(o.bad&&dist(o,p)<135*reachScale())o.l=0;ring(p,135*reachScale(),'#f7e0a5')}
 if(p.hp<=0&&hasRelic(4)&&!p.revived){p.revived=true;p.hp=p.max/2;p.inv=5;p.message='불사조 깃털 · 부활';p.until=t+3;ring(p,100,'#ff9d52')}}}
