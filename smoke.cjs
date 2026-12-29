@@ -5,6 +5,40 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ setup();start();p.auto=false
+ const check=(v,k)=>{if(!v)throw Error(k)}
+ const cells=new Set()
+ for(let i=0;i<31;i++){
+  evolve(i)
+  const tiles=ui.querySelectorAll('.evo .painting')
+  check(tiles.length===3&&recipes[i][5].length>40,'evolution '+i)
+  for(const el of tiles){
+   check(getComputedStyle(el,'::before').backgroundImage.startsWith('url("data:image/webp'),'image')
+   cells.add(el.outerHTML)
+  }
+ }
+ check(cells.size===93,'unique illustrations')
+ check(passive.every(([name],k)=>name.endsWith('수련')&&passiveArt(k).includes('evoC')),'training')
+ state='paused';t=10;en=[];fields=[];shots=[];p.skills={}
+ const spell=i=>({i,l:7,link:{ok:true,b:recipes[i][0]}})
+ const e=enemy(1,20);Object.assign(e,{x:p.x+20,y:p.y,h:1e6,max:1e6})
+ const poison=spell(9)
+ for(let j=0;j<7;j++){ascendHit(poison,e,1);t+=.35}
+ check(e.thorns===30,'thorns cap')
+ t++;ascendHit(poison,e,1);check(!e.thorns,'thorns expire')
+ const mine=spell(23)
+ zone32(mine,e,46,8,'mine',60)
+ zone32(mine,offset(e,0,40),46,8,'mine',60)
+ secondaryTick(fields[0],.016,[e])
+ check(fields[1].l===.12,'adjacent mine')
+ fields=[];e.incoming=0
+ shoot(null,p,0,63,{source:10,back:true,pierce:true,tint:'#ffda88'})
+ const before=e.h
+ for(let j=0;j<90;j++){magic(.01);t+=.01}
+ check(Math.abs(before-e.h-2*finalPower(e,63))<.001,'crescent return')
+})
+console.log('93 evolution cards, training, thorns, mines and return hit passed')
+await ev(()=>{
 setup();start();state='paused';spawn=999
 function ok(v,k){if(!v)throw Error(k)}
 ok($('liveAuto').hidden,'uncleared map')
