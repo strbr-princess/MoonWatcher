@@ -201,4 +201,40 @@ console.log(await ev(()=>{
  if(!ui.innerText.includes('받는 피해 −57.6%')||ui.innerText.split('7 / 7').length<10)throw Error('passive totals')
  return [GAME_VERSION,p.u]
 }))
+await a.reload()
+console.log(await ev(()=>{
+ mapStage=1;setup();start();state='paused'
+ function castOnce(i,ev='',fusion=false){
+   en=[];delay=[];fields=[];shots=[];t=1;p.roster=[i]
+   const s={i,l:1,cd:0,ev,heal:0}
+   if(fusion)s.link={a:i,b:recipes[i][0],ok:true,title:recipes[i][3]}
+   p.skills={[i]:s}
+   const e=enemy(1,0);e.x=p.x+40;e.y=p.y;e.h=e.max=1e7
+   magic(.01)
+   return s
+ }
+ for(let i=0;i<31;i++){
+   const s=castOnce(i)
+   if(i===0){if(!s.units.length||s.cd)throw Error('orbit');continue}
+   if(i===3){if(!shots.length||s.units[0].cd<=t)throw Error('fairy');continue}
+   if([2,6,9,12,14,17,18,23].includes(i)){
+     if(!s.casting||s.cd||!fields.length)throw Error('early cooldown '+i)
+     en=[]
+     for(let n=0;n<1300&&s.casting;n++){t+=.01;magic(.01)}
+     if(fields.length||s.cd!==skillInterval(i))throw Error('duration '+i)
+   }else if(s.casting||s.cd!==skillInterval(i))throw Error('late cooldown '+i)
+ }
+ const bolt=castOnce(1,'echo')
+ if(!delay.length||!bolt.cd)throw Error('echo')
+ const breath=castOnce(2,'inferno')
+ for(let j=0;j<46;j++){t+=.01;magic(.01)}
+ if(!breath.cd||!fields.some(f=>f.secondary))throw Error('lingering flames')
+ const swords=castOnce(7,'',true)
+ if(!swords.chorus.some(o=>o.active&&o.cd>0))throw Error('blade launch')
+ const orbit=castOnce(0,1)
+ if(orbit.units[0].cd<=t)throw Error('orbit dash')
+ const ice=castOnce(4,'',true)
+ if(!ice.cd||!shots.length)throw Error('fusion shots')
+ return '31 cooldowns and special casts passed'
+}))
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})

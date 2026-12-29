@@ -1234,7 +1234,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.6'
+const GAME_VERSION='1.0.7'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1291,17 +1291,22 @@ let base=i===0?.55:i===3?1.05:i===2&&ev==='circle'?3.2:periods[i]
 let factor=hasteFactor()
 return base*1.25*factor*(ev==='speed'?.5:penalty(ev)?1.3:1)*(p.skills?.[i]?.link?.ok&&i===30?.6:1)
 }
+const sustained=new Set(['cone','wind','pool','quake','well','mine','surf','trail'])
+const projectile=new Set(['missile','fairy','blade','return','shard','nova','seek','bomb','snow','meteor'])
+function cooldownLabel(s){
+ const kind=schools[s.i][3]
+ if(kind==='orbit')return '돌진 시'
+ if(kind==='blade'&&s.link?.ok)return '검별 발사 시'
+ return sustained.has(kind)?'지속 종료 후':projectile.has(kind)?'발사 시':'시전 시'
+}
+function startCooldown(s){
+ s.casting=false
+ s.cd=s.recharge=skillInterval(s.i,s.ev)
+}
 function finishCasts(){
-for(let s of Object.values(p.skills)){
-if(s.i===3){
-for(let unit of s.units||[])if(unit.flying&&!shots.some(o=>o.caster===unit)){
-unit.flying=false;unit.cd=t+skillInterval(3,s.ev)
-}
-}
-if(!s.casting)continue
-if(delay.some(o=>o.s===s)||fields.some(f=>f.s===s)||shots.some(o=>o.s===s||o.source===s.i))continue
-s.casting=false;s.cd=skillInterval(s.i,s.ev);s.recharge=s.cd
-}
+ for(const s of Object.values(p.skills)){
+   if(s.casting&&!fields.some(f=>f.s===s&&f.holdsCooldown))startCooldown(s)
+ }
 }
 function fmt(n){return String(+n.toFixed(2))}
 function schoolPower(i){if(p.retired[i])return 1;return (1+p.mods[0])*(1+.05*save.ranks[i]+(i===save.main?.25:0))*(synced(i)?1.25:1)}
@@ -1365,13 +1370,13 @@ list.forEach((s,i)=>{
 let total=s.recharge||skillInterval(s.i,s.ev),left=Math.max(0,s.cd),label='',busy=!!s.casting
 if(s.i===7&&s.link?.ok){
 let next=null
-for(let blade of s.chorus||[])if(!blade.active&&(!next||(blade.cd||0)<(next.cd||0)))next=blade
+for(let blade of s.chorus||[])if(!next||(blade.cd||0)<(next.cd||0))next=blade
 busy=!next
 left=next?.cd||0
 total=next?.recharge||total
 }else if(s.i==0||s.i==3){
 if(s.i==0&&s.ev!=1){left=0;label='∞'}
-else{let units=(s.units||[]).filter(o=>!o.flying&&!o.phase)
+else{let units=s.units||[]
 busy=!units.length
 left=units.length?Math.max(0,Math.min(...units.map(o=>o.cd-t))):0}
 }
@@ -1539,7 +1544,7 @@ let i=s.i,ev=s.ev?(i?effects[s.ev]:orbits[s.ev-1]):null
 let details=(skillCardText[schools[i][3]]||schools[i][2])+(ev?'<br><b>'+ev[0]+'</b> · '+evoText(ev[1]):'')
 if(i===2&&s.link?.ok)details="전방위 용의 숨결 · 지속 "+fmt(duration(s.l))+"초";else if(i===2)details+="<br>지속 시간 "+fmt(duration(s.l))+"초 · 시선 방향 추적";if(synced(s.i))details+='<br>✦ '+mageName(s.i)+' · 피해 +25% · '+mageEffect(s.i)
 if(s.link?.ok)details+="<br>✦ "+recipes[i][3]+" · "+recipes[i][4]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
-let interval=i==0&&s.ev!=1?'상시 유지':(i===7&&s.link?.ok?'검별 귀환 후 ':i===0?'귀환 후 ':'완료 후 ')+fmt(skillInterval(i,s.ev))+'초'
+let interval=i==0&&s.ev!=1?'상시 유지':cooldownLabel(s)+' '+fmt(skillInterval(i,s.ev))+'초'
 return ['<strong style="color:'+color(s)+'">'+(s.link?.ok?s.link.title:schools[i][1])+'</strong>',s.l+' / 7',rangeDescription(s)+'<br>'+interval,details]
 })
 let totals=passive.map((_,i)=>passiveText(i,p.u[i]))
@@ -1781,15 +1786,15 @@ while(s.units.length<s.l*(s.ev=='twins'?2:1)+(hasRelic(fairy?12:11)?2:0))s.units
 for(let [j,o] of s.units.entries()){
 let a=j*T/s.units.length+(s.ev==1?0:t*(fairy?1.6:s.ev==2?8:3.2)),base=offset(p,a,fairy?29:49*z)
 if(s.ev==1){
-if(!o.phase&&t>=o.cd){let e=targets.filter(e=>needed(e)&&isInRange(s,e)).sort((a,b)=>(a.incoming||0)-(b.incoming||0)||dist(base,a)-dist(base,b))[0];if(e){o.target=e;o.goal={x:e.x,y:e.y};o.phase=1;o.last.clear();bookHit(e,s,14+2*s.l,dist(base,e)/390)}}
+if(!o.phase&&t>=o.cd){let e=targets.filter(e=>needed(e)&&isInRange(s,e)).sort((a,b)=>(a.incoming||0)-(b.incoming||0)||dist(base,a)-dist(base,b))[0];if(e){o.target=e;o.goal={x:e.x,y:e.y};o.phase=1;o.cd=t+skillInterval(0,s.ev);o.last.clear();bookHit(e,s,14+2*s.l,dist(base,e)/390)}}
 if(o.phase){o.x??=base.x;o.y??=base.y;let goal=o.phase==1?o.goal:base
-if(dist(o,goal)<=d*390){Object.assign(o,goal);if(o.phase==1){o.phase=2;o.last.clear()}else{o.phase=0;o.cd=t+skillInterval(0,s.ev)}}else Object.assign(o,offset(o,angle(o,goal),d*390))}
+if(dist(o,goal)<=d*390){Object.assign(o,goal);if(o.phase==1){o.phase=2;o.last.clear()}else{o.phase=0}}else Object.assign(o,offset(o,angle(o,goal),d*390))}
 else Object.assign(o,base)
 }else Object.assign(o,base)
 o.trail??=[];if(!o.trail.length||t-o.trail.at(-1).t>.012)o.trail.push({x:o.x,y:o.y,t});if(o.trail.length>13)o.trail.shift();fam.push({x:o.x,y:o.y,fairy,idx:j,trail:o.trail})
 if(fairy){
-if(!o.flying&&t>=o.cd){let e=chooseShot(o,targets,s.ev=='hunt')
-if(e){shoot(s,o,aimAngle(o,e),14,s.ev=='hunt'?{home:e,pierce:true,caster:o}:{caster:o});o.flying=true}}
+if(t>=o.cd){let e=chooseShot(o,targets,s.ev=='hunt')
+if(e){shoot(s,o,aimAngle(o,e),14,s.ev=='hunt'?{home:e,pierce:true}:{});o.cd=t+skillInterval(3,s.ev)}}
 continue}
 stunAt(o,10*z);for(let e of targets)if(e.h>0&&dist(o,e)<e.r+6*z&&(o.last.get(e)??0)<=t){o.last.set(e,t+(s.ev==1&&o.phase?2:.32));hit(s,e,14+s.l*2)
 if(s.ev==3){ring(e,36*z,'#ffc578');for(let other of en)if(visibleEnemy(other)&&dist(other,e)<=36*z)damage(other,e.warden?Math.min(240,e.max*.12):e.max*.12,true,s)}}
@@ -1802,7 +1807,20 @@ planDamage(targets)
 fam=[];shotArtCache=[]
 for(let s of Object.values(p.skills)){if(s.i===7&&s.link?.ok){recordUse(s);swordDance(s,d,targets);continue}
 if(s.i==0||s.i==3){recordUse(s);companions(s,d,targets);continue}
-if(!s.casting&&(s.cd=Math.max(0,s.cd-d))===0&&targets.some(needed)){if(cast(s,targets)===false)continue;recordUse(s);if(s.link?.ok)ascCast(s);s.casting=true;if(s.ev=='echo')delay.push({s,at:t+.25});if(hasRelic(7)&&((s.casts=(s.casts||0)+1)%4==0))delay.push({s,at:t+.45})}}
+if(!s.casting&&(s.cd=Math.max(0,s.cd-d))===0&&targets.some(needed)){
+const firstField=fields.length
+if(cast(s,targets)===false)continue
+recordUse(s)
+if(sustained.has(schools[s.i][3])){
+ // Echoes, lingering damage and fusion effects never extend the primary cast.
+ s.casting=true
+ for(let j=firstField;j<fields.length;j++){
+   const f=fields[j]
+   if(f.s===s&&!f.secondary)f.holdsCooldown=true
+ }
+}else startCooldown(s)
+if(s.link?.ok)ascCast(s)
+if(s.ev=='echo')delay.push({s,at:t+.25});if(hasRelic(7)&&((s.casts=(s.casts||0)+1)%4==0))delay.push({s,at:t+.45})}}
 delay=delay.filter(o=>{if(o.at>t)return true;cast(o.s,targets);return false})
 for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
 if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5)zone32(s,f,45,1.2,'vortex',36)}continue}
@@ -2830,22 +2848,20 @@ function swordDance(s,d,targets){
 s.chorus??=[]
 for(let j=0;j<7;j++){
 let phase=t*2+j*T/7,base=offset(p,phase,bladeOrbitRadius()),o=s.chorus[j]??={...base,seen:new Set()}
-if(!o.active){
 if(o.cd>0){
 let before=o.cd
 o.cd=Math.max(0,before-d)
 if(before>o.recharge/2&&o.cd<=o.recharge/2)o.midFlash=t
 if(o.cd===0)o.tipFlash=t
 }
-orbitSword(s,o,base,phase,targets)
-}
+if(!o.active)orbitSword(s,o,base,phase,targets)
 }
 redirectBlades(s,targets)
 for(let j=0;j<7;j++){
 let phase=t*2+j*T/7,o=s.chorus[j]
 if(!o.active&&!o.cd){
 o.seen.clear();o.hits=0;o.lastHit=null;o.side=j%2?-1:1;o.loopRadius=17+2*(j%4);chooseBlade(s,o,targets)
-if(o.target){o.active=true;o.returning=false}
+if(o.target){o.active=true;o.returning=false;o.cd=o.recharge=skillInterval(7,s.ev)}
 }
 if(o.active&&flyBlade(o,phase,d)){
 let e=o.target
@@ -2856,7 +2872,7 @@ o.target=null;o.reserved=0
 if(e.h>0){o.seen.add(e);o.hits++;o.lastHit=e;hit(s,e,swordDamage)}
 if(o.hits>=swordHitLimit)o.returning=true
 }else{
-o.active=false;o.returning=false;o.tailFlash=t;o.cd=o.recharge=skillInterval(7,s.ev)
+o.active=false;o.returning=false;o.tailFlash=t
 orbitSword(s,o,offset(p,phase,bladeOrbitRadius()),phase,targets)
 }
 }
