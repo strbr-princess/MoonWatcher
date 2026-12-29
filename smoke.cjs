@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 ;(async()=>{
 let b=await chromium.launch({channel:'chrome'}),a=await b.newPage({viewport:{width:1060,height:700}})
 a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500)
-await a.goto(require('url').pathToFileURL(process.cwd()+'/outputs/MoonWatch.html').href)
+await a.goto(require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
 setup();start();state='paused';spawn=999
