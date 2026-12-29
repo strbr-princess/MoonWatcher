@@ -1,0 +1,101 @@
+const {chromium}=require('playwright')
+;(async()=>{
+let b=await chromium.launch({channel:'chrome'}),a=await b.newPage({viewport:{width:1060,height:700}})
+a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500)
+await a.goto(require('url').pathToFileURL(process.cwd()+'/outputs/MoonWatch.html').href)
+let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
+await ev(()=>{
+setup();start();state='paused';spawn=999
+function ok(v,k){if(!v)throw Error(k)}
+for(let i=23;i<27;i++){ok(relicPool().includes(i),'pool');grantRelic(i)}
+let e=enemy(1,60);e.h=e.max=10000;ok(finalPower(e,100)===140,'power');hurt(20);ok(p.hp===87,'shield')
+let s=p.skills[30];s.cd=s.recharge=10;keys.KeyD=1;tick(.01);ok(Math.abs(p.motion-86)<.1&&s.cd<7.41,'motion');keys.KeyD=0;tick(.01);ok(s.cd>9.96,'restore')
+for(let i=0;i<31;i++){hitsUntil=[];hitNext=[];impactSound(i);ok(hitNext[i]>0,'sound'+i)}
+for(let i=1;i<=10;i++){mapStage=i;for(let era=0;era<3;era++)monster({...e,era})}
+mapStage=1
+let b={s:{i:2,l:7,ev:'circle',link:{ok:true,b:30}},r:80,w:Math.PI,cd:0,l:1}
+shots=[]
+for(let j=0;j<100;j++)breathe(b,.01,[])
+ok(shots.length===6&&shots[0].vx===-shots[1].vx,'breath')
+shots=[];fields=[];let w={s:{i:6,l:7,link:{ok:true,b:5}},kind:'wind',v:40,r:45,dir:0,x:p.x,y:p.y,l:2,cd:0}
+addZone(w);Object.assign(e,offset(p,0,38))
+for(let j=0;j<20;j++){t+=.01;magic(.01)}
+ok(fields.length>=3&&dist(e,w)<5,'storm '+fields.length+' '+dist(e,w))
+p.mods[7]=1;hit(s,e,1);ok(fx.some(o=>o.reap)&&p.ledger['즉사'],'instant')
+draw();p.traders=[{x:p.x,y:p.y}];openEncounter();if(state!=='market')throw Error(state)
+revealStock(2,ui.querySelectorAll('.backcard')[2]);flipStock()
+})
+await a.waitForTimeout(1100)
+console.log(await ev(()=>{
+let n=stockTotal();p.wallet=n-1;buyStock();if(stockTotal()!=n)throw Error('low')
+p.wallet=n;purchase(1);buyStock();if(p.wallet||stockTotal())throw Error('buy')
+end(false);if(!ui.querySelector('progress'))throw Error('report')
+return [ui.querySelectorAll('table').length,ui.querySelector('.results').scrollHeight]
+}))
+
+
+await a.reload()
+console.log(await ev(()=>{
+setup();start();state='paused';p.inv=300;spawn=9999
+for(let k=1;k<=10;k++){
+mapStage=k;t=1350;en=[];hazards=[];shots=[];p.nextRegion=t;p.nextGuard=9999;p.nextHunter=9999
+population(.016)
+if(k>1&&p.event!==k-1)throw Error('event')
+let e=Object.assign(enemy(3,32),{elite:true,cd:0});specialMove(e,.016,32)
+if(shots.some(o=>o.bad))throw Error('bad')
+draw()
+}
+mapStage=1;t=0;hazards=[];en=[];p.skills={}
+for(let i=0;i<31;i++){
+let s=p.skills[i]={i,cd:0,l:7,ev:i===0?1:variants[i][recipes[i][1]-1],link:{a:i,b:recipes[i][0],ok:true,title:recipes[i][3]}}
+en=[];fields=[];delay=[];shots=[];fx=[]
+for(let j=0;j<10;j++)Object.assign(enemy(1,j===0?12:45),{h:1e6,max:1e6})
+for(let j=0;j<94;j++){
+t+=.016;magic(.016)
+if(j%22===0)draw()
+if(i===2&&j===9&&!shots.some(o=>o.dragon&&o.trail.length>0&&Math.abs(o.y)>1))throw Error('dragon')
+}
+delete p.skills[i]
+}
+if(recipes.some(r=>!p.ledger[r[3]]))throw Error("Missing fusion damage");return recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3])
+}))
+
+await a.reload()
+console.log(await ev(()=>{
+setup();start();en=[];spawn=999;t=1196.9;nextElite=1200;p.hordeIndex=4;p.market=1;p.nextGuard=p.nextHunter=9999
+let ok=(v,n)=>{if(!v)throw Error(n)}
+for(let i=0;i<315;i++)tick(.01)
+ok(!!p.siege&&en.length===41,'spawn '+en.length)
+let ar=p.siege,e=ar.knight
+p.inv=90
+for(let j=0;j<194;j++)tick(.01)
+state='paused';ui.style.display='none';pause.hidden=true;draw()
+return [e.h,ar.r,en.length]
+}))
+
+console.log(await ev(()=>{
+let ar=p.siege,e=ar.knight
+function ok(v,n){if(!v)throw Error(n)}
+p.x=600;t=1246;p.inv=0;siegeTick();ok(dist(p,ar.core)<=253.001&&p.hp<100&&en.length>41,'boundary')
+p.mods[7]=1;hit(p.skills[30],e,1);ok(e.h>0,'instant')
+damage(e,1e7);ok(!p.siege&&p.rewards.length===1&&p.quest.waves===1,'reward')
+offerRelic();ok(state==='relic'&&choice.length===3,'pool');takeRelic(0)
+ok(p.relics.length===1,'collection')
+t=1500;raid=null;waves(.016);ok(!p.siege&&nextElite===1800&&en.filter(e=>e.group?.rank===5).length===7,'later')
+return [p.relics.length,nextElite]
+}))
+
+await a.reload()
+console.log(await ev(()=>{
+setup();start();mapStage=4;let e=enemy(4,156);e.cd=0;shots=[]
+function check(v){if(!v)throw Error('failed '+shots.length)}
+e.x=p.x+X+10;e.y=p.y
+bossAttackTick(e,5);check(!shots.length)
+e.x=p.x+100;bossAttackTick(e,.79);check(!shots.length)
+e.y=p.y+Y;bossAttackTick(e,1);e.y=p.y;bossAttackTick(e,.79);check(!shots.length)
+bossAttackTick(e,.02);check(shots.length===6&&shots.every(s=>s.x===e.x&&s.y===e.y&&s.vx<0&&Math.abs(s.vy)>40))
+shots=[];bossAttackTick(e,2);check(shots.length===7&&Math.abs(shots[3].vy)<.01)
+draw();return 'ok'
+}))
+
+await b.close()})().catch(e=>{console.error(e);process.exit(1)})
