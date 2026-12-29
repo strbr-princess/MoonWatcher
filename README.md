@@ -2,7 +2,7 @@
 
 [웹에서 바로 플레이](https://strbr-princess.github.io/MoonWatcher/)
 
-GitHub Pages는 main 브랜치의 루트에서 배포합니다. 업데이트 후 배포가 끝나면 같은 주소에서 새로고침하세요. 진행도는 기기와 브라우저 프로필별로 저장되며 기존 파일이나 로컬 서버에서 플레이한 기록은 자동으로 이전되지 않습니다.
+GitHub Pages는 gh-pages 브랜치의 루트에서 배포합니다. 업데이트 후 배포가 끝나면 같은 주소에서 새로고침하세요. 진행도는 기기와 브라우저 프로필별로 저장되며 기존 파일이나 로컬 서버에서 플레이한 기록은 자동으로 이전되지 않습니다.
 
 30분 생존을 목표로 하는 마법사 액션 로그라이크입니다. 별도 빌드 없이 outputs/MoonWatch.html을 Chrome으로 열면 됩니다. 이 파일이 게임 소스 전체입니다. outputs/MoonWatch-Recipes.html은 공식 합성 공략이므로 스포일러에 주의하세요.
 
@@ -22,7 +22,7 @@ git status
 git add outputs/MoonWatch.html outputs/MoonWatch-Recipes.html README.md smoke.cjs
 git diff --cached --stat
 git commit -m "변경 사항 요약"
-git push origin main
+git push --atomic origin HEAD:main HEAD:gh-pages
 ```
 
 브라우저의 진행도와 골드는 localStorage에 저장되며 Git으로 이동하지 않습니다. Codex 대화도 저장소와 별개입니다.
