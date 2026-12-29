@@ -615,4 +615,27 @@ await ev(()=>{
  chooseRoute(0);check(!currentRoute(),'clear')
 })
 console.log('official recipe previews, guidance and fusion passed')
+await ev(()=>{
+ const check=(v,k)=>{if(!v)throw Error('auto route '+k)}
+ p.auto=true;p.warpRewards=false;play()
+ for(let i=0;i<recipes.length;i++){
+  const [j,a,b]=recipes[i]
+  save.route=i;p.roster=[i,j];p.tokens=1;p.skills={};p.retired={};p.bonds=[]
+  check(autoSkill([PASS,j,i])===i&&autoSkill([PASS,j])===j,'skill '+i)
+  check(routeItems([makeItem(1,2),stone(j),stone(i)])[0].id===i,'stone '+i)
+  for(const k of [i,j]){p.skills[k]={i:k,l:6,cd:0};learn(k)}
+  check(p.skills[i].branch===a&&p.skills[j].branch===b,'branch '+i)
+  p.auto=false;autoCombine();check(p.tokens===1,'manual')
+  p.auto=true;p.tokens=0;autoCombine();check(!p.retired[j],'no token')
+  p.tokens=2;autoCombine();autoCombine()
+  check(state==='play'&&p.tokens===1&&p.bonds.length===1&&p.bonds[0].ok&&p.retired[j],'fusion '+i)
+  check(routeItems([stone(j),stone(i)])[0].id===i,'post fusion')
+ }
+ save.route=0;p.roster=[0,7];p.retired={};p.skills={}
+ check(routeItems([waveItem(5),waveItem(11)])[0].id===11,'satellite relic')
+ p.skills[7]={i:7,l:7,branch:2};autoCombine()
+ check(autoSkill([PASS,0])===PASS&&routeItems([waveItem(5),waveItem(11)])[0].id===5&&p.tokens===1,'invalid route')
+ delete save.route
+})
+console.log('31 automatic routes, rewards and fallback passed')
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
