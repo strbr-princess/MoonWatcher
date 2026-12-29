@@ -98,11 +98,12 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 .timeOffer strong,.sheet .timeOption{color:#ffdc91}
 .timeOffer p{margin:6px 0 0;font-size:13px;text-align:left}
 .timeOffer button{margin:0;font-size:15px;padding:12px}
-.timeWarp{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(circle,#443167,#10132c 65%);color:#ffdf99}
-.timeWarp b{font-size:clamp(46px,11vmin,90px);font-variant-numeric:tabular-nums}
-.timeWarp progress{width:min(72vw,360px);accent-color:#ffce72;margin:12px auto}
-.timeWarp:before{content:'✦';font-size:54px;animation:warpSpin 1s infinite linear}
-@keyframes warpSpin{to{transform:rotate(360deg)}}
+#ui.warpView{justify-content:flex-start;background:linear-gradient(#070823ab,transparent 30%,transparent 77%,#070823aa)}
+.timeWarp{margin-top:max(12px,env(safe-area-inset-top));padding:10px 22px;background:#101329c9;border:1px solid #ab90ee69;border-radius:16px;color:#ffe2a3;display:grid;gap:3px}
+.timeWarp small{letter-spacing:2px;font-size:12px}
+.timeWarp b{font-size:clamp(24px,5vmin,38px);font-variant-numeric:tabular-nums;line-height:1.1}
+.timeWarp progress{width:min(58vw,260px);height:6px;accent-color:#ffce72}
+.timeWarp span{position:fixed;bottom:6%;left:0;width:100%;font-size:14px;text-shadow:0 1px 5px #080920}
 #unlockNotice{width:min(360px,90vw);max-height:90dvh;overflow:auto;text-align:center;color:#fff3ce;background:linear-gradient(160deg,#28254a,#101329);border:1px solid #e8bf77;border-radius:16px;padding:22px;box-shadow:0 10px 50px #05051e99}
 #unlockNotice::backdrop{background:#050619ac}
 #unlockNotice h2{font-size:20px;margin:0 0 16px;color:#ffda88}
@@ -366,7 +367,7 @@ const MISSILE=30,PASS=31,PASSIVE_MAX=7
 const passive=[
  ['마력','공격력',72,'%'],['가속','쿨타임',28.8,'%'],['활력','최대 체력',120,''],
  ['인력','획득 거리',172.8,''],['순풍','이동 속도',57.6,''],['보호막','받는 피해',57.6,'%'],
- ['재생','5초당 회복',9.6,''],['통찰','경험치',72,'%'],['범위','사거리·범위',48,'%']
+ ['재생','5초당 회복',9.6,''],['통찰','경험치',72,'%'],['범위','사거리·범위',48,'%'],['행운','행운',14,'%']
 ]
 function bonus(i,lv=p.u[i]){
  const amount=passive[i][2]*lv/PASSIVE_MAX
@@ -386,7 +387,7 @@ try{let data=JSON.parse(localStorage.moonAtlasSave1);if([30,31].includes(data?.r
 function persist(){try{localStorage.moonAtlasSave1=JSON.stringify(save)}catch{warning='저장 제한 · 이 창에서만 유지됩니다'}}
 function nameOf(i){return i<0||i===MISSILE?'매직 미사일 학파':schools[i][0]+'학자'}
 save.book??={};if(!save.directed){save.oldBook=save.book;save.book={};save.directed=true}save.claimed??={}
-save.ranks[MISSILE]??=1;save.unlocked??=[];if(!save.missileStart){save.unlocked=save.unlocked.filter(i=>i!==0);save.missileStart=true;}if(!save.unlocked.includes(MISSILE))save.unlocked.push(MISSILE);save.used??=[];save.sets??=[]
+save.ranks[MISSILE]??=1;save.unlocked??=[];if(!save.missileStart){save.unlocked=save.unlocked.filter(i=>i!==0);save.missileStart=true;}if(!save.unlocked.includes(MISSILE))save.unlocked.push(MISSILE);if(!Array.isArray(save.artifacts))save.artifacts=[];save.used??=[];save.sets??=[]
 const lands=[
 ['브로셀리앙의 시계 숲','멀린',15,'#88d8ff','#142236','시계바늘','시계판처럼 퍼지는 마법탄 사이로 이동하세요.'],
 ['아이아이에의 독초 늪','키르케',9,'#bade72','#122920','독의 정원','발밑에 생긴 독안개가 짙어지기 전에 벗어나세요.'],
@@ -591,37 +592,39 @@ let roster=[...new Set((save.roster??[save.main]).filter(allowed))].slice(0,7)
 if(save.roster?.length&&!roster.length)roster=[save.main]
 if(save.main>=0&&!roster.includes(save.main))roster=[save.main,...roster].slice(0,7)
 const safeName=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function earnedLevel(){return p.lv-(p.warpLevel??p.startLevel)+p.startLevel}
+function earnedSkills(){return historySkills().filter(s=>!p.warpMaxed?.has(s.i))}
 const objectives=[
-['매직 미사일 Lv.7 달성 및 5분 생존',()=>t>=300&&historySkills().some(s=>s.i===MISSILE&&s.l>=7)],
-['가속 4레벨과 매직 미사일 450회 발사',()=>p.u[1]>=4&&p.bolts>=450],
-['마력 4레벨로 적 1,500마리 누적 처치',()=>kills>=1500&&p.u[0]>=4],
-['수집한 보석 750개와 요정 획득 1회',()=>p.gems>=750&&p.fairies>=1],
-['보호막 3레벨 이상으로 무피격 90초 달성',()=>p.u[5]>=3&&t-p.lastHurt>=90],
+['매직 미사일 Lv.7 달성 및 5분 생존',()=>scoredTime()>=300&&earnedSkills().some(s=>s.i===MISSILE&&s.l>=7)],
+['가속 4레벨과 매직 미사일 450회 발사',()=>(p.u[1]-(p.skip?.u[1]||0))>=4&&p.bolts>=450],
+['마력 4레벨로 적 1,500마리 누적 처치',()=>kills>=1500&&(p.u[0]-(p.skip?.u[0]||0))>=4],
+['수집한 보석 750개와 요정 획득 1회',()=>p.gems-(p.warpGems||0)>=750&&p.fairies>=1],
+['보호막 3레벨 이상으로 무피격 90초 달성',()=>(p.u[5]-(p.skip?.u[5]||0))>=3&&t-p.lastHurt>=90],
 ['정예 12마리 처치',()=>p.elites>=12],
-['순풍 4레벨과 이동 시간 누적 5분',()=>p.u[4]>=4&&p.travel>=300],
+['순풍 4레벨과 이동 시간 누적 5분',()=>(p.u[4]-(p.skip?.u[4]||0))>=4&&p.travel>=300],
 ['매직 미사일 1,100회 발사 및 정예 7마리 처치',()=>p.bolts>=1100&&p.elites>=7],
 ['기습대 180마리 처치',()=>p.raiders>=180],
-['재생 4레벨과 체력 누적 200 회복',()=>p.u[6]>=4&&p.recovered>=200],
-['마력 4레벨과 정예 18마리 처치',()=>p.u[0]>=4&&p.elites>=18],
-['위성 진화 후 캐릭터 30레벨 이상 도달',()=>!!(p.skills[0]||p.retired[0])?.ev&&p.lv>=30],
-['보호막 4레벨과 정예 12마리 처치',()=>p.u[5]>=4&&p.elites>=12],
+['재생 4레벨과 체력 누적 200 회복',()=>(p.u[6]-(p.skip?.u[6]||0))>=4&&(p.recovered-(p.skip?.recovered||0))>=200],
+['마력 4레벨과 정예 18마리 처치',()=>(p.u[0]-(p.skip?.u[0]||0))>=4&&p.elites>=18],
+['위성 진화 후 캐릭터 30레벨 이상 도달',()=>!p.warpMaxed?.has(0)&&!!(p.skills[0]||p.retired[0])?.ev&&earnedLevel()>=30],
+['보호막 4레벨과 정예 12마리 처치',()=>(p.u[5]-(p.skip?.u[5]||0))>=4&&p.elites>=12],
 ['갑옷을 입은 적 350마리 처치',()=>p.armored>=350],
-['인력 4레벨과 보석 3,000개 수집',()=>p.u[3]>=4&&p.gems>=3000],
-['25분 생존 및 유물 4개 획득',()=>t>=1500&&p.relics.length>=4],
-['중급 이상 보석 80개 수집',()=>p.grades[1]+p.grades[2]>=80],
+['인력 4레벨과 보석 3,000개 수집',()=>(p.u[3]-(p.skip?.u[3]||0))>=4&&p.gems-(p.warpGems||0)>=3000],
+['25분 생존 및 유물 4개 획득',()=>scoredTime()>=1500&&(p.relics.length-(p.skip?.relics||0))>=4],
+['중급 이상 보석 80개 수집',()=>p.grades[1]+p.grades[2]-(p.warpRare||0)>=80],
 ['5초 안에 적 25마리 처치',()=>p.recent.length>=25],
 ['이동 시간 누적 12분',()=>p.travel>=720],
-['학파 스킬 5개 진화',()=>historySkills().filter(s=>s.ev).length>=5],
-['체력 30% 이하에서 회복한 뒤 20분 이상 생존',()=>p.rescued&&t>=1200],
+['학파 스킬 5개 진화',()=>earnedSkills().filter(s=>s.ev).length>=5],
+['체력 30% 이하에서 회복한 뒤 20분 이상 생존',()=>p.rescued&&scoredTime()>=1200],
 ['적 4,000마리 처치',()=>kills>=4000],
-['인력 4레벨과 중급 이상 보석 40개 수집',()=>p.u[3]>=4&&p.grades[1]+p.grades[2]>=40],
+['인력 4레벨과 중급 이상 보석 40개 수집',()=>(p.u[3]-(p.skip?.u[3]||0))>=4&&p.grades[1]+p.grades[2]-(p.warpRare||0)>=40],
 ['기습대 260마리 처치',()=>p.raiders>=260],
-['스킬 4개 진화 및 합성 1회',()=>p.bonds.length>=1&&historySkills().filter(s=>s.ev).length>=4],
-['학파 스킬 6개 사용 및 캐릭터 65레벨 달성',()=>p.used.size>=6&&p.lv>=65],
-['캐릭터 95레벨 달성',()=>p.lv>=95],
+['스킬 4개 진화 및 합성 1회',()=>(p.bonds.length-(p.skip?.bonds||0))>=1&&earnedSkills().filter(s=>s.ev).length>=4],
+['학파 스킬 6개 사용 및 캐릭터 65레벨 달성',()=>p.used.size>=6&&earnedLevel()>=65],
+['캐릭터 95레벨 달성',()=>earnedLevel()>=95],
 ['무피격 120초 달성',()=>t-p.lastHurt>=120],
-['합성 2회 완료',()=>p.bonds.length>=2],
-['유물 5개를 보유하고 지역 마법사 처치',()=>p.relics.length>=5&&boss&&boss.h<=0]]
+['합성 2회 완료',()=>(p.bonds.length-(p.skip?.bonds||0))>=2],
+['유물 5개를 보유하고 지역 마법사 처치',()=>(p.relics.length-(p.skip?.relics||0))>=5&&boss&&boss.h<=0]]
 const paths={8:[7,2],9:[4,3],10:[2,1],12:[5,2],13:[12,1],14:[22,2],15:[4,1],16:[4,2],17:[5,3],18:[6,1],19:[11,3],20:[9,1],21:[3,2],23:[2,3],24:[7,1],25:[1,2],26:[5,1],27:[4,3],29:[28,2]}
 const MAX_UNLOCK=2
 function goalText(i){
@@ -655,11 +658,13 @@ function announceSchools(ids){
  if(!unlockNotice.open)unlockNotice.showModal()
 }
 function progress(){
+if(p.warp||p.warpRewards)return
 if(save.unlocked.length==schools.length||p.newSchools.length>=MAX_UNLOCK)return
 while(p.recent.length&&p.recent[0]<t-5)p.recent.shift()
 let got=[]
 for(let i=0;i<MISSILE&&p.newSchools.length+got.length<MAX_UNLOCK;i++){
 if(openSchool(i)||bossIndex(i)>=0)continue
+if(paths[i]&&p.warpMaxed?.has(paths[i][0]))continue
 if(paths[i]&&(p.skills[paths[i][0]]||p.retired[paths[i][0]])?.branch!==paths[i][1])continue
 if(objectives[i][1]()){got.push(i);save.unlocked.push(i);save.ranks[i]=Math.max(1,save.ranks[i])}
 }
@@ -766,12 +771,12 @@ ${mode==1?'<path fill="#090d22" stroke="#f8deb0" stroke-width=".6" d="M82 152L96
 function dex(tab=0){
 let wins=visibleRecipes().filter(x=>x[1]),used=save.used.filter(openSchool),items=tab==2?wins.map(([key])=>key.split('-').map(Number)):schools.map((_,i)=>[i]).filter(([i])=>!tab||used.includes(i))
 panel('dex',`<div class="sheet gallery"><div class=row><strong>달빛 도감 · ◈ ${save.gold}　<span class=tag>한 전투 기준 · 일반 해금 최대 2개 · 보스 보상 별도</span></strong><div class=nav><button class=ghost onclick="journal()">합성 기록</button><button class=ghost onclick="setup()">출전 준비</button><button class=ghost onclick="menu()">처음으로</button></div></div>
-<div class=nav style="margin:14px 0">${['학파 '+save.unlocked.length+' / 31','사용한 스킬 '+used.length+' / 31','공식 조합 '+wins.length+' / 31'].map((s,k)=>`<button class="${tab==k?'':'ghost'}" onclick="dex(${k})">${s}</button>`).join('')}</div>
-<div class=collection>${items.map(([i,j,a,b])=>{
+<div class=nav style="margin:14px 0">${['학파 '+save.unlocked.length+' / 31','사용한 스킬 '+used.length+' / 31','공식 조합 '+wins.length+' / 31','아티팩트 '+save.artifacts.length+' / '+(catalog.length*3+relics.length)].map((s,k)=>`<button class="${tab==k?'':'ghost'}" onclick="dex(${k})">${s}</button>`).join('')}</div>
+<div class=collection>${tab===3?artifactPages():items.map(([i,j,a,b])=>{
 if(!openSchool(i))return `<section class="tcg secret"><div>✧</div><h3>???</h3><span>${String(i+1).padStart(2,'0')}　해금 조건</span><p>${goalText(i)}</p></section>`
 let s=schools[i]
 return `<section class=tcg style="--accent:${tab==2?'#ffd27d':s[4]}"><header><span>${['학파','스킬','✦ 초월'][tab]}</span><span>${tab==2?'★ ★ ★':String(i+1).padStart(2,'0')}</span></header>${art(i,j,tab)}<h3>${tab==0?nameOf(i):tab==1?s[1]:recipes[i][3]}</h3><p>${tab==0?lore[i]:tab==1?s[2]:s[1]+' '+a+'번 · '+evName(i,a)+'<br>'+schools[j][1]+' '+b+'번 · '+evName(j,b)}</p><div class=bottom>${tab==0?'연구 '+save.ranks[i]+' / 5 · 카드 '+save.cards[i]+'장':tab==1?nameOf(i):recipes[i][4]}</div>${rewardButton(tab,i)}</section>`
-}).join('')}</div>${!items.length?'<article>'+(tab==1?'전투에서 실제로 발동한 학파 스킬이 이곳에 기록됩니다.':'공식 합성에 성공하면 두 학파의 카드와 진화 조합이 기록됩니다.')+'</article>':''}</div>`)
+}).join('')}</div>${tab===3?"<small>전투에서 획득한 등급만 기록됩니다. 시간가속 보상은 제외됩니다.</small>":!items.length?'<article>'+(tab==1?'전투에서 실제로 발동한 학파 스킬이 이곳에 기록됩니다.':'공식 합성에 성공하면 두 학파의 카드와 진화 조합이 기록됩니다.')+'</article>':''}</div>`)
 }
 
 
@@ -784,10 +789,11 @@ panel('journal',`<div class=sheet><div class=row><strong>합성 기록　공식 
 const available=()=>Object.values(p.skills).filter(s=>s.l>=7&&s.ev&&!s.link)
 let fromFusion='',pair=[]
 function fuseButton(){
+if(p.warpRewards)return '<small>가속 보상 선택이 끝나면 합성할 수 있습니다.</small>'
 let ready=available().length>=2
 return `<button class="mini fuse" ${!p.tokens||!ready?'disabled':''} onclick="openFusion()">✦ 합성 ${p.tokens}회　${!p.tokens?(p.lv<100?'다음 Lv.'+[30,60,100].find(x=>x>p.lv):'모두 사용'):ready?'두 스킬 선택':'진화 스킬 2개 필요'}</button>`
 }
-function openFusion(){if(!['up','play','paused'].includes(state)||!p.tokens||available().length<2)return;fromFusion=state;pair=[];fusionScreen()}
+function openFusion(){if(p.warpRewards||!['up','play','paused'].includes(state)||!p.tokens||available().length<2)return;fromFusion=state;pair=[];fusionScreen()}
 function knownPair(){
 if(pair.length!=2)return ''
 let [x,y]=pair.map(i=>p.skills[i])
@@ -924,7 +930,7 @@ function warpOption(){
 function shop(result=[],bonus=0){
 let pool=cardPool()
 panel('shop',`<div class="sheet bazaar"><div class=row><strong>달빛 상점</strong><button onclick="mages(true)">마법사 상점</button><strong style="color:#ffd775">◈ ${save.gold} 골드</strong><div class=nav><button class=ghost onclick="prep()">학파 연구</button><button class=ghost onclick="menu()">처음으로</button></div></div>
-<article class=timeOffer><div><strong>⧖ 금지된 시간가속　·　보유 ${warpCount()}개</strong><p>출전 시 1개 사용 · 3초 만에 10분으로 이동해 적을 전멸시킵니다.<br>보석을 모두 모으고 보상을 직접 선택한 뒤 1배속으로 시작합니다.</p></div><button onclick="buyWarp()" ${save.gold<WARP_COST?'disabled':''}>${WARP_COST} 골드로 구매</button></article>
+<article class=timeOffer><div><strong>⧖ 금지된 시간가속　·　보유 ${warpCount()}개</strong><p>출전 시 1개 사용 · 3초 만에 10분으로 이동해 적을 전멸시킵니다.<br>보석·아티팩트 선택 후 1배속으로 시작합니다. 가속 구간은 처치와 정산에서 제외됩니다.</p></div><button onclick="buyWarp()" ${save.gold<WARP_COST?'disabled':''}>${WARP_COST} 골드로 구매</button></article>
 <p>${bonus?"<strong>업적 보상 +"+bonus+"골드</strong>　":""}해금한 5단계 미만 학파 ${pool.length}종에서 같은 확률로 뽑습니다. 중복으로 나올 수 있습니다.</p>
 <div class=offers>${[1,10].map(n=>{let price=n==1?200:1950;return `<article><div class=pack>${n==1?'✦':'✦ ✦ ✦'}</div><h3>무작위 학파 카드 ${n}장</h3><p>${n==1?'단일 구매':'묶음 구매 · 50골드 할인'}</p><button onclick="buyCards(${n})" ${save.gold<price||!pool.length?'disabled':''}>${price.toLocaleString('ko-KR')} 골드로 구매</button></article>`}).join('')}</div>
 ${result.length?`<p>구매 완료　카드 ${result.length}장</p><div class=receipts>${[...new Set(result)].map(i=>`<button class=ghost onclick="prep(${i})">${art(i,null,3)}<div>${nameOf(i)} × ${result.filter(x=>x==i).length}</div></button>`).join('')}</div>`:''}
@@ -943,8 +949,9 @@ let r=save.ranks[focus],count=priceCards[r],cost=priceGold[r]
 if(state!='prep'||!openSchool(focus)||!count||save.cards[focus]<count||save.gold<cost)return
 save.gold-=cost;save.cards[focus]-=count;save.ranks[focus]++;prep(focus,researchRewards())
 }
+function scoredTime(){return Math.max(0,t-(p.warpEnd||0))}
 function rewardGold(win){
-let timeGold=Math.floor(Math.min(t,bossTime())/18),killGold=Math.min(65,Math.floor(kills/100)),eliteGold=Math.min(15,Math.floor(p.elites*.6)),bossGold=win?40+20*(mapStage-1):0
+let timeGold=Math.floor(Math.min(scoredTime(),bossTime()-(p.warpEnd||0))/18),killGold=Math.min(65,Math.floor(kills/100)),eliteGold=Math.min(15,Math.floor(p.elites*.6)),bossGold=win?40+20*(mapStage-1):0
 return {timeGold,killGold,eliteGold,bossGold,total:timeGold+killGold+eliteGold+bossGold}
 }
 function battleReport(pay,earned){
@@ -1075,11 +1082,12 @@ function end(win){
 if(p.settled)return
 win=!!(win&&t>=bossTime()&&boss&&boss.h<=0&&p.hp>0)
 progress();let news=win?clearLand():'';syncTasks(true);best=Math.max(best,kills);try{localStorage.moonAtlasBest1=best}catch{}
-let pay=rewardGold(win),earned=historySkills().filter(s=>s.l>=7).map(s=>s.i)
+let pay=rewardGold(win),earned=historySkills().filter(s=>s.l>=7&&!p.warpMaxed?.has(s.i)).map(s=>s.i)
 for(let i of earned)save.cards[i]++
 checkFeats(dayData());p.settled=true
 save.gold+=pay.total;persist()
 panel('end',`<div class="sheet results"><small>${land()[0]}　·　${clock()}</small><h1>${win?'새벽이 왔다':'파수 종료'}</h1><div style="color:#ffd979">${news}</div>
+${p.warpEnd?'<p class=tag>시간가속 10분 제외 · 실제 전투 '+Math.floor(scoredTime())+'초 · 가속 중 최대 레벨에 도달한 학파는 카드 지급 제외</p>':''}
 ${battleReport(pay,earned)}
 
 
@@ -1088,26 +1096,33 @@ ${battleReport(pay,earned)}
 
 ${warpOption()}<div class=nav><button onclick="retryRun()">재도전 ↻</button><button class=ghost onclick="tasks()">도전과제 · 업적</button><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button class=ghost onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택</button></div></div>`)
 }
+function luck(){return bonus(9)/100+p.mods[11]}
+function lucky(base){return Math.min(1,base*(1+luck()))}
+function itemGrade(r){return r<1-lucky(.30)?0:r<1-lucky(.06)?1:r<1-lucky(.001)?2:3}
+function gradeInfo(){
+ let a=[1,lucky(.30),lucky(.06),lucky(.001),0]
+ return grades.map((name,i)=>name+' '+Number(((a[i]-a[i+1])*100).toFixed(3))+'%').join(' · ')
+}
 function dropTreasure(e){
-let roll=R(),v=roll<.97?1:roll<.998?3:10
+let roll=R(),v=roll<1-lucky(.03)?1:roll<1-lucky(.002)?3:10
 let pos={x:e.x,y:e.y}
 if(e.hunter||e.elite){
- const count=R()<.5?3:4, xp=(e.elite?15:4)/count
+ const count=R()<1-lucky(.5)?3:4, xp=(e.elite?15:4)/count
  for(let i=0;i<count;i++)drops.push({...offset(e,i*T/count,9),v:3,xp})
  const chance=e.elite&&!e.group ? .12 : .05
- if(R()<chance*(hasRelic(14)?2:1)){
+ if(R()<lucky(chance*(hasRelic(14)?2:1))){
    p.chests.push(pos);p.message='정예 상자 발견 · 가까이 다가가세요';p.until=t+2.5
  }
 }else drops.push({...pos,v,xp:e.n==3?4:1})
-if(!e.elite&&R()<.009)drops.push({...pos,x:e.x+5,v:-1})
-if(R()<.00005)drops.push({...pos,v:-2,gold:goldValue(mapStage)})
+if(!e.elite&&R()<lucky(.009))drops.push({...pos,x:e.x+5,v:-1})
+if(R()<lucky(.00005))drops.push({...pos,v:-2,gold:goldValue(mapStage)})
 }
 function takeDrop(o){
 if(o.gold){p.foundGold+=o.gold;save.gold+=o.gold;persist();p.message='희귀 보상　+'+o.gold+' 골드';p.until=t+3;tone(1250,.3)}
 else if(o.v<0)recover(20)
 else{
 p.gems++;if(hasRelic(15)&&p.gems%60===0){shots=shots.filter(o=>!o.bad||dist(o,p)>140);ring(p,140,"#8affeb")}p.grades[o.v==1?0:o.v==3?1:2]++
-if(hasRelic(10)&&++p.compass>=40){p.compass=0;ring(p,110,"#9777ff");for(let e of en)if(dist(p,e)<110){Object.assign(e,offset(e,angle(e,p),Math.min(12,dist(e,p))));damage(e,50,false,'공허의 나침반')}}p.wallet+=o.v;p.collected+=o.v
+if(hasRelic(10)&&++p.compass>=40){p.compass=0;ring(p,110*reachScale(),"#9777ff");for(let e of en)if(dist(p,e)<110*reachScale()){Object.assign(e,offset(e,angle(e,p),Math.min(12,dist(e,p))));damage(e,50,false,'공허의 나침반')}}p.wallet+=o.v;p.collected+=o.v
 if(o.v===3||o.v===10){
 let key=o.v===3?'yellow':'red',last=p[key]
 p[key]={n:(last?.until>t?last.n:0)+o.v,until:t+1.6}
@@ -1120,7 +1135,7 @@ o.v=0
 
 const relics=[
 [19,'한계의 별','최대 레벨이 115가 됩니다. 100을 넘긴 레벨마다 공격력이 4%씩 증가합니다.'],
-[7,'유리 송곳','매직 미사일이 경로에 있는 적을 모두 관통합니다.'],
+[7,'유리 송곳','매직 미사일 관통 +2. 3번 진화 시 마법사 주위를 선회하며 최대 3명의 적을 타격합니다.'],
 [1,'우레의 북','매직 미사일을 5번 발사할 때마다 무작위 적 3명에게 낙뢰를 떨어뜨립니다.'],
 [4,'겨울 봉인','학파 스킬로 같은 적을 5회 타격하면 1.5초 동안 움직임을 봉인합니다.'],
 [2,'불사조 깃털','치명상을 한 번 막고 최대 체력의 절반으로 부활합니다. 5초간 무적이 됩니다.'],
@@ -1140,7 +1155,7 @@ const relics=[
 [4,'한파의 망토','피격 시 주변 적을 3초간 얼립니다. 재사용 8초.'],
 [20,'영혼의 단지','적 80마리를 처치할 때마다 체력을 12 회복합니다. 요정의 섬멸 효과는 제외됩니다.'], 
 [12,'산맥의 방패','정지 중 받는 피해가 35% 감소합니다.'],
-[10,'고요한 태양','정지 중 공격력이 40% 증가합니다.'],
+[10,'고요한 태양','1.2초간 정지하면 5초에 걸쳐 공격력이 최대 40% 증가합니다. 이동하면 초기화됩니다.'],
 [6,'질풍의 발걸음','이동 중 실제 이동 속도 10당 공격력이 3% 증가합니다. 기본 속도에서 +25.8%.'],
 [15,'바람의 태엽','이동 중 시전 속도가 35% 증가합니다. 진행 중인 재시전에도 적용됩니다.']
 ]
@@ -1161,7 +1176,7 @@ if(p.auto&&!p.warpRewards){
  p.rewards.shift()
  return
 }
-panel('relic',`<small>${p.warpRewards?warpStatus()+'　·　':''}특급 웨이브 ${p.rewards[0]}　·　격파</small><h1>아티팩트 선택</h1><p>유물 등급 확정 · 이번 전투에 사용할 아티팩트 하나를 선택하세요.</p><div class="cards treasure">${choice.map((id,j)=>{let [pic,title,desc]=relics[id];return `<button class="card evo" onclick="takeRelic(${j})"><svg viewBox="-46 -46 92 92"><circle r="42" fill="#241934" stroke="#e8b970" stroke-dasharray="2 4"/><path d="${icons[pic]}" fill="#ffd580" stroke="#ffedbc" stroke-width="${pic==4?3:1}" fill-rule="evenodd"/></svg><strong>유물 · ${title}</strong><em>${desc}</em></button>`}).join('')}</div>
+panel('relic',`<small>${p.warpRewards?warpStatus()+'　·　':''}특급 웨이브 ${p.rewards[0]}　·　격파</small><h1>아티팩트 선택</h1><p>유물 등급 확정 · 이번 전투에 사용할 아티팩트 하나를 선택하세요.</p><div class="cards treasure">${choice.map((id,j)=>{let [pic,title,desc]=relics[id];return `<button class="card evo" onclick="takeRelic(${j})">${treasureArt(3,id)}<strong>유물 · ${title}</strong><em>${desc}</em></button>`}).join('')}</div>
 <p>◆ 보석 ${p.wallet}　<button class="mini ghost" onclick="offerRelic(true)" ${reroll||p.wallet<150||relicPool(choice).length<3?'disabled':''}>${reroll?'다시 뽑기 완료':'다시 뽑기 · 150개'}</button></p>`)
 tone(760,.28)
 }
@@ -1184,8 +1199,8 @@ function relicPulse(){
 if(t>=p.starClock){p.starClock=t+20;seedJewels(7,true)}
 if(t>=p.gemClock){p.gemClock=t+30;seedJewels(p.mods[9],false)}
 if(!hasRelic(9)||t<p.ward)return
-p.ward=t+12;shots=shots.filter(s=>!s.bad);ring(p,150,'#ffe8ab')
-for(let e of en)if(dist(p,e)<150)Object.assign(e,offset(e,angle(p,e),50))
+p.ward=t+12;shots=shots.filter(s=>!s.bad);ring(p,150*reachScale(),'#ffe8ab')
+for(let e of en)if(dist(p,e)<150*reachScale())Object.assign(e,offset(e,angle(p,e),50))
 }
 function treasureBar(){
 let notice=(key,name,color)=>p[key]?.until>t?'<b style="color:'+color+'">'+name+' +'+p[key].n+'</b>　':''
@@ -1288,7 +1303,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.10'
+const GAME_VERSION='1.0.11'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1393,7 +1408,7 @@ function compareStats(i,n){
 let ps=i>=PASS,k=i-PASS
 function get(l){
 if(!ps)return damageStats(i,l)
-const [,label,,unit]=passive[k],base=[100,100,100,65,86,100,0,100,100][k]
+const [,label,,unit]=passive[k],base=[100,100,100,65,86,100,0,100,100,0][k]
 const stats=[[label,base+(k===1||k===5?-1:1)*bonus(k,l),unit]]
 if(k===2)stats.push(['즉시 회복',vitalityHeal(n),''])
 return stats
@@ -1445,7 +1460,7 @@ if(out.textContent!=txt)out.textContent=txt
 const gifts=[['섬멸','#ff716c',0,'일반·정예 적 전멸'],['수집','#50ffcb',0,'모든 보석 흡수'],['수호','#ffdc73',8,'무적'],['분노','#ff8ecc',15,'공격력 +80%'],['질주','#86dfff',15,'이동 속도 +50%']]
 let spritesLoot=[],clearing=false
 function fairyDrop(e){
-if(clearing||e.n===4||R()>=(hasRelic(6)?.008:.004))return
+if(clearing||e.n===4||R()>=lucky(hasRelic(6)?.008:.004))return
 let id=Math.floor(R()*5);p.spawned[id]++
 spritesLoot.push({x:e.x,y:e.y,id,until:t+22})
 p.giftText=gifts[id][0]+'의 요정 출현 · 가까이 다가가세요';p.giftUntil=t+2.5
@@ -1580,7 +1595,9 @@ let fired=0,through=hasRelic(1)
 for(let k=0;k<missileCount(s.l);k++){
 let e=chooseShot(p,targets,through)
 if(!e)break
-shoot(s,p,aimAngle(p,e),missileDamage(s.l),{pierce:through,home:spec(s)?e:null,tint:s.link?.ok?'#ff7832':'#ffdb79'})
+const orbit=through&&spec(s)
+shoot(s,p,aimAngle(p,e),missileDamage(s.l),{pierce:through,remaining:through?3:1,home:spec(s)&&!orbit?e:null,
+ ...(orbit?{orbit:true,theta:angle(p,e),radius:0,goal:dist(p,e),l:2.4,trail:[]}:{}),tint:s.link?.ok?'#ff7832':'#ffdb79'})
 p.bolts++;fired++
 if(hasRelic(2)&&p.bolts%5==0){
 let list=targets.filter(needed)
@@ -1603,7 +1620,7 @@ return ['<strong style="color:'+color(s)+'">'+(s.link?.ok?s.link.title:schools[i
 })
 let totals=passive.map((_,i)=>passiveText(i,p.u[i]))
 let pass=passive.flatMap(([name],i)=>p.u[i]?[[name,p.u[i]+' / '+PASSIVE_MAX,totals[i]]]:[])
-let loot=p.relics.map(i=>["유물 · "+relics[i][1],i>=23&&i<=26?(p.moving===(i>=25)?i===25?'+'+fmt(p.motion*.3)+'%':'적용':'대기'):i==4&&p.revived?'소진':(i==1||i==2)&&!p.skills[MISSILE]?'비활성':'적용',relics[i][2]])
+let loot=p.relics.map(i=>["유물 · "+relics[i][1],i===24?'+'+fmt(sunCharge()*40)+'%':i>=23&&i<=26?(p.moving===(i>=25)?i===25?'+'+fmt(p.motion*.3)+'%':'적용':'대기'):i==4&&p.revived?'소진':(i==1||i==2)&&!p.skills[MISSILE]?'비활성':'적용',relics[i][2]])
 let fair=gifts.map(([name,c,dur,desc],i)=>['<strong style="color:'+c+'">'+name+'</strong>',p.spawned[i]+' / '+p.taken[i],desc+(dur?' · '+dur+'초':'')+(p.boost[i]>t?' · 남은 '+Math.ceil(p.boost[i]-t)+'초':'')])
 panel('paused',`<div class="sheet pauseSheet"><div class=row><strong>일시 정지　${clock()}　Lv. ${p.lv} / ${p.cap}</strong><div class=nav><button class=ghost onclick="tasks()">도전과제 · 업적</button><button onclick="play()">계속하기</button><button class=ghost onclick="end(false)">전투 종료</button></div></div>
 <p>${land()[0]}　·　${mageName(save.mage)}　·　${nameOf(save.main)} ${p.retired[save.main]?'보너스 종료':synced(save.main)?'✦ 시너지':''}　·　◆ 보석 ${p.wallet}　·　◈ 습득 골드 ${p.foundGold}</p>
@@ -1611,7 +1628,7 @@ panel('paused',`<div class="sheet pauseSheet"><div class=row><strong>일시 정�
 ${table('패시브',['이름','레벨','누적 효과'],pass)}
 ${table('아티팩트',['등급 · 이름','상태','효과'],loot.concat(p.arts.map(a=>[grades[a.g]+' · '+a.name,'적용',a.desc])))}
 ${table('특수 요정 · 처치당 '+(hasRelic(6)?'0.8':'0.4')+'%',['요정','출현 / 획득','효과'],fair)}
-<p>쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 일반 적 즉사 ${fmt(relicOdds(7)*100)}% · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
+<p>행운 +${fmt(luck()*100)}% · 쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 일반 적 즉사 ${fmt(relicOdds(7)*100)}% · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
 <div class=row><span class=tag>F 배속 변경　·　P / Esc 계속하기　·　M 효과음</span>${fuseButton()}</div></div>`)
 }
 function toggle(){if(state==='tasks'){exitTasks();return}if(state=='play')pausePanel();else if(state=='paused')play()}
@@ -1625,11 +1642,47 @@ function warpStatus(){
 function beginWarp(){
  speedRun=1
  $('pace').textContent='1×'
- p.warp={start:performance.now(),steps:0,army:[]}
- panel('warp',`<section class="timeWarp"><small>금지된 시간가속</small><b id="warpTime">00:00</b><progress max="600" value="0" id="warpMeter"></progress><span>10:00 · 적 전멸 후 보상 선택</span></section>`)
+ p.warp={start:performance.now(),steps:0,army:[],visible:[]}
+ panel('warp',`<section class="timeWarp"><small>금지된 시간가속</small><b id="warpTime">00:00</b><progress max="600" value="0" id="warpMeter"></progress><span>10:00에 적 전멸 · 가속 구간 정산 제외</span></section>`)
+ ui.className='warpView'
  hud.hidden=true
 }
-// Advance spawn schedules in fixed steps, without rendering or fighting each enemy.
+// Render a bounded sample of the actual spawns, including every elite wave.
+function drawWarp(w){
+ ground()
+ const phase=t/600, burst=Math.max(0,(phase-.9)*10)
+ const radius=Math.hypot(X,Y)
+ for(let j=0;j<60;j++){
+   const a=j*T/60+phase*1.5, r=44+((j*73+t*2.8)%radius)
+   const end=offset(p,a,r+12+j%24),start=offset(p,a,r)
+   seg(start.x,start.y,end.x,end.y,j%3?'#aaaaff55':'#ffeac688',.9)
+ }
+ for(const e of w.visible){
+   const age=t-e.entered, approach=Math.max(0,1-age/65)
+   const a=e.bearing+Math.min(age,65)*.003
+   const r=e.stop+(e.distance-e.stop)*approach**2
+   if(burst*radius>r){
+     const gem=offset(p,a,r*(1-burst))
+     star(gem.x,gem.y,e.elite?6:3,e.elite?'#ffd875':'#8afaff',a)
+     continue
+   }
+   Object.assign(e,offset(p,a,r))
+   monster(e)
+ }
+ for(let j=0;j<3;j++){
+   const a=phase*T*(j===1?-5:4)+j*2
+   arc(p.x,p.y,32+j*5,j===1?'#ffdf8a':'#be9aff',1.6,a,a+4.9)
+   const tip=offset(p,a,32+j*5)
+   star(tip.x,tip.y,5,'#fff3ce',a)
+ }
+ if(burst>0){
+   arc(p.x,p.y,radius*burst,'#ffe7a6',3)
+   arc(p.x,p.y,radius*burst*.96,'#ae87ff',5)
+ }
+ glow(p.x,p.y,36,'#967aff')
+ wizard(p.x,p.y+Math.sin(phase*T*4)*2,1.38,phase*9,2)
+ g.restore()
+}
 function warpFrame(now){
  const w=p.warp
  const target=Math.floor(Math.min(1,Math.max(0,(now-w.start)/3000))*12000)
@@ -1637,22 +1690,34 @@ function warpFrame(now){
    t=++w.steps/20
    waves(.05)
    population(.05)
-   if(en.length){w.army.push(...en);en=[]}
+   for(const e of en){
+     w.army.push(e)
+     if(e.elite||w.army.length%10===1){
+       e.entered=t;e.bearing=angle(p,e);e.distance=dist(p,e)
+       e.stop=51+(w.army.length*71%145)
+       w.visible.push(e)
+     }
+   }
+   en=[]
  }
+ w.visible=w.visible.filter(e=>e.elite||t-e.entered<120).slice(-160)
+ drawWarp(w)
  $('warpTime').textContent=clock()
  $('warpMeter').value=t
  if(t<600)return
- clearing=true
- for(const enemy of w.army)damage(enemy,enemy.h,true,'금지된 시간가속')
- clearing=false
+ // Award run loot directly. Never submit skipped enemies to the kill ledger.
+ for(const enemy of w.army){
+   dropTreasure(enemy)
+   if(enemy.group&&--enemy.group.left===0)p.rewards.push(enemy.group.rank)
+ }
+ p.warpEnd=t
+ p.lastHurt=t
  p.warp=null
  raid=null;quiet=0;hazards=[];shots=[];fx=[];spritesLoot=[]
- for(const drop of drops)takeDrop(drop)
+ for(const drop of drops)if(drop.v>0)takeDrop(drop)
  drops=[]
  p.until=0
  p.warpRewards=true
- progress()
- syncTasks(true)
  play()
 }
 function play(){
@@ -1664,6 +1729,13 @@ function play(){
      if(choice.length||state==='up')return
    }
    if(p.chests.length){p.chests.shift();return openChest()}
+   p.warpMaxed=new Set(historySkills().filter(s=>s.l>=7).map(s=>s.i))
+   p.warpGems=p.gems
+   p.warpRare=p.grades[1]+p.grades[2]
+   p.warpLevel=p.lv
+   p.skip={u:p.u.slice(),recovered:p.recovered,relics:p.relics.length,bonds:p.bonds.length}
+   p.rescued=false
+   p.quest.prev=taskSnapshot()
    p.warpRewards=false
    protectChoice()
    last=performance.now()
@@ -1698,7 +1770,7 @@ c.onpointerdown=e=>{if(state=='play')stick={x:e.clientX,y:e.clientY,a:0,b:0}}
 onpointermove=e=>{if(stick){stick.a=e.clientX-stick.x;stick.b=e.clientY-stick.y}}
 onpointercancel=onpointerup=()=>stick=null
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),offset=(o,a,r)=>({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r}),color=s=>schools[s.i][4]
-function line(a,b,c,w=2){stunRay(a,b);fx.push({x:a.x,y:a.y,to:{x:b.x,y:b.y},c,w,l:.18})}
+function line(a,b,c,w=2){stunRay(a,b);fx.push({x:a.x,y:a.y,to:{x:b.x,y:b.y},c,w:w*reachScale(),l:.18})}
 function ring(a,r,c){if(a.fall){fx.push({x:a.x,y:a.y,seed:a.seed,size:r,impact:true,l:.65});return}fx.push({x:a.x,y:a.y,ring:r,c,l:.4})}
 function hit(s,e,v){
 if(e.h<=0||p.retired[s.i])return
@@ -1717,7 +1789,7 @@ return s?v*(s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPow
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
-return fixed?v:v*(p.moving?(hasRelic(25)?1+p.motion*.003:1):(hasRelic(24)?1.4:1))*(hasRelic(16)&&(e.group||e.n===4)?1.35:1)*(1+.04*Math.max(0,p.lv-BASE_CAP))*(1+bonus(0)/100)*(p.boost[3]>when?1.8:1)
+return fixed?v:v*(p.moving?(hasRelic(25)?1+p.motion*.003:1):(1+.4*sunCharge()))*(hasRelic(16)&&(e.group||e.n===4)?1.35:1)*(1+.04*Math.max(0,p.lv-BASE_CAP))*(1+bonus(0)/100)*(p.boost[3]>when?1.8:1)
 }
 // Rebuild reservations each simulation step. No contribution survives a miss or expiry.
 function needed(e){return e.h>(e.incoming||0)+1e-7}
@@ -1731,7 +1803,7 @@ for(let e of en)if(visibleEnemy(e)&&dist(o,atTime(e,dt))<r+e.r)bookHit(e,s,v,dt)
 }
 // Relative motion of a projectile and a moving circular target.
 function intercept(o,e){
-let x=e.x-o.x,y=e.y-o.y,u=o.vx-(e.dx||0),v=o.vy-(e.dy||0),r=e.r+4
+let x=e.x-o.x,y=e.y-o.y,u=o.vx-(e.dx||0),v=o.vy-(e.dy||0),r=e.r+4*reachScale()
 let c=x*x+y*y-r*r;if(c<=0)return 0
 let b=x*u+y*v;if(b<=0)return Infinity
 let a=u*u+v*v,h=b*b-a*c
@@ -1748,7 +1820,7 @@ function planZone(f){
 let {s,kind:k,v,r}=f
 if(k==='meteor'){bookBlast(f,f.secondary?null:s,v*1.6,r,f.l);return}
 if(k==='mine'){
-if(f.l<.1||en.some(e=>visibleEnemy(e)&&dist(e,f)<23))bookBlast(f,f.secondary?null:s,v*(f.secondary?1.6:2),r,0)
+if(f.l<.1||en.some(e=>visibleEnemy(e)&&dist(e,f)<23*reachScale()))bookBlast(f,f.secondary?null:s,v*(f.secondary?1.6:2),r,0)
 return
 }
 let dt=Math.max(0,f.cd)
@@ -1776,7 +1848,7 @@ p.flameTime=t+eta+.075
 bookBlast(atTime(e,eta),null,directPower(s,e,o.v)*.85,52*reachScale(),eta)
 }
 function forecastShot(o){
-if(o.bad||o.l<=0||o.home===p)return
+if(o.orbit||o.bad||o.l<=0||o.home===p)return
 if(o.dragon){
 let prev=o,seen=new Set()
 for(let dt=0;dt<o.l;dt+=.05){
@@ -1795,14 +1867,16 @@ let eta=dist(o,o.home)/280
 if(eta<=o.l)reserveShot(o,o.home,eta)
 return
 }
-let best=null,limit=o.back?o.l-1.1:o.l
+let contacts=[],best=null,limit=o.back?o.l-1.1:o.l
 for(let e of en){
 if(!visibleEnemy(e)||o.seen.has(e)||o.s&&!isInRange(o.s,e))continue
 let eta=intercept(o,e)
 if(eta>limit)continue
-if(o.pierce)reserveShot(o,e,eta)
+if(o.remaining&&o.pierce)contacts.push({e,eta})
+else if(o.pierce)reserveShot(o,e,eta)
 else{best=e;limit=eta}
 }
+for(let hit of contacts.sort((a,b)=>a.eta-b.eta).slice(0,o.remaining))reserveShot(o,hit.e,hit.eta)
 if(!best)return
 reserveShot(o,best,limit)
 }
@@ -1844,11 +1918,11 @@ score=priority;load=n;best=e
 return best
 }
 function shoot(s,o,a,v,opt={}){
-let r=s?reachOf(s):110*reachScale(),life=(r+(s?.i==3?29:0))/280;let shot={x:o.x,y:o.y,vx:280*Math.cos(a),vy:280*Math.sin(a),s,v,l:opt.back?life+1.1:life,seen:new Set(),guided:!!opt.home,...opt}
+let r=s?reachOf(s):110*reachScale(),life=(r+(s?.i==3?29*reachScale():0))/280;let shot={x:o.x,y:o.y,vx:280*Math.cos(a),vy:280*Math.sin(a),s,v,l:opt.back?life+1.1:life,seen:new Set(),guided:!!opt.home,...opt}
 if(!s&&o.h!=null&&!needed(o))shot.seen.add(o);shots.push(shot);forecastShot(shot)
 }
 
-function beam(s,o,a,r,v){stunRay(o,offset(o,a,r));line(o,offset(o,a,r),color(s),5);for(let e of en){if(!visibleEnemy(e))continue;let x=e.x-o.x,y=e.y-o.y,k=x*Math.cos(a)+y*Math.sin(a);if(k>=0&&k<=r&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<e.r+5)hit(s,e,v)}}
+function beam(s,o,a,r,v){stunRay(o,offset(o,a,r));line(o,offset(o,a,r),color(s),5);for(let e of en){if(!visibleEnemy(e))continue;let x=e.x-o.x,y=e.y-o.y,k=x*Math.cos(a)+y*Math.sin(a);if(k>=0&&k<=r&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<e.r+5*reachScale())hit(s,e,v)}}
 function randomOpen(list){
 let pool=list.filter(needed)
 return sample(pool.some(e=>!e.incoming)?pool.filter(e=>!e.incoming):pool)
@@ -1895,7 +1969,7 @@ let fairy=s.i==3,z=reachScale();if(fairy)targets=targets.filter(e=>isInRange(s,e
 s.units??=[]
 while(s.units.length<s.l*(s.ev=='twins'?2:1)+(hasRelic(fairy?12:11)?2:0))s.units.push({cd:0,phase:0,last:new Map()})
 for(let [j,o] of s.units.entries()){
-let a=j*T/s.units.length+(s.ev==1?0:t*(fairy?1.6:s.ev==2?8:3.2)),base=offset(p,a,fairy?29:49*z)
+let a=j*T/s.units.length+(s.ev==1?0:t*(fairy?1.6:s.ev==2?8:3.2)),base=offset(p,a,(fairy?29:49)*z)
 if(s.ev==1){
 if(!o.phase&&t>=o.cd){let e=targets.filter(e=>needed(e)&&isInRange(s,e)).sort((a,b)=>(a.incoming||0)-(b.incoming||0)||dist(base,a)-dist(base,b))[0];if(e){o.target=e;o.goal={x:e.x,y:e.y};o.phase=1;o.cd=t+skillInterval(0,s.ev);o.last.clear();bookHit(e,s,14+2*s.l,dist(base,e)/390)}}
 if(o.phase){o.x??=base.x;o.y??=base.y;let goal=o.phase==1?o.goal:base
@@ -1935,7 +2009,7 @@ if(s.ev=='echo')delay.push({s,at:t+.25});if(hasRelic(7)&&((s.casts=(s.casts||0)+
 delay=delay.filter(o=>{if(o.at>t)return true;cast(o.s,targets);return false})
 for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
 if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5)zone32(s,f,45,1.2,'vortex',36)}continue}
-if(k=='mine'){if(targets.some(e=>dist(f,e)<23)||f.l<=0){if(spec(s))zone32(s,f,48,.55,"meteor",37);area(s,f,r,v*2);f.l=0}continue}
+if(k=='mine'){if(targets.some(e=>dist(f,e)<23*reachScale())||f.l<=0){if(spec(s))zone32(s,f,48,.55,"meteor",37);area(s,f,r,v*2);f.l=0}continue}
 if(k==='wind'&&s.link?.ok){
 for(let e of targets)if(dist(f,e)<r*1.3&&!e.warden&&e.n!==4)Object.assign(e,offset(e,angle(e,f),Math.min(115*d,dist(e,f))))
 f.rain=(f.rain??0)-d
@@ -1955,12 +2029,18 @@ if(s.back&&s.l<1.1){s.home=p;if(dist(s,p)<6)s.l=0}
 if(s.track>t){let a=angle(s,p);s.vx=92*Math.cos(a);s.vy=92*Math.sin(a)}
 if(s.reverse&&t>=s.reverse){s.vx*=-1;s.vy*=-1;s.reverse=0}
 if(s.home){let a=angle(s,s.home);s.vx=280*Math.cos(a);s.vy=280*Math.sin(a)}
-if(s.dragon){
+if(s.orbit){
+ s.trail.push({x:s.x,y:s.y});if(s.trail.length>12)s.trail.shift()
+ if(s.radius<s.goal)s.radius=Math.min(s.goal,s.radius+280*d)
+ else s.theta+=d*6
+ let next=offset(p,s.theta,s.radius)
+ s.vx=(next.x-s.x)/d;s.vy=(next.y-s.y)/d;Object.assign(s,next)
+}else if(s.dragon){
 s.trail.push({x:s.x,y:s.y});if(s.trail.length>14)s.trail.shift()
 let next=dragonPoint(s,s.age+=d)
 s.vx=(next.x-s.x)/d;s.vy=(next.y-s.y)/d;Object.assign(s,next)
-}else{s.x+=s.vx*d;s.y+=s.vy*d;}s.l-=d;if(!s.bad)stunAt(s,10)
-if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&(!s.s||isInRange(s.s,e))&&!s.seen.has(e)&&dist(s,e)<e.r+4){s.seen.add(e);if(s.bomb){area(s.s,s,35*reachScale(),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s)hit(s.s,e,s.v);else damage(e,s.v,false,s.source);if(!s.pierce){s.l=0;break}}}
+}else{s.x+=s.vx*d;s.y+=s.vy*d;}s.l-=d;if(!s.bad)stunAt(s,10*reachScale())
+if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&(!s.s||isInRange(s.s,e))&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.bomb){area(s.s,s,35*reachScale(),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s)hit(s.s,e,s.v);else damage(e,s.v,false,s.source);if(!s.pierce||s.remaining&&--s.remaining===0){s.l=0;break}}}
 shots=shots.filter(s=>s.l>0);en=en.filter(e=>e.h>0)
 if(p.skills[7]?.link?.ok)redirectBlades(p.skills[7],targets);finishCasts()
 }
@@ -1972,14 +2052,14 @@ p.ledger[key]=(p.ledger[key]||0)+Math.min(v,e.h)
 if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
 if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;fairyDrop(e);if(!openSchool(17)&&p.newSchools.length<MAX_UNLOCK)p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
-if(!p.warp)for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
+for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
 function protectChoice(){p.inv=Math.max(p.inv,1.5)}
 function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
 if(hasRelic(20)&&t>=p.barrier){p.barrier=t+18;p.inv=.65;shots=shots.filter(o=>!o.bad||dist(o,p)>110);ring(p,110,'#ffeca0');return}
 if(p.mods[10]&&R()<p.mods[10]){p.inv=.65;ring(p,22,'#a6edff');return}
-if(hasRelic(21)&&t>=p.coldAt){p.coldAt=t+8;ring(p,115,'#73f6ff');for(let e of en)if(dist(e,p)<115)e.lock=Math.max(e.lock||0,t+3)}
+if(hasRelic(21)&&t>=p.coldAt){p.coldAt=t+8;ring(p,115*reachScale(),'#73f6ff');for(let e of en)if(dist(e,p)<115*reachScale())e.lock=Math.max(e.lock||0,t+3)}
 p.lastHurt=t;p.hp-=Math.round(v*(!p.moving&&hasRelic(23)?.65:1)*((1-bonus(5)/100)/(1+p.mods[6])));p.inv=.65;tone(95,.2)
-if(hasRelic(8)&&p.sand<=t){p.sand=t+15;for(let e of en)e.lock=t+2;for(let o of shots)if(o.bad&&dist(o,p)<135)o.l=0;ring(p,135,'#f7e0a5')}
+if(hasRelic(8)&&p.sand<=t){p.sand=t+15;for(let e of en)e.lock=t+2;for(let o of shots)if(o.bad&&dist(o,p)<135*reachScale())o.l=0;ring(p,135*reachScale(),'#f7e0a5')}
 if(p.hp<=0&&hasRelic(4)&&!p.revived){p.revived=true;p.hp=p.max/2;p.inv=5;p.message='불사조 깃털 · 부활';p.until=t+3;ring(p,100,'#ff9d52')}}}
 let raid=null,nextElite=ELITE_INTERVAL,quiet=0
 function startSiege(a){
@@ -2223,6 +2303,7 @@ let oldSpeed=hasteFactor()
 siegeTick()
 p.motion=Math.min(Math.hypot(dx*m,dy*m),Math.hypot(p.x-ox,p.y-oy))/Math.max(.000001,d)
 p.moving=p.motion>.01
+p.still=p.moving||!hasRelic(24)?0:(p.still||0)+d
 if(oldSpeed!==hasteFactor())retimeSkills(oldSpeed)
 stepLoot(d);dangerTick();relicPulse();waves(d);if(t>=bossTime()&&!boss){boss=enemy(4,156);p.message=land()[1]+' · '+land()[5];p.until=t+3}
 population(d)
@@ -2326,7 +2407,7 @@ function fieldArt(f){
 if(f.fall){meteorMark(f);return}
 if(f.kind==="wind"||f.kind==="vortex"){cyclone(f);return}if(f.kind==="breath"){flame({...f,l:.35*(1-(t*2%1))});return}let {x,y,s,r,kind:k}=f,c=f.secondary&&s.link?.ok?schools[s.link.b][4]:color(s)
 g.save();g.translate(x,y);g.rotate(t*.6)
-if(k=='mine'){glow(0,0,12,c);arc(0,0,7,c);star(0,0,6,'#ffe7b2');g.restore();return}
+if(k=='mine'){g.scale(reachScale(),reachScale());arc(0,0,23,c+'55',.65);glow(0,0,12,c);arc(0,0,7,c);star(0,0,6,'#ffe7b2');g.restore();return}
 dot(0,0,r,c+'15');arc(0,0,r,c+'99',.58)
 if(k=='meteor'){arc(0,0,r*.8,c,.7);star(0,0,r,c+'99');g.restore();let sy=y-f.l*160;seg(x,sy,x+7,sy-30,c+'99',6);glow(x,sy,19,c);dot(x,sy,5,'#ffeaaa');return}
 if(k=='well')dot(0,0,r*.4,'#070920')
@@ -2339,6 +2420,7 @@ g.restore()
 function orbArt(o){
 let {x,y,fairy}=o
 if(o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,fairy?'#ff98dc55':'#67e8ff66',j*.24)}
+g.translate(x,y);g.scale(reachScale(),reachScale());g.translate(-x,-y)
 if(fairy){
 glow(x,y,13,'#ff70cb');let w=Math.sin(t*18+o.idx)*.32
 for(let j of [-1,1]){oval(x+j*3.8,y-2,4.2,1.8,'#ffe6fc',-j*(.6+w));oval(x+j*3,y+1.7,2.8,1.25,'#ff99e2',j*(.53+w))}
@@ -2348,9 +2430,13 @@ glow(x,y,14,'#28c6ff')
 let h=g.createRadialGradient(x-2,y-2,.2,x,y,5);h.addColorStop(0,'#fff');h.addColorStop(.37,'#8dfaff');h.addColorStop(.8,'#3989ed');h.addColorStop(1,'#41369e');dot(x,y,5,h);arc(x,y,5,'#abfcff',.6)
 g.save();g.translate(x,y);g.rotate(-.55);g.scale(1,.36);arc(0,0,7.6,'#ffde8c',1.4,-.5,3.5);g.restore();star(x-2,y-2,2.4,'white')
 }}
-function shotArt(o){if(o.dragon){for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,"#ff74179c",.36*j)}glow(o.x,o.y,13,"#ff580e");seg(o.x,o.y,o.x-o.vx*.058,o.y-o.vy*.058,"#ff7616aa",5)}if(o.s?.link?.ok&&o.s.i===30){glow(o.x,o.y,13,"#ff611a");star(o.x,o.y,5,"#ffbc3d",t*8)}
+function shotArt(o){
+if(o.orbit)for(let i=1;i<o.trail.length;i++){
+ let a=o.trail[i-1],b=o.trail[i];seg(a.x,a.y,b.x,b.y,'#ffde8088',.25*i*reachScale())
+}
+if(o.dragon){for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,"#ff74179c",.36*j*reachScale())}glow(o.x,o.y,13,"#ff580e");seg(o.x,o.y,o.x-o.vx*.058,o.y-o.vy*.058,"#ff7616aa",5*reachScale())}if(o.s?.link?.ok&&o.s.i===30){glow(o.x,o.y,13,"#ff611a");star(o.x,o.y,5,"#ffbc3d",t*8)}
 let {x,y,s,bad,vx,vy}=o,c=bad?(o.tint||'#ff375b'):o.tint||(s?color(s):'#ffdb79')
-g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx));glow(0,0,bad?9:6,c)
+g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx));if(!bad)g.scale(reachScale(),reachScale());glow(0,0,bad?9:6,c)
 if(bad){dot(0,0,3.5,c);dot(0,0,1.9,'#fff3b5');arc(0,0,4.2,'#ff939d',.44)}
 else if(s?.i==11){path('M0 -6 Q10 0 0 6 Q5 0 0 -6',c,'white')}
 else if([7,16,27].includes(s?.i)){path('M-10 0 L0 -2 L6 0 L0 2Z',c,'#fff',.5);seg(-6,0,4,0,'white')}
@@ -2385,7 +2471,7 @@ seg(x,y,to.x,to.y,c+'35',w*2.7);seg(x,y,to.x,to.y,c,w);seg(x,y,to.x,to.y,'white'
 function visuals(){
 if(p.skills[0]&&p.skills[0].ev!=1)arc(p.x,p.y,49*reachScale(),'#7fdfff41',.5)
 for(let o of shots)shotArt(o)
-for(let o of fam)orbArt(o)
+for(let o of fam){g.save();orbArt(o);g.restore()}
 for(let f of fx){
 g.save();g.globalAlpha=Math.min(1,f.l*6)
 if(f.reap){
@@ -2447,13 +2533,27 @@ edgeIcon(kind,-bw/2+26,ink);g.fillStyle=ink;g.fillText(text,-bw/2+39,0);g.transl
 g.restore()
 }
 
+function sunCharge(){return !hasRelic(24)||p.moving?0:Math.min(1,Math.max(0,((p.still||0)-1.2)/5))}
+function sunrise(){
+ const u=sunCharge()
+ if(!u)return
+ const x=p.x,y=p.y+6-48*u,r=4+6*u
+ g.save();g.globalAlpha=Math.min(1,u*6)
+ glow(x,y,18+25*u,'#ff921e')
+ for(let j=0;j<16;j++){
+  let a=t*.24+j*T/16,b=offset({x,y},a,r+2),c=offset(b,a,(j%2?3:9)*u)
+  seg(b.x,b.y,c.x,c.y,'#ffe179',1)
+ }
+ dot(x,y,r,'#ffad28');dot(x,y,r*.8,'#fff5ac');arc(x,y,r+2,'#ffde79',.6)
+ g.restore()
+}
 function draw(){
 ground();dangerArt()
 for(let f of fields)fieldArt(f)
 for(let e of en)if(Math.abs(p.x-e.x)<X+30&&Math.abs(p.y-e.y)<Y+30)monster(e)
 visuals();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(true);siegeArt();extrasArt();lootArt();previewRange()
 
-if(p.skills[2]||p.skills[6]||p.skills[12]||p.skills[24]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
+if(p.skills[2]||p.skills[6]||p.skills[12]||p.skills[24]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
 let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":Math.floor(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
@@ -2489,7 +2589,7 @@ let speedRun=1
 function speedUp(){if(state!=='play')return;const v=[1,1.5,3,6,10];speedRun=v[(v.indexOf(speedRun)+1)%v.length];$('pace').textContent=speedRun+'×';$('pace').blur()}
 function newRun(){
 speedRun=p.auto?10:1;$('pace').textContent=speedRun+'×'
-Object.assign(p,{mods:Array(11).fill(0),gemClock:Infinity,starClock:Infinity,barrier:0,coldAt:0,soulCount:0,chests:[],arts:[],market:0,traders:[],nextRegion:32,nextGuard:75,nextHunter:120,compass:0})
+Object.assign(p,{mods:Array(catalog.length).fill(0),gemClock:Infinity,starClock:Infinity,barrier:0,coldAt:0,soulCount:0,chests:[],arts:[],market:0,traders:[],nextRegion:32,nextGuard:75,nextHunter:120,compass:0})
 }
 function rewardButton(tab,i){
 return save.claimed[tab+'-'+i]?'<small>✓ 수령 완료</small>':'<button class=claim onclick="claimEntry('+tab+','+i+',this)">◈ 30 골드 받기</button>'
@@ -2549,24 +2649,83 @@ Object.assign(o,offset(o,a,d*(flee?(hasRelic(6)?32:64):28)))
 
 }
 function stunAt(o,r){for(let a of spritesLoot)if(dist(o,a)<=r+4)a.stun=t+.5}
-function stunRay(a,b){if(!spritesLoot.length)return;let x=b.x-a.x,y=b.y-a.y;for(let o of spritesLoot){let k=Math.max(0,Math.min(1,((o.x-a.x)*x+(o.y-a.y)*y)/(x*x+y*y||1)));if(Math.hypot(o.x-a.x-k*x,o.y-a.y-k*y)<8)o.stun=t+.5}}
+function stunRay(a,b){if(!spritesLoot.length)return;let x=b.x-a.x,y=b.y-a.y;for(let o of spritesLoot){let k=Math.max(0,Math.min(1,((o.x-a.x)*x+(o.y-a.y)*y)/(x*x+y*y||1)));if(Math.hypot(o.x-a.x-k*x,o.y-a.y-k*y)<8*reachScale())o.stun=t+.5}}
 const grades=['하급','중급','상급','유물'],inks=['#b7cbdc','#65ebc0','#c59aff','#ffce65']
-const catalog=[['늑대 송곳니','마법 피해',.05,7],['확장의 렌즈','범위',.04,14],['자석 조각','획득 거리',12,22],['학자의 깃펜','경험치',.06,28],['태엽 장치','시전 속도',.04,15],['바람 신발','이동 속도',4,6],['흑요석 갑주','방어 계수',.08,16],['사신의 깃털','적중 시 일반 적 즉사 확률 (정예는 1/5, 특급·보스 제외)',.005,29],['불씨 부적','처치 시 폭발 확률',.02,17],['보석 씨앗','30초마다 주변에 중급 보석 생성',1,19],['안개 장막','피해 회피 확률',.02,8]]
+const catalog=[['늑대 송곳니','마법 피해',.05,7],['확장의 렌즈','범위',.04,14],['자석 조각','획득 거리',12,22],['학자의 깃펜','경험치',.06,28],['태엽 장치','시전 속도',.04,15],['바람 신발','이동 속도',4,6],['흑요석 갑주','방어 계수',.08,16],['사신의 깃털','적중 시 일반 적 즉사 확률 (정예는 1/5, 특급·보스 제외)',.005,29],['불씨 부적','처치 시 폭발 확률',.02,17],['보석 씨앗','30초마다 주변에 중급 보석 생성',1,19],['안개 장막','피해 회피 확률',.02,8],['네잎 브로치','행운',.02,19]]
 function relicPool(ex=[]){return relics.map((_,i)=>i).filter(i=>!hasRelic(i)&&!ex.includes(i)&&(![1,2].includes(i)||p.skills[MISSILE])&&(i!=11||p.roster.includes(0)&&!p.retired[0])&&(i!=12||p.roster.includes(3)&&!p.retired[3])&&(i!=7||p.roster.some(k=>k!=0&&k!=3&&!p.retired[k])))}
-function grantRelic(i){protectChoice();let old=hasteFactor();p.relics.push(i);if(i===26)retimeSkills(old);if(i===0)p.cap=115;if(i===9)p.ward=t+12;if(i===19)p.starClock=t+20}
+function grantRelic(i){discover(3,i);protectChoice();let old=hasteFactor();p.relics.push(i);if(i===26)retimeSkills(old);if(i===0)p.cap=115;if(i===9)p.ward=t+12;if(i===19)p.starClock=t+20}
 function rollItem(ex=[],skip=[]){
-let r=R(),g=r<.70?0:r<.94?1:r<.999?2:3,pool=relicPool(ex)
+let r=R(),g=itemGrade(r),pool=relicPool(ex)
 if(g==3&&pool.length>3+Math.max(0,5-Math.floor(t/300))){let id=sample(pool),[pic,name,desc]=relics[id];return {g,id,pic,name,desc}}
-g=Math.min(g,2);let id=sample(catalog.map((_,i)=>i).filter(i=>!skip.includes(i))),[name,label,n,pic]=catalog[id],value=n*[1,2,4][g]
+g=Math.min(g,2);let id=sample(catalog.map((_,i)=>i).filter(i=>!skip.includes(i)))
+return makeItem(g,id)
+}
+function makeItem(g,id){
+const [name,label,n,pic]=catalog[id],value=n*[1,2,4][g]
 return {g,id,pic,name,value,desc:label+' +'+(n<1?Math.round(value*100)+'%':value)}
 }
-function acquire(a){if(a.g==3)grantRelic(a.id);else{protectChoice();let old=hasteFactor()
+function acquire(a){if(a.g==3)grantRelic(a.id);else{discover(a.g,a.id);protectChoice();let old=hasteFactor()
 if([7,8,10].includes(a.id))p.mods[a.id]+=a.value*(1-p.mods[a.id])
 else p.mods[a.id]+=a.value
 if(a.id===4)retimeSkills(old)
 if(a.id===9&&p.gemClock===Infinity)p.gemClock=t+30
 p.arts.push(a)}tone([460,620,880,1100][a.g],.25)}
-function faceItem(a){return '<small>'+grades[a.g]+'</small><svg viewBox="-48 -48 96 96"><circle r="42" stroke="currentColor" fill="none" stroke-dasharray="2 5"/><path d="'+icons[a.pic]+'" fill="currentColor" fill-rule="evenodd"/></svg><strong>'+a.name+'</strong><span>'+a.desc+'</span>'}
+let artSerial=0
+function treasureArt(g,id){
+ const uid='jewel'+(++artSerial),hue=id<0?0:g===3?[48,188,12,203,18,171,82,280,37,222,274,218,191,29,46,169,209,282,6,207,188,220,146,213,37,168,192][id]:[35,197,345,196,39,150,262,281,6,176,220,136][id]
+ const metal='url(#'+uid+'m)',gem='url(#'+uid+'g)',ink='#231432',gold='#ffdc86'
+ const path=(d,f=metal,c=ink,w=1.4)=>'<path d="'+d+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+w+'"/>'
+ const band=d=>path(d,'none',ink,5)+path(d,'none',gold,2.5)
+ const turn=(a,what)=>'<g transform="rotate('+a+')">'+what+'</g>'
+ const stone=(x=0,y=0,r=7)=>'<g transform="translate('+x+' '+y+') scale('+r/10+')">'+path('M0 -12L9 -5L8 6L0 12L-8 6L-9 -5Z',gem,gold)+path('M-9 -5L0 -12L-4 0L5 -5Z','#fff9','none')+path('M-8 6L-4 0L8 6L0 12Z','#25194466','none')+'</g>'
+ const wings=path('M-2 14Q-35 12 -37 -25L-6 -10L0 2L6 -10L37 -25Q35 12 2 14')+band('M-31 -14L0 6L31 -14M-25 -3L0 11L25 -3')
+ const feather=turn(32,path('M0 28Q-24 2 -9 -21L-6 -12L-5 -28L2 -37Q23 -19 11 -2L5 0L11 1Q10 11 0 28Z',gem,gold)+band('M-2 35Q5 3 1 -26M1 12L-9 -1M2 4L10 -9')+stone(0,18,5))
+ const cup=path('M-23 -25Q-23 0 -5 6L-4 19L-18 27H18L4 19L5 6Q23 0 23 -25Z')+path('M-19 -20H19Q16 -3 0 3Q-16 -3 -19 -20',gem)+band('M-23 -25H23M-17 28H17')+stone(0,-9)
+ const dial=path('M0 -33L7 -26A27 27 0 0 1 7 26L0 33L-7 26A27 27 0 0 1 -7 -26Z')+'<circle r="21" fill="'+gem+'" stroke="'+ink+'" stroke-width="3"/>'+Array.from({length:12},(_,k)=>turn(k*30,path('M0 -20V-16','none',gold,2))).join('')
+ const coat=path('M-10 -30Q0 -15 10 -30L28 -19L19 -6L26 23L0 32L-26 23L-19 -6L-28 -19Z',gem,gold)+band('M-17 -24L0 -5L17 -24M-22 17L0 24L22 17')+stone(0,-5)
+ const shoe=turn(18,path('M-17 -29H12L6 6Q17 19 32 13Q29 30 7 26L-19 22L-14 9Z',gem)+band('M-17 -27H12M-15 -19H10M-17 18Q25 35 32 13')+stone(-5,6))
+ const heart=path('M0 29Q-44 -6 -22 -23Q-10 -30 0 -14Q10 -30 22 -23Q44 -6 0 29Z',gem,gold)+stone()
+ const clover=[0,90,180,270].map(a=>turn(a,path('M0 0Q-28 -31 0 -28Q28 -31 0 0',gem,gold))).join('')+stone()
+ const prism=stone(0,0,26)+band('M-23 -13L0 8L23 -13M0 8V30')
+ const art=g!==3?[
+ turn(25,path('M-13 -26H13Q21 8 -13 35Q-4 1 -13 -26','#fff1ca')+band('M-14 -25H13M-13 -17H13')+stone(0,-19)),
+ turn(-38,band('M0 12V38')+'<circle cy="-8" r="21" fill="'+gem+'" stroke="'+gold+'" stroke-width="5"/>'+path('M-15 -8Q-13 -23 2 -23','none','#fffb',4)),
+ turn(35,path('M-26 -24H-10V4A10 10 0 0 0 10 4V-24H26V4A26 26 0 0 1 -26 4Z',gem)+band('M-26 -12H-10M10 -12H26')+stone(0,20)),
+ feather,dial+band('M-5 6L0 0V-15')+stone(),shoe,coat+band('M-19 -4L0 10L19 -4'),feather,turn(20,coat+stone(0,10,8)),prism,coat,clover
+ ][id]:[
+ dial+path('M0 -32L7 -7L30 0L7 7L0 32L-7 7L-30 0L-7 -7Z')+stone(),
+ turn(38,path('M-8 -8L0 -36L8 -8L4 6H-4Z',gem,gold)+band('M0 -29V27M-14 6H14')+stone(0,6)+stone(0,28,5)),
+ path('M-24 -16Q0 -26 24 -16V20Q0 31 -24 20Z',gem)+band('M-24 -16L-12 21L0 -14L12 21L24 -16M-24 20H24M-30 -33L6 2M30 -33L-6 2')+stone(),
+ dial+clover,feather,cup,
+ path('M-12 -23Q0 -46 12 -23L23 -15L16 21L0 31L-16 21L-23 -15Z')+stone(0,0,16)+band('M-22 -15H22M-15 20H15'),
+ prism,path('M-18 -25H18Q18 -6 4 0Q18 6 18 25H-18Q-18 6 -4 0Q-18 -6 -18 -25Z',gem,gold)+band('M-23 -26H23M-23 26H23M-21 -26V26M21 -26V26')+path('M-13 -16H13L0 1L15 23H-15L0 1Z'),
+ wings+prism,dial+turn(36,path('M0 -30L8 0L0 30L-8 0Z'))+stone(),
+ turn(45,'<ellipse rx="31" ry="16" fill="none" stroke="'+gold+'" stroke-width="4"/>'+stone(28,6))+turn(-45,'<ellipse rx="31" ry="16" fill="none" stroke="'+gold+'" stroke-width="4"/>'+stone(-28,6))+stone(),
+ wings+stone(0,0,12),wings+dial+stone(),
+ turn(38,band('M0 34V-12M0 19H13V27M0 30H9')+stone(0,-18,14)),turn(30,prism),wings+cup,
+ turn(24,band('M-10 36V-32')+path('M-18 -20Q17 -40 32 3Q11 -22 -18 -12Z',gem,gold)+stone(-10,-17)),
+ heart,stone(-16,6,14)+stone(15,6,15)+prism,
+ band('M0 0V35')+'<ellipse cy="-7" rx="21" ry="26" fill="'+gem+'" stroke="'+gold+'" stroke-width="4"/>'+path('M-13 -8L1 -24M-9 0L10 -21','none','#fff9',4)+stone(0,19),
+ coat,path('M-14 -26H14L9 -11Q40 3 13 28H-13Q-40 3 -9 -11Z',gem,gold)+band('M-14 -22H14M-11 -13H11M-14 25H14')+stone(0,6),
+ path('M0 -30L27 -19Q27 17 0 34Q-27 17 -27 -19Z')+stone(0,-2,20),
+ dial+stone(0,0,13),wings+shoe,wings+dial+band('M0 -15V0L12 5')+stone()
+ ][id]
+ const body=id<0?path('M-26 -13Q-26 -33 0 -33Q26 -33 26 -13V22H-26Z','#383251')+band('M-26 -9H26M-26 21H26')+'<text y="15" fill="#fff2c3" font-size="28" text-anchor="middle">?</text>':art
+ return '<svg viewBox="-48 -48 96 96" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><defs><linearGradient id="'+uid+'m" x2="80%" y2="100%"><stop stop-color="#fffbd1"/><stop offset=".35" stop-color="#e19b36"/><stop offset=".52" stop-color="#fff2ae"/><stop offset="1" stop-color="#79351e"/></linearGradient><radialGradient id="'+uid+'g" cx=".28" cy=".21" r=".85"><stop stop-color="white"/><stop offset=".35" stop-color="hsl('+hue+' 93% 63%)"/><stop offset="1" stop-color="hsl('+hue+' 80% 19%)"/></radialGradient></defs><circle r="43" fill="#141129" stroke="'+inks[g]+'"/><circle r="39" fill="none" stroke="'+inks[g]+'" stroke-dasharray="1 6"/>'+body+path('M-25 -31L-23 -26L-18 -25L-23 -24L-25 -19L-26 -24L-31 -25L-26 -26Z','#fff','none')+'</svg>'
+}
+function discover(g,id){
+ if(p.warp||p.warpRewards)return
+ const key=g+'-'+id
+ if(!save.artifacts.includes(key)){save.artifacts.push(key);persist()}
+}
+function artifactPages(){
+ return grades.map((grade,g)=>(g===3?relics:catalog).map((row,id)=>g===3?{id,name:row[1],desc:row[2]}:makeItem(g,id))
+ .sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>{
+  const known=save.artifacts.includes(g+'-'+a.id)
+  return '<section class="tcg" style="--accent:'+inks[g]+'"><header>'+grade+'</header>'+treasureArt(g,known?a.id:-1)+'<h3>'+(known?a.name:'???')+'</h3><p>'+(known?a.desc:'미발견')+'</p></section>'
+ }).join('')).join('')
+}
+function faceItem(a){return '<small>'+grades[a.g]+'</small>'+treasureArt(a.g,a.id)+'<strong>'+a.name+'</strong><span>'+a.desc+'</span>'}
 function spawnTraders(){
 while(t>=[900,1620][p.market]){
 let at
@@ -2611,7 +2770,7 @@ if(p.auto){
  for(const item of p.stock)buyItem(item)
  return true
 }
-panel('market','<div class="sheet market"><div class=row><strong>떠돌이 상인　·　'+clock()+'</strong><b id=balance>◆ '+p.wallet+'</b></div><p>카드는 무료로 공개합니다. 등급과 가격을 비교한 후 원하는 아티팩트만 구매하세요.</p><div class=nav><button id=flipAll onclick="flipStock()">한 번에 뒤집기</button><button id=buyAll disabled onclick="buyStock()">모두 구매 · 공개 후 합계 표시</button></div><div class=stock>'+p.stock.map((a,j)=>'<button class=backcard onclick="revealStock('+j+',this)"><small>✦　 '+(j+1)+'　 ✦</small><strong>☽</strong><span>무료 공개</span></button>').join('')+'</div><p>하급 70% · 중급 24% · 상급 5.9% · 유물 0.1%</p><button onclick="play()">상점 떠나기</button></div>');return true
+panel('market','<div class="sheet market"><div class=row><strong>떠돌이 상인　·　'+clock()+'</strong><b id=balance>◆ '+p.wallet+'</b></div><p>카드는 무료로 공개합니다. 등급과 가격을 비교한 후 원하는 아티팩트만 구매하세요.</p><div class=nav><button id=flipAll onclick="flipStock()">한 번에 뒤집기</button><button id=buyAll disabled onclick="buyStock()">모두 구매 · 공개 후 합계 표시</button></div><div class=stock>'+p.stock.map((a,j)=>'<button class=backcard onclick="revealStock('+j+',this)"><small>✦　 '+(j+1)+'　 ✦</small><strong>☽</strong><span>무료 공개</span></button>').join('')+'</div><p>행운 +'+fmt(luck()*100)+'% 적용 · '+gradeInfo()+'</p><button onclick="play()">상점 떠나기</button></div>');return true
 }
 let idx=p.chests.findIndex(o=>dist(o,p)<22)
 if(idx<0)return false
@@ -2839,7 +2998,7 @@ if((s.ascAt||0)>t)return
 s.ascAt=t+([10,11,16,24,19,3,21,27,29].includes(i)?.14:.075)
 switch(i){
 case 0:fan32(s,e,3,68,a,.95);break
-case 1:{let o=e;for(let z of en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<92).slice(0,4)){line(o,z,c);damage(z,68,false,s);o=z}zone32(s,e,29,1,'trail',24);break}
+case 1:{let o=e;for(let z of en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<92*reachScale()).slice(0,4)){line(o,z,c);damage(z,68,false,s);o=z}zone32(s,e,29,1,'trail',24);break}
 case 3:{let z=nextHome({x:e.x,y:e.y,l:110*reachScale()/280,seen:new Set([e])},en.filter(visibleEnemy));if(z)shoot(null,e,angle(e,z),50,{home:z,source:i,tint:c,seen:new Set([e])});break}
 case 5:break
 case 6:break
@@ -2857,13 +3016,13 @@ case 21:fan32(s,e,4,43,a);break
 case 24:fan32(s,e,6,40,a,1.85);break
 case 25:zone32(s,e,32,.33,'meteor',40);break
 case 26:fan32(s,e,12,44,t);break
-case 27:splash32(s,e,44,32,c);for(let z of en)if(dist(z,e)<44)z.slow=t+2;break
+case 27:splash32(s,e,44,32,c);for(let z of en)if(dist(z,e)<44*reachScale())z.slow=t+2;break
 case 28:zone32(s,e,60,1.3,'sun',35);break
 case 29:for(let j=0;j<3;j++)ray32(s,e,a+j*T/3,86,c,49);break
 case 30:fx.push({x:e.x,y:e.y,cone:a,w:Math.PI,r:52*reachScale(),l:.35});splash32(s,e,52,h*.85,c);zone32(s,e,40,1.8,'trail',26)
 }
 }
-function ray32(s,o,a,r,c,v){let b=offset(o,a,r);line(o,b,c,3);for(let e of en)if(visibleEnemy(e)&&dist(o,e)<=r&&Math.abs(Math.sin(angle(o,e)-a)*dist(o,e))<e.r+4&&Math.cos(angle(o,e)-a)>=0)damage(e,v,false,s)}
+function ray32(s,o,a,r,c,v){r*=reachScale();let b=offset(o,a,r);line(o,b,c,3);for(let e of en)if(visibleEnemy(e)&&dist(o,e)<=r&&Math.abs(Math.sin(angle(o,e)-a)*dist(o,e))<e.r+4*reachScale()&&Math.cos(angle(o,e)-a)>=0)damage(e,v,false,s)}
 const swordSpeed=440,swordDamage=27,swordHitLimit=5
 function reserveBlade(s,o,e){
 if(!needed(e))return
@@ -3008,7 +3167,7 @@ let a=trail[j-1],b=trail[j],u=j/trail.length
 seg(a.x,a.y,b.x,b.y,'rgba(79,163,255,'+(.36*u)+')',4.5*u)
 seg(a.x,a.y,b.x,b.y,'rgba(167,247,255,'+(.88*u)+')',1.8*u)
 }
-g.save();g.translate(o.x,o.y);g.rotate(o.a)
+g.save();g.translate(o.x,o.y);g.rotate(o.a);g.scale(reachScale(),reachScale())
 path('M-9 -1.3H-2V1.3H-9Z','#23214e','#151630',.8)
 for(let x of [-8,-6,-4])seg(x,-1,x-1,1,'#9c99fc',.85)
 arc(-9.6,0,1.35,'#ffdc89',.95)
@@ -3018,7 +3177,7 @@ path('M-3.7 -3.5L-2 -2L-1.7 0L-2 2L-3.7 3.5L-3.2 0Z','#ffc360','#fff0ae',.55)
 dot(-2.6,0,.9,'#2548a2')
 swordSpark(o.tailFlash,-9.6,'#44bcff',7);swordSpark(o.midFlash,1,'#8afaff',8);swordSpark(o.tipFlash,10,'#ffcc51',10);g.restore()}
 for(let [j,b] of p.bonds.entries())if(b.ok){
-let a=t*(.68+b.a%4*.16)*(b.a%2?-1:1)+j*T/3,r=26+j*6,c=schools[b.a][4],u=schools[b.b][4]
+let a=t*(.68+b.a%4*.16)*(b.a%2?-1:1)+j*T/3,r=(26+j*6)*reachScale(),c=schools[b.a][4],u=schools[b.b][4]
 arc(p.x,p.y,r,c+'ba',1,a-.9,a+.9);arc(p.x,p.y,r,u+'ba',1,a+Math.PI-.9,a+Math.PI+.9)
 for(let i of [b.a,b.b]){let o=offset(p,a+(i===b.a?0:Math.PI),r);glow(o.x,o.y,11,schools[i][4]);g.save();g.translate(o.x,o.y);g.scale(.19,.19);path(icons[i],schools[i][4],'white',2);g.restore()}
 }
@@ -3027,7 +3186,7 @@ for(let i of [b.a,b.b]){let o=offset(p,a+(i===b.a?0:Math.PI),r);glow(o.x,o.y,11,
 function secondaryTick(f,d,targets){
 let {s,r,kind:k,v}=f,c=s.link?.ok?schools[s.link.b][4]:color(s)
 if(k==='meteor'||k==='mine'){
-if(f.l<=0||k==='mine'&&targets.some(e=>dist(e,f)<23)){splash32(s,f,r/ reachScale(),v*1.6,c);f.l=0}
+if(f.l<=0||k==='mine'&&targets.some(e=>dist(e,f)<23*reachScale())){splash32(s,f,r/ reachScale(),v*1.6,c);f.l=0}
 return
 }
 if(k=='surf')Object.assign(f,offset(f,f.dir,d*100))
@@ -3136,17 +3295,20 @@ if(p?.quest&&!p.settled){p.quest.titles.push(title);p.quest.feat=title;p.quest.f
 })
 return settleFeats()||changed
 }
+function taskSnapshot(){
+ return {kills,gems:p.gems,elite:p.elites,time:Math.floor(scoredTime()),levels:p.lv-p.startLevel,evo:p.quest.evo,items:p.arts.length+p.relics.length,fairies:p.fairies,waves:p.quest.waves}
+}
 function syncTasks(force=false){
-if(!p?.quest||p.settled)return
+if(!p?.quest||p.settled||p.warp||p.warpRewards)return
 let q=p.quest,day=dayData(),stats=feats.stats
-let snap={kills,gems:p.gems,elite:p.elites,time:Math.floor(t),levels:p.lv-p.startLevel,evo:q.evo,items:p.arts.length+p.relics.length,fairies:p.fairies,waves:q.waves}
+let snap=taskSnapshot()
 for(let [key,v] of Object.entries(snap)){
 let diff=v-(q.prev[key]||0);q.prev[key]=v
 if(diff<=0)continue
 stats[key]=(stats[key]||0)+diff
 if(day.goals[key])day.values[key]=Math.min(day.goals[key],(day.values[key]||0)+diff)
 }
-stats.bestLv=Math.max(stats.bestLv||0,p.lv)
+if(!p.warpEnd||p.lv>p.warpLevel)stats.bestLv=Math.max(stats.bestLv||0,earnedLevel())
 let amount=0,last=''
 for(let [key,n] of Object.entries(day.goals)){
 if(!day.paid[key]&&day.values[key]>=n){day.paid[key]=true;amount+=20;last=questNames[key]}

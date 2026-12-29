@@ -10,7 +10,7 @@ function ok(v,k){if(!v)throw Error(k)}
 p.inv=0
 for(let i=23;i<27;i++){ok(relicPool().includes(i),'pool');grantRelic(i)}
 ok(p.inv===1.5,"relic protection");p.inv=0
-let e=enemy(1,60);e.h=e.max=10000;ok(finalPower(e,100)===140,'power');hurt(20);ok(p.hp===87,'shield')
+let e=enemy(1,60);e.h=e.max=10000;ok(finalPower(e,100)===100,'sun delay');p.still=3.7;ok(finalPower(e,100)===120,'sun rise');p.still=6.2;ok(finalPower(e,100)===140,'power');hurt(20);ok(p.hp===87,'shield')
 let s=p.skills[30];s.cd=s.recharge=10;keys.KeyD=1;tick(.01);ok(Math.abs(p.motion-86)<.1&&s.cd<7.41,'motion');keys.KeyD=0;tick(.01);ok(s.cd>9.96,'restore')
 for(let i=0;i<31;i++){hitsUntil=[];hitNext=[];impactSound(i);ok(hitNext[i]>0,'sound'+i)}
 for(let i=1;i<=10;i++){mapStage=i;for(let era=0;era<3;era++)monster({...e,era})}
@@ -201,7 +201,7 @@ console.log(await ev(()=>{
    pick(0)
  }
  rollChoices()
- const expected=[72,28.8,120,172.8,57.6,57.6,9.6,72,48]
+ const expected=[72,28.8,120,172.8,57.6,57.6,9.6,72,48,14]
  if(expected.some((x,i)=>Math.abs(bonus(i)-x)>1e-6)||Math.abs(reachScale()-1.48)>1e-6)throw Error('passive scaling')
  if(choice.length||p.u.some(v=>v!==7)||p.max!==220||Math.abs(hasteFactor()-.712)>1e-6)throw Error('passive cap')
  pausePanel()
@@ -281,7 +281,7 @@ await ev(()=>{if(!document.querySelector('.timeOffer button').disabled)throw Err
 await a.reload()
 await ev(()=>{
  if(save.gold!==10||warpCount()!==2)throw Error('inventory')
- save.cleared=1;visit(1)
+ save.cleared=1;checkFeats(dayData());visit(1)
  if($('useWarp').checked)throw Error('default opt in')
 })
 await a.locator('.autoMode:not(.timeOption) input').check()
@@ -289,7 +289,7 @@ await a.locator('#useWarp').check()
 await btn('[onclick="start()"]')
 await a.waitForFunction(()=>state!=='warp',null,{timeout:6000})
 console.log(await ev(()=>{
- if(t!==600||!p.auto||speedRun!==1||en.length||!kills||!p.wallet||!p.xp||p.rewards.length!==2||state!=='relic'||warpCount()!==1||nextElite!==900)throw Error(JSON.stringify([t,state,p.auto,kills,p.wallet,p.xp,p.rewards,nextElite]))
+ if(t!==600||!p.auto||speedRun!==1||en.length||kills||p.elites||Object.keys(p.ledger).length||!p.wallet||!p.xp||p.rewards.length!==2||state!=='relic'||warpCount()!==1||nextElite!==900)throw Error(JSON.stringify([t,state,p.auto,kills,p.wallet,p.xp,p.rewards,nextElite]))
  const boxes=p.chests.length
  let selections=0
  while(state!=='play'&&selections++<160){
@@ -301,6 +301,7 @@ console.log(await ev(()=>{
    else throw Error(state)
  }
  if(state!=='play'||p.warpRewards||p.xp>=p.need||p.chests.length||p.relics.length+p.arts.length!==boxes+2||t!==600||speedRun!==1)throw Error('reward queue')
+ if(rewardGold(false).total||p.quest.gold)throw Error('warp payout')
  const result=[kills,p.wallet,p.lv,boxes,selections]
  tick(.016)
  if(t<=600||state!=='play')throw Error('resume')
@@ -311,4 +312,35 @@ console.log(await ev(()=>{
  state='paused'
  return result
 }))
+await ev(()=>{
+ function check(v,k){if(!v)throw Error(k)}
+ p.auto=false
+ p.u[9]=5
+ check(Math.abs(lucky(.3)-.33)<1e-9&&itemGrade(.671)===1&&itemGrade(.669)===0&&lucky(1)===1,'relative luck')
+ save.artifacts=[]
+ acquire(makeItem(1,11))
+ check(Math.abs(luck()-.14)<1e-8,'luck item')
+ grantRelic(1)
+ const s=p.skills[MISSILE]
+ s.cd=100
+ en=[12,28,44,60].map(x=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y,h:500,max:500,r:4}))
+ shots=[]
+ missiles(s,en)
+ const shot=shots[0]
+ for(let i=0;i<26;i++)magic(.01)
+ check(shot.seen.size===3&&en[3].h===500&&shots.length===0,'pierce +2')
+ s.ev=variants[MISSILE][2];s.l=7
+ missiles(s,en)
+ const loop=shots[0]
+ for(let i=0;i<12;i++)magic(.01)
+ check(loop.orbit&&loop.theta>.1&&loop.trail.length>1,'missile orbit')
+ p.u[8]=7
+ check(intercept({x:0,y:0,vx:280,vy:0},{x:0,y:9,r:4})===0,'scaled hitbox')
+ dex(3)
+ const cards=[...ui.querySelectorAll('.collection .tcg')]
+ check(cards.length===63&&cards.filter(c=>c.querySelector('h3').textContent==='???').length===61,'artifact album')
+ check(JSON.parse(localStorage.moonAtlasSave1).artifacts.length===2,'artifact storage')
+ check(ui.innerText.includes('유리 송곳')&&ui.innerText.includes('네잎 브로치'),'discovery')
+})
+console.log('luck, album, penetration, orbit and hitbox passed')
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
