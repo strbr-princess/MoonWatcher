@@ -1,0 +1,9 @@
+{
+  "name": "moon-light-saves",
+  "main": "cloud/worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "durable_objects": {"bindings":[{"name":"SAVES","class_name":"SaveStore"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["SaveStore"]}],
+  "ratelimits":[{"name":"LIMIT","namespace_id":"1001","simple":{"limit":30,"period":60}}]
+}
