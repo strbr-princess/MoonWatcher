@@ -1,8 +1,8 @@
 const {chromium}=require('playwright')
 ;(async()=>{
-let b=await chromium.launch({channel:'chrome'}),a=await b.newPage({viewport:{width:1060,height:700}})
+let b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})}),a=await b.newPage({viewport:{width:1060,height:700}})
 a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500)
-await a.goto(require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
+await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
 setup();start();state='paused';spawn=999
@@ -62,10 +62,10 @@ if(recipes.some(r=>!p.ledger[r[3]]))throw Error("Missing fusion damage");return 
 
 await a.reload()
 console.log(await ev(()=>{
-setup();start();en=[];spawn=999;t=1196.9;nextElite=1200;p.hordeIndex=4;p.market=1;p.nextGuard=p.nextHunter=9999
+save.cleared=1;mapStage=2;setup();start();en=[];spawn=999;t=1196.9;nextElite=1200;p.hordeIndex=4;p.market=1;p.nextGuard=p.nextHunter=9999
 let ok=(v,n)=>{if(!v)throw Error(n)}
 for(let i=0;i<315;i++)tick(.01)
-ok(!!p.siege&&en.length===41,'spawn '+en.length)
+ok(!!p.siege&&en.length===43,'spawn '+en.length)
 let ar=p.siege,e=ar.knight
 p.inv=90
 for(let j=0;j<194;j++)tick(.01)
@@ -76,7 +76,7 @@ return [e.h,ar.r,en.length]
 console.log(await ev(()=>{
 let ar=p.siege,e=ar.knight
 function ok(v,n){if(!v)throw Error(n)}
-p.x=600;t=1246;p.inv=0;siegeTick();ok(dist(p,ar.core)<=253.001&&p.hp<100&&en.length>41,'boundary')
+p.x=600;t=1246;p.inv=0;siegeTick();ok(dist(p,ar.core)<=253.001&&p.hp<100&&en.length>43,'boundary')
 p.mods[7]=1;hit(p.skills[30],e,1);ok(e.h>0,'instant')
 damage(e,1e7);ok(!p.siege&&p.rewards.length===1&&p.quest.waves===1,'reward')
 offerRelic();ok(state==='relic'&&choice.length===3,'pool');takeRelic(0)
@@ -98,4 +98,30 @@ shots=[];bossAttackTick(e,2);check(shots.length===7&&Math.abs(shots[3].vy)<.01)
 draw();return 'ok'
 }))
 
+for(const stage of [1,2,10]){
+ await a.evaluate(()=>localStorage.clear())
+ await a.reload()
+ console.log(await a.evaluate(stage=>{
+   save.cleared=stage-1;mapStage=stage;setup();start()
+   const until=stage===1?900:1800
+   for(const type of [{hunter:true},{elite:true},{elite:true,group:{left:1}}]){
+     for(let i=0;i<100;i++){
+       drops=[]
+       dropTreasure({x:0,y:0,n:3,...type})
+       const gems=drops.filter(o=>o.v>0)
+       if(![3,4].includes(gems.length)||gems.some(o=>o.v!==3))throw Error('gem reward')
+     }
+   }
+   drops=[];p.chests=[];en=[];p.nextGuard=p.nextHunter=spawn=9999
+   p.hordeIndex=stage===1?3:6;nextElite=until;p.inv=10
+   t=until-.1;tick(.05)
+   if(boss)throw Error('early boss')
+   tick(.06)
+   if(!boss||raid?.elite)throw Error('boss missing or wave overlap')
+   boss.h=0;tick(.01)
+   if(save.cleared!==stage||state!=='end')throw Error('completion '+state)
+   if(!validSnapshot({save,best,format:1}))throw Error('save after clear')
+   return [stage,until,'cleared']
+ },stage))
+}
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
