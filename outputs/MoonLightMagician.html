@@ -94,6 +94,15 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 <style>
 .sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
 .sheet .autoMode input{min-width:0;width:18px;height:18px;accent-color:#ffcc71;margin:0;flex:none}
+.timeOffer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;padding:14px;border:1px solid #8660ae;border-radius:10px;background:linear-gradient(110deg,#392756,#191832)}
+.timeOffer strong,.sheet .timeOption{color:#ffdc91}
+.timeOffer p{margin:6px 0 0;font-size:13px;text-align:left}
+.timeOffer button{margin:0;font-size:15px;padding:12px}
+.timeWarp{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(circle,#443167,#10132c 65%);color:#ffdf99}
+.timeWarp b{font-size:clamp(46px,11vmin,90px);font-variant-numeric:tabular-nums}
+.timeWarp progress{width:min(72vw,360px);accent-color:#ffce72;margin:12px auto}
+.timeWarp:before{content:'✦';font-size:54px;animation:warpSpin 1s infinite linear}
+@keyframes warpSpin{to{transform:rotate(360deg)}}
 #unlockNotice{width:min(360px,90vw);max-height:90dvh;overflow:auto;text-align:center;color:#fff3ce;background:linear-gradient(160deg,#28254a,#101329);border:1px solid #e8bf77;border-radius:16px;padding:22px;box-shadow:0 10px 50px #05051e99}
 #unlockNotice::backdrop{background:#050619ac}
 #unlockNotice h2{font-size:20px;margin:0 0 16px;color:#ffda88}
@@ -286,7 +295,7 @@ g.restore()}
 onresize=resize;resize()
 function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
 function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,T);g.fill()}
-function tone(f,d=.08){if(!ac||!sound)return;let o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;o.type='triangle';o.connect(a);a.connect(ac.destination);a.gain.value=.055;a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
+function tone(f,d=.08){if(state==='warp'||!ac||!sound)return;let o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;o.type='triangle';o.connect(a);a.connect(ac.destination);a.gain.value=.055;a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
 
 
 let hatClicks=0,hatY=0,hatFlash=0,hatToast=0
@@ -683,7 +692,7 @@ panel('setup',`<div class=sheet><div class=row><strong>출전 학파　<span sty
 
 <div class="grid roster">${schools.map(([name,skill,,,c],i)=>!openSchool(i)?'':`<button class="${roster.includes(i)?'sel':''}" onclick="selectSchool(${i})" ${i==save.main||roster.length==n&&!roster.includes(i)?'disabled':''}><span style="color:${c}">${i==save.main?'★':roster.includes(i)?'✓':'◇'} ${name}</span><div class=tag>${skill}</div></button>`).join('')}</div>
 <article><div class=row><span class=tag>${roster.map(i=>schools[i][0]).join(' · ')||'학파를 선택하세요'}</span><button class=ghost onclick="clearTeam()">편성 초기화</button></div></article>
-<div class=row style="margin-top:10px"><button class=ghost onclick="menu()">처음으로</button><span class=tag>${warning||'편성 자동 저장 · 초기화 시 매직 미사일로 복귀'}</span>${autoOption(mapStage)}<button onclick="start()" ${roster.length==n?'':'disabled'}>${schools[save.main][1]} Lv.1로 시작 ▶</button></div></div>`)
+<div class=row style="margin-top:10px"><button class=ghost onclick="menu()">처음으로</button><span class=tag>${warning||'편성 자동 저장 · 초기화 시 매직 미사일로 복귀'}</span>${autoOption(mapStage)}${warpOption()}<button onclick="start()" ${roster.length==n?'':'disabled'}>${schools[save.main][1]} Lv.1로 시작 ▶</button></div></div>`)
 document.querySelector('.roster').scrollTop=scroll
 }
 function presets(edit=-1,remove=-1){
@@ -898,9 +907,23 @@ let before=save.gold
 checkFeats(dayData());persist()
 return save.gold-before
 }
+const WARP_COST=250
+function warpCount(){return Number.isSafeInteger(save.warps)&&save.warps>0?save.warps:0}
+function buyWarp(){
+ if(state!=='shop'||save.gold<WARP_COST)return
+ save.gold-=WARP_COST
+ save.warps=warpCount()+1
+ persist()
+ shop()
+}
+function warpOption(){
+ const count=warpCount()
+ return `<label class="autoMode timeOption"><input type="checkbox" id="useWarp" ${count?'':'disabled'}>금지된 시간가속 사용 · ${count}개 보유</label>`
+}
 function shop(result=[],bonus=0){
 let pool=cardPool()
 panel('shop',`<div class="sheet bazaar"><div class=row><strong>달빛 상점</strong><button onclick="mages(true)">마법사 상점</button><strong style="color:#ffd775">◈ ${save.gold} 골드</strong><div class=nav><button class=ghost onclick="prep()">학파 연구</button><button class=ghost onclick="menu()">처음으로</button></div></div>
+<article class=timeOffer><div><strong>⧖ 금지된 시간가속　·　보유 ${warpCount()}개</strong><p>출전 시 1개 사용 · 3초 만에 10분으로 이동해 적을 전멸시킵니다.<br>보석을 모두 모으고 보상을 직접 선택한 뒤 1배속으로 시작합니다.</p></div><button onclick="buyWarp()" ${save.gold<WARP_COST?'disabled':''}>${WARP_COST} 골드로 구매</button></article>
 <p>${bonus?"<strong>업적 보상 +"+bonus+"골드</strong>　":""}해금한 5단계 미만 학파 ${pool.length}종에서 같은 확률로 뽑습니다. 중복으로 나올 수 있습니다.</p>
 <div class=offers>${[1,10].map(n=>{let price=n==1?200:1950;return `<article><div class=pack>${n==1?'✦':'✦ ✦ ✦'}</div><h3>무작위 학파 카드 ${n}장</h3><p>${n==1?'단일 구매':'묶음 구매 · 50골드 할인'}</p><button onclick="buyCards(${n})" ${save.gold<price||!pool.length?'disabled':''}>${price.toLocaleString('ko-KR')} 골드로 구매</button></article>`}).join('')}</div>
 ${result.length?`<p>구매 완료　카드 ${result.length}장</p><div class=receipts>${[...new Set(result)].map(i=>`<button class=ghost onclick="prep(${i})">${art(i,null,3)}<div>${nameOf(i)} × ${result.filter(x=>x==i).length}</div></button>`).join('')}</div>`:''}
@@ -1062,7 +1085,7 @@ ${battleReport(pay,earned)}
 
 
 
-<div class=nav><button onclick="retryRun()">재도전 ↻</button><button class=ghost onclick="tasks()">도전과제 · 업적</button><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button class=ghost onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택</button></div></div>`)
+${warpOption()}<div class=nav><button onclick="retryRun()">재도전 ↻</button><button class=ghost onclick="tasks()">도전과제 · 업적</button><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button class=ghost onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택</button></div></div>`)
 }
 function dropTreasure(e){
 let roll=R(),v=roll<.97?1:roll<.998?3:10
@@ -1132,18 +1155,19 @@ if(reroll)p.wallet-=150
 p.rerolled=reroll
 choice=Array.from({length:3},()=>pool.splice(Math.floor(R()*pool.length),1)[0])
 if(choice.includes(6))p.lampOffers++
-if(p.auto){
+if(p.auto&&!p.warpRewards){
  if(choice[0]!=null)grantRelic(choice[0])
  p.rewards.shift()
  return
 }
-panel('relic',`<small>특급 웨이브 ${p.rewards[0]}　·　격파</small><h1>아티팩트 선택</h1><p>유물 등급 확정 · 이번 전투에 사용할 아티팩트 하나를 선택하세요.</p><div class="cards treasure">${choice.map((id,j)=>{let [pic,title,desc]=relics[id];return `<button class="card evo" onclick="takeRelic(${j})"><svg viewBox="-46 -46 92 92"><circle r="42" fill="#241934" stroke="#e8b970" stroke-dasharray="2 4"/><path d="${icons[pic]}" fill="#ffd580" stroke="#ffedbc" stroke-width="${pic==4?3:1}" fill-rule="evenodd"/></svg><strong>유물 · ${title}</strong><em>${desc}</em></button>`}).join('')}</div>
+panel('relic',`<small>${p.warpRewards?warpStatus()+'　·　':''}특급 웨이브 ${p.rewards[0]}　·　격파</small><h1>아티팩트 선택</h1><p>유물 등급 확정 · 이번 전투에 사용할 아티팩트 하나를 선택하세요.</p><div class="cards treasure">${choice.map((id,j)=>{let [pic,title,desc]=relics[id];return `<button class="card evo" onclick="takeRelic(${j})"><svg viewBox="-46 -46 92 92"><circle r="42" fill="#241934" stroke="#e8b970" stroke-dasharray="2 4"/><path d="${icons[pic]}" fill="#ffd580" stroke="#ffedbc" stroke-width="${pic==4?3:1}" fill-rule="evenodd"/></svg><strong>유물 · ${title}</strong><em>${desc}</em></button>`}).join('')}</div>
 <p>◆ 보석 ${p.wallet}　<button class="mini ghost" onclick="offerRelic(true)" ${reroll||p.wallet<150||relicPool(choice).length<3?'disabled':''}>${reroll?'다시 뽑기 완료':'다시 뽑기 · 150개'}</button></p>`)
 tone(760,.28)
 }
 function takeRelic(j){
 if(state!='relic'||choice[j]==null)return
 grantRelic(choice[j]);p.rewards.shift()
+if(p.warpRewards)return play()
 
 
 
@@ -1263,7 +1287,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.8'
+const GAME_VERSION='1.0.9'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1470,7 +1494,7 @@ function evoText(text){
 let split=text.lastIndexOf(' · ')
 return split<0?'<b class="gain">'+text+'</b>':'<b class="gain">'+text.slice(0,split)+'</b> <b class="loss">'+text.slice(split+3)+'</b>'
 }
-function evolve(i){choice=i?variants[i]:[1,2,3];if(p.auto)return applyEvolution(i,0);panel('evolve','<small>LV. 7　·　'+nameOf(i)+'</small><h1>'+schools[i][1]+' 진화</h1><p>이번 전투에 적용할 특성을 선택하세요</p><div class=cards>'+choice.map((k,j)=>{let a=i?effects[k]:orbits[j];return '<button class="card evo" onclick="evolvePick('+i+','+j+')"><span>진화 '+(j+1)+'</span>'+a[0]+'<em>'+evoText(a[1])+'</em></button>'}).join('')+'</div>');tone(1100,.3)}
+function evolve(i){choice=i?variants[i]:[1,2,3];if(p.auto&&!p.warpRewards)return applyEvolution(i,0);panel('evolve','<small>LV. 7　·　'+nameOf(i)+'</small><h1>'+schools[i][1]+' 진화</h1><p>이번 전투에 적용할 특성을 선택하세요</p><div class=cards>'+choice.map((k,j)=>{let a=i?effects[k]:orbits[j];return '<button class="card evo" onclick="evolvePick('+i+','+j+')"><span>진화 '+(j+1)+'</span>'+a[0]+'<em>'+evoText(a[1])+'</em></button>'}).join('')+'</div>');tone(1100,.3)}
 function evolvePick(i,j){if(state!='evolve'||!choice[j])return;applyEvolution(i,j);continueOpening()}
 function applyEvolution(i,j){protectChoice();p.skills[i].ev=choice[j];p.skills[i].branch=j+1;p.quest.evo++;progress();syncTasks(true)}
 function sample(a){return a[Math.floor(R()*a.length)]}
@@ -1486,12 +1510,12 @@ function take(pool){if(pool.length)choice.push(pool.splice(Math.floor(R()*pool.l
 take(active.length?active:fresh);take(pass)
 while(choice.length<3&&(active.length+fresh.length+pass.length))take(pass.length&&(!active.length&&!fresh.length||R()<.32)?pass:active.length&&(!fresh.length||R()<.5)?active:fresh)
 if(!choice.length){recover(3);if(![30,60,100].includes(p.lv)){if(p.lv>100){p.message='한계의 별　Lv. '+p.lv+' · 공격력 +'+(p.lv-100)*4+'%';p.until=t+2}return}}
-if(p.auto){if(choice.length)applyChoice(choice[0]);return}
+if(p.auto&&!p.warpRewards){if(choice.length)applyChoice(choice[0]);return}
 showLevel()
 }
 const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하는 구체","bolt":"무작위 적에게 내리치는 낙뢰","cone":"마지막 이동 방향으로 뿜는 부채꼴 화염","fairy":"주위를 돌며 각자 마법탄을 쏘는 수호 요정","meteor":"낙하 지점에서 폭발하는 운석","blade":"가까운 적을 향해 날아가는 관통검","slash":"먼 적부터 차례로 베는 연속 참격","return":"날아갔다 되돌아오는 달 조각","quake":"바라보는 방향으로 이어지는 연쇄 지진","root":"무작위 적을 묶는 덩굴","shard":"가까운 적을 향해 흩뿌리는 수정 파편","nova":"사방으로 발사하는 별빛","seek":"적을 추적하는 영혼","chain":"가까운 적 사이를 튕겨 다니는 전류","bomb":"가장 먼 적을 노리는 폭발탄","snow":"무작위 적을 맞혀 둔화시키는 화살","judge":"체력이 낮은 적부터 노리는 처형 공격","missile":"가까운 적을 향해 발사하는 마력탄"}
 function showLevel(){
-panel('up',`<small>LEVEL ${p.lv}${p.opening?"　·　시작 선택 "+(11-p.opening)+" / 10":""}</small><h1>${p.lv>=p.cap?'최고 레벨 달성':choice.length?'마법 습득':'모든 강화 완료'}</h1><p>${[30,60,100].includes(p.lv)?'✦ 합성 기회 +1　·　나중에 사용 가능':choice.length?'피해량은 연구·전공·패시브 반영　·　일시 효과 제외':'이후 레벨마다 체력 3 회복'}</p>`+'<div class=cards>'+choice.map((i,j)=>{
+panel('up',`<small>${p.warpRewards?warpStatus()+'　':''}LEVEL ${p.lv}${p.opening?"　·　시작 선택 "+(11-p.opening)+" / 10":""}</small><h1>${p.lv>=p.cap?'최고 레벨 달성':choice.length?'마법 습득':'모든 강화 완료'}</h1><p>${[30,60,100].includes(p.lv)?'✦ 합성 기회 +1　·　나중에 사용 가능':choice.length?'피해량은 연구·전공·패시브 반영　·　일시 효과 제외':'이후 레벨마다 체력 3 회복'}</p>`+'<div class=cards>'+choice.map((i,j)=>{
 let a=i>=PASS,k=i-PASS,l=(a?p.u[k]:p.skills[i]?.l||0)+1
 return `<button class="card ${a?'pass':''}" onclick="pick(${j})"><span style="color:${a?'#81f7d5':schools[i][4]}">${a?'패시브':'스킬 · '+nameOf(i)}</span>${j+1}. ${a?passive[k][0]:schools[i][1]}<em class="${a?'gain':''}">${a?passiveText(k,l,true):(skillCardText[schools[i][3]]??schools[i][2])}</em>${compareStats(i,l)}<div class=tag>${l==1?'신규　':!a&&l==7?'진화 가능　':a&&l===PASSIVE_MAX?'최대　':''}Lv. ${l} / ${a?PASSIVE_MAX:7}</div></button>`
 }).join('')+'</div><div style="margin-top:18px">'+fuseButton()+(choice.length?'':'<button class=mini onclick="play()">계속하기</button>')+'</div>')
@@ -1591,14 +1615,71 @@ ${table('특수 요정 · 처치당 '+(hasRelic(6)?'0.8':'0.4')+'%',['요정','�
 }
 function toggle(){if(state==='tasks'){exitTasks();return}if(state=='play')pausePanel();else if(state=='paused')play()}
 
-function play(){panel('play','')}
+function warpStatus(){
+ if(!p.warpRewards)return ''
+ let levels=p.opening,xp=p.xp
+ for(let lv=p.lv;lv<p.cap&&xp>=xpFor(lv);lv++){xp-=xpFor(lv);levels++}
+ return '10:00 · 남은 강화 '+levels+' · 상자 '+p.chests.length
+}
+function beginWarp(){
+ speedRun=1
+ $('pace').textContent='1×'
+ p.warp={start:performance.now(),steps:0,army:[]}
+ panel('warp',`<section class="timeWarp"><small>금지된 시간가속</small><b id="warpTime">00:00</b><progress max="600" value="0" id="warpMeter"></progress><span>10:00 · 적 전멸 후 보상 선택</span></section>`)
+ hud.hidden=true
+}
+// Advance spawn schedules in fixed steps, without rendering or fighting each enemy.
+function warpFrame(now){
+ const w=p.warp
+ const target=Math.floor(Math.min(1,Math.max(0,(now-w.start)/3000))*12000)
+ while(w.steps<target){
+   t=++w.steps/20
+   waves(.05)
+   population(.05)
+   if(en.length){w.army.push(...en);en=[]}
+ }
+ $('warpTime').textContent=clock()
+ $('warpMeter').value=t
+ if(t<600)return
+ clearing=true
+ for(const enemy of w.army)damage(enemy,enemy.h,true,'금지된 시간가속')
+ clearing=false
+ p.warp=null
+ raid=null;quiet=0;hazards=[];shots=[];fx=[];spritesLoot=[]
+ for(const drop of drops)takeDrop(drop)
+ drops=[]
+ p.until=0
+ p.warpRewards=true
+ progress()
+ syncTasks(true)
+ play()
+}
+function play(){
+ if(p.warpRewards){
+   if(p.opening>0)return rollChoices()
+   if(p.rewards.length)return offerRelic()
+   while(p.lv<p.cap&&p.xp>=p.need){
+     level()
+     if(choice.length||state==='up')return
+   }
+   if(p.chests.length){p.chests.shift();return openChest()}
+   p.warpRewards=false
+   protectChoice()
+   last=performance.now()
+ }
+ panel('play','')
+}
 function retryRun(){
 if(state!=='end'||!p?.settled)return
 roster=p.roster.slice();start(true)
 }
-function start(retry=false){if(!canVisit(mapStage)||(retry?state!=="end"||!p.settled:state!=="setup"||roster.length!=limit())||new Set(roster).size!=roster.length||roster.some(i=>!allowed(i))||save.main>=0&&!roster.includes(save.main))return setup();save.roster=[...roster];persist();try{ac??=new AudioContext();ac.resume()}catch{}p={auto:mapStage<=save.cleared&&autoStages.has(mapStage),x:0,y:0,hp:100,max:100,xp:0,lv:1,need:5,inv:0,u:Array(passive.length).fill(0)};en=[];shots=[];drops=[];fx=[];t=kills=spawn=fire=wave=0;boss=null;initMagic();taskInit();shotArtCache=[];resetWaves();for(let i=0;i<7;i++)enemy(1,100+i*12)
+function start(retry=false){if(!canVisit(mapStage)||(retry?state!=="end"||!p.settled:state!=="setup"||roster.length!=limit())||new Set(roster).size!=roster.length||roster.some(i=>!allowed(i))||save.main>=0&&!roster.includes(save.main))return setup()
+const warp=$('useWarp')?.checked&&warpCount()>0
+if(warp)save.warps--
+save.roster=[...roster];persist();try{ac??=new AudioContext();ac.resume()}catch{}p={auto:mapStage<=save.cleared&&autoStages.has(mapStage),x:0,y:0,hp:100,max:100,xp:0,lv:1,need:5,inv:0,u:Array(passive.length).fill(0)};en=[];shots=[];drops=[];fx=[];t=kills=spawn=fire=wave=0;boss=null;initMagic();taskInit();shotArtCache=[];resetWaves();for(let i=0;i<7;i++)enemy(1,100+i*12)
 p.startLevel=mapStage>=4?10:1;p.lv=p.startLevel;p.need=xpFor(p.lv);p.opening=mapStage>=4?10:0
 if(p.opening)for(let j=0;j<10;j++)drops.push({...offset(p,T*j/10,88),v:3,xp:1})
+if(warp){beginWarp();return}
 if(p.auto){
  while(p.opening>0){rollChoices();if(!choice.length)break}
  p.opening=0
@@ -1890,7 +1971,7 @@ p.ledger[key]=(p.ledger[key]||0)+Math.min(v,e.h)
 if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
 if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;fairyDrop(e);if(!openSchool(17)&&p.newSchools.length<MAX_UNLOCK)p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
-for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
+if(!p.warp)for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
 function protectChoice(){p.inv=Math.max(p.inv,1.5)}
 function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
 if(hasRelic(20)&&t>=p.barrier){p.barrier=t+18;p.inv=.65;shots=shots.filter(o=>!o.bad||dist(o,p)>110);ring(p,110,'#ffeca0');return}
@@ -2406,6 +2487,7 @@ clearInterval(hiddenClock);backgroundStep()
 if(document.hidden){keys={};stick=null;hiddenClock=setInterval(backgroundStep,250)}
 })
 function frame(now){if(document.hidden){requestAnimationFrame(frame);return}
+if(state==='warp'){last=now;warpFrame(now);requestAnimationFrame(frame);return}
 if(unlockNotice.open){
  unlockRemaining-=Math.max(0,now-last)
  last=Math.max(now,last)
@@ -2549,14 +2631,17 @@ panel('market','<div class="sheet market"><div class=row><strong>떠돌이 상�
 let idx=p.chests.findIndex(o=>dist(o,p)<22)
 if(idx<0)return false
 p.chests.splice(idx,1)
+return openChest()
+}
+function openChest(){
 let items=[]
 while(items.length<3){
 let a=rollItem(items.filter(o=>o.g===3).map(o=>o.id),items.filter(o=>o.g!==3).map(o=>o.id))
 a.exchange=Math.ceil(p.need*[.2,.45,.9,2][a.g]);items.push(a)
 }
-if(p.auto){acquire(items[0]);return true}
+if(p.auto&&!p.warpRewards){acquire(items[0]);return true}
 p.box={items,count:0}
-panel('box','<div class="sheet market chest43"><div class=row><strong>정예 아티팩트 상자</strong><b id=chestBalance></b></div><p id=steps43></p><div class="stock loot43">'+items.map((a,j)=>'<div class="prize tier'+a.g+'" style="--ink:'+inks[a.g]+'">'+faceItem(a)+'<div class=actions43></div></div>').join('')+'</div><p id=hint43></p><button id=close43 onclick="finishBox()">전투 계속</button></div>')
+panel('box','<div class="sheet market chest43"><div class=row><strong>정예 아티팩트 상자'+(p.warpRewards?' · 남은 상자 '+p.chests.length:'')+'</strong><b id=chestBalance></b></div><p id=steps43></p><div class="stock loot43">'+items.map((a,j)=>'<div class="prize tier'+a.g+'" style="--ink:'+inks[a.g]+'">'+faceItem(a)+'<div class=actions43></div></div>').join('')+'</div><p id=hint43></p><button id=close43 onclick="finishBox()">'+(p.warpRewards?'다음으로':'전투 계속')+'</button></div>')
 refreshBox()
 return true
 }

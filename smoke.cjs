@@ -266,4 +266,44 @@ for(const automatic of [false,true]){
    if(await ev(()=>state)!=='up')throw Error('reward panel lost')
  }
 }
+await ev(()=>localStorage.clear())
+await a.reload()
+await a.setViewportSize({width:375,height:740})
+await ev(()=>{save.warps=0;save.gold=510;save.cleared=0;save.unlocked=[MISSILE];save.main=MISSILE;save.roster=[MISSILE];shop()})
+await btn('.timeOffer button')
+await btn('.timeOffer button')
+await ev(()=>{if(!document.querySelector('.timeOffer button').disabled)throw Error('price')})
+await a.reload()
+await ev(()=>{
+ if(save.gold!==10||warpCount()!==2)throw Error('inventory')
+ save.cleared=1;visit(1)
+ if($('useWarp').checked)throw Error('default opt in')
+})
+await a.locator('.autoMode:not(.timeOption) input').check()
+await a.locator('#useWarp').check()
+await btn('[onclick="start()"]')
+await a.waitForFunction(()=>state!=='warp',null,{timeout:6000})
+console.log(await ev(()=>{
+ if(t!==600||!p.auto||speedRun!==1||en.length||!kills||!p.wallet||!p.xp||p.rewards.length!==2||state!=='relic'||warpCount()!==1||nextElite!==900)throw Error(JSON.stringify([t,state,p.auto,kills,p.wallet,p.xp,p.rewards,nextElite]))
+ const boxes=p.chests.length
+ let selections=0
+ while(state!=='play'&&selections++<160){
+   if(unlockNotice.open)unlockNotice.close()
+   if(state==='up')pick(0)
+   else if(state==='relic')takeRelic(0)
+   else if(state==='box'){takeBox(0,false);finishBox()}
+   else if(state==='evolve')evolvePick(+Object.keys(p.skills).find(i=>p.skills[i].l===7&&!p.skills[i].ev),0)
+   else throw Error(state)
+ }
+ if(state!=='play'||p.warpRewards||p.xp>=p.need||p.chests.length||p.relics.length+p.arts.length!==boxes+2||t!==600||speedRun!==1)throw Error('reward queue')
+ const result=[kills,p.wallet,p.lv,boxes,selections]
+ tick(.016)
+ if(t<=600||state!=='play')throw Error('resume')
+ end(false)
+ if($('useWarp').checked)throw Error('retry opt in')
+ retryRun()
+ if(warpCount()!==1||state!=='play'||speedRun!==10)throw Error('ordinary retry')
+ state='paused'
+ return result
+}))
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
