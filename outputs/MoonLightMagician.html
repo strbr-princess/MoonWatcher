@@ -420,7 +420,7 @@ ${Array.from({length:48},(_,k)=>`<circle fill="#fff4da" cx="${(k*103+selected*7)
 <path d="${icons[id]}" fill="${bg}" stroke="${bg}" transform="translate(250 69) scale(.92)" stroke-width="${id==4?4:1.2}" fill-rule="evenodd"/>
 <path d="M0 120 L63 60 L102 94 L137 74 L205 121 L275 132 L348 90 L394 102 L450 51 L500 114 V158H0Z" fill="${bg}" opacity=".58"/>
 ${Array.from({length:65},(_,k)=>`<path d="M-12 0L0 -54L12 0Z" transform="translate(${k*8} 158) scale(1 ${.32+Math.abs(32-k)/44+(k*selected*17%13)/26})" fill="${bg}"/>`).join('')}</svg>
-<h2>${name}</h2>${selected>=4?"<div class=title44>Lv.10 시작 · 추가 선택 10회 · 중급 보석 10개</div>":""}<strong>${mage}　·　${spell}</strong><p>${desc}</p><div class=tag>${selected===1?"기본 지역":("추가 기믹 · "+regions[selected-1]+"　"+regionNotes[selected-1])}</div>
+<h2>${name}</h2>${selected>=4?"<div class=title44>Lv.10 시작 · 추가 선택 10회 · 중급 보석 10개</div>":""}<strong>${mage}　·　${spell}</strong><p>${desc}</p><div class=tag>${regionText(selected)}</div>
 <div class=tag>${done?'격파 완료 · '+nameOf(id)+' 해금':'첫 격파 보상　??? 학파'}　·　희귀 드롭 ${goldValue(selected)}골드</div>
 ${autoOption(selected)}<button onclick="visit(${selected})">이 지역 출전 준비 ▶</button></article></div></div>`)
 }
@@ -464,6 +464,7 @@ e.cd-=d
 if(e.cd<=0&&(mapStage!==4||e.inViewTime>=.8))bossCast(e)
 }
 function bossCast(e){
+if(e.n!==4||e.h<=0)return
 let a=angle(e,p),m=mapStage,c=land()[3],speed=88+5*m
 function bolt(o,d,v=speed,more={}){shots.push({x:o.x,y:o.y,vx:v*Math.cos(d),vy:v*Math.sin(d),bad:true,l:5,tint:c,...more})}
 function sigil(o,r,wait=.9,life=.4){hazards.push({x:o.x,y:o.y,r,kind:m===2?"venom":m===5?"blood":"rune",born:t,at:t+wait,until:t+wait+life})}
@@ -1287,7 +1288,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.9'
+const GAME_VERSION='1.0.10'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1983,8 +1984,8 @@ if(p.hp<=0&&hasRelic(4)&&!p.revived){p.revived=true;p.hp=p.max/2;p.inv=5;p.messa
 let raid=null,nextElite=ELITE_INTERVAL,quiet=0
 function startSiege(a){
 let core={x:p.x,y:p.y},hp=Math.round(48000*(1+.16*(mapStage-1)))
-let knight=Object.assign(enemy(3,0),offset(core,a,143),{warden:true,elite:true,group:{rank:4,left:1},h:hp,max:hp,r:36,cd:2,cycle:0})
-p.siege={core,knight,start:t,r:432,pulse:t,round:0,zap:0}
+let knight=Object.assign(enemy(3,0),offset(core,a,143),{warden:true,elite:true,group:{rank:4,left:1},h:hp,max:hp,r:36})
+p.siege={core,knight,start:t,r:432,pulse:t,round:0}
 p.message='자기장 봉쇄 · 경계 안에서 감시자를 처치하세요';p.until=t+4
 reinforce(p.siege);tone(102,.5)
 }
@@ -2004,7 +2005,7 @@ function siegeTick(){
 let ar=p.siege
 if(!ar)return
 ar.r=432-172*Math.min(1,(t-ar.start)/45)
-if(confine(p,ar.core,ar.r-7)&&t>=ar.zap){hurt(16);ar.zap=t+1}
+confine(p,ar.core,ar.r-7)
 confine(ar.knight,ar.core,ar.r-32)
 if(t>=ar.pulse&&en.length<340)reinforce(ar)
 }
@@ -2015,18 +2016,6 @@ let fury=e.h<e.max*.5,a=angle(e,p)
 if(r>40)Object.assign(e,offset(e,a,d*(fury?39:29)*(e.lock>t||e.slow>t?.55:1)))
 confine(e,ar.core,ar.r-32)
 if(dist(p,e)<e.r+6)hurt(32)
-if((e.cd-=d)>0)return
-e.cd=fury?2.25:3.05
-if(e.cycle++%2===0){
-let n=fury?16:12
-for(let j=0;j<n;j++){
-let b=a+j*T/n
-shots.push({...offset(e,b,27),vx:107*Math.cos(b),vy:107*Math.sin(b),l:3.6,bad:true,tint:'#e469fe'})
-}
-}else{
-trap(p,36,1.35,.45,'bolt')
-for(let j=0;j<(fury?6:4);j++)trap(offset(ar.core,t+j*T/(fury?6:4),ar.r*.63),28,1.65,.55,'bolt')
-}
 }
 function finishSiege(e){
 p.siege=null;ring(e,88,'#b3faff');ring(e,52,'#ffa3eb')
@@ -2510,11 +2499,15 @@ let id=tab+'-'+i
 if(state!='dex'||save.claimed[id]||!openSchool(i)||![true,save.used.includes(i),visibleRecipes().some(([k,v])=>v&&+k.split('-')[0]===i)][tab])return
 save.claimed[id]=true;save.gold+=30;persist();node.outerHTML='<small>✓ 수령 완료</small>';ui.querySelector('.gallery strong').firstChild.textContent='달빛 도감 · ◈ '+save.gold+'　';tone(925,.2)
 }
-const regionNotes=['','독이 남는 지면을 피하세요.','한 방향에서 돌진대가 몰려옵니다.','직선으로 이어지는 균열을 피하세요.','원형으로 폭발합니다.','별이 시차를 두고 떨어집니다.','양쪽에서 중장 돌진대가 몰려옵니다.','십자형으로 지면이 폭발합니다.','나선을 따라 차례로 폭발합니다.','사방에서 돌진과 룬 폭발이 겹칩니다.']
-const regions=['안개 숲','독늪','숲의 돌진','균열 빙판','핏빛 고리','별비','마녀의 사냥','봉인의 십자','달의 소용돌이','룬 폭풍']
-function regionText(){return '지역 기믹 · '+(mapStage===1?'없음':regions[mapStage-1])}
-function trap(o,r,wait=1.5,length=.6,kind='bolt'){hazards.push({x:o.x,y:o.y,r,kind,born:t,at:t+wait,until:t+wait+length})}
-function lineHunter(e){fx.push({x:e.x,y:e.y,to:{x:p.x,y:p.y},c:'#fc5862',w:1,l:.32})}
+const raidsByStage={
+ 3:['숲의 돌진','한 방향에서 돌진대가 몰려옵니다.'],
+ 7:['마녀의 사냥','양쪽에서 중장 돌진대가 몰려옵니다.'],
+ 10:['룬 폭풍','사방에서 돌진대가 몰려옵니다.']
+}
+function regionText(stage=mapStage){
+ const raid=raidsByStage[stage]
+ return raid?'추가 기믹 · '+raid.join('　'):'지역 기믹 · 없음'
+}
 function population(d){
 let u=Math.min(1,t/1800),rate=(1.1+Math.min(t,1800)/420)*(1.25+2.5*Math.min(1,t/1120))*(1+.025*(mapStage-1))
 if((spawn-=d)<=0&&en.length<370){
@@ -2536,22 +2529,14 @@ e.h=e.max=e.h*2.4
 
 
 }
-if(mapStage<2||t<p.nextRegion)return
-let event=p.event=mapStage-1
-p.nextRegion=t+Math.max(7,22-mapStage*1.5);p.message=regions[event];p.until=t+2
-let a=R()*T
-switch(event){
-case 1:trap(p,45,1.6,6,'venom');break
-case 2:case 6:case 9:
+if(!raidsByStage[mapStage]||t<p.nextRegion)return
+const event=mapStage-1,a=R()*T
+p.nextRegion=t+Math.max(7,22-mapStage*1.5)
+p.message=raidsByStage[mapStage][0];p.until=t+2
 for(let j=0;j<(event===9?42:20);j++){
 let b=a+(event==2?0:event==6?j%2*Math.PI:j*2.4),e=enemy(2,0),r=boundary(b,16+j*2)
 Object.assign(e,offset(offset(p,b,r),b+T/4,(j%10-5)*16),{rush:true,dir:b+Math.PI,remaining:r+100,speed:160+4*event,raider:true})
 if(event===6)e.h=e.max=e.h*3
-if(event===9&&j%6==0)trap(offset(p,b,72),24,2,.6,"rune")
-}break
-case 3:case 7:for(let j=-4;j<=4;j++){trap(offset(p,a,j*32),19,1.4,1.2,event===7?'rune':'ice');if(event===7)trap(offset(p,a+T/4,j*32),19,2,.6,"rune")}break
-case 4:case 8:for(let j=0;j<14;j++)trap(offset(p,a+j*T/14,event==4?80:11*j),20,1.5+(event==8?j*.14:0),.7,event===4?'blood':'moon');break
-case 5:for(let j=0;j<12;j++)trap(offset(p,j*2.4,j*13),28,1.25+.14*j,.45,'meteor')
 }
 }
 function moveGift(o,r,d){

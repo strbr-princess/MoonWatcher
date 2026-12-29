@@ -42,9 +42,12 @@ setup();start();state='paused';p.inv=300;spawn=9999
 for(let k=1;k<=10;k++){
 mapStage=k;t=1350;en=[];hazards=[];shots=[];p.nextRegion=t;p.nextGuard=9999;p.nextHunter=9999
 population(.016)
-if(k>1&&p.event!==k-1)throw Error('event')
+if(hazards.length||en.some(e=>e.raider)!==[3,7,10].includes(k))throw Error('stage '+k)
 let e=Object.assign(enemy(3,32),{elite:true,cd:0});specialMove(e,.016,32)
-if(shots.some(o=>o.bad))throw Error('bad')
+bossCast(e)
+if(shots.some(o=>o.bad)||hazards.length)throw Error('non-boss attack')
+bossCast(enemy(4,100))
+if(!shots.some(o=>o.bad)||!!hazards.length!==[2,5,10].includes(k))throw Error('boss attack '+k)
 draw()
 }
 mapStage=1;t=0;hazards=[];en=[];p.skills={}
@@ -78,7 +81,9 @@ return [e.h,ar.r,en.length]
 console.log(await ev(()=>{
 let ar=p.siege,e=ar.knight
 function ok(v,n){if(!v)throw Error(n)}
-p.x=600;t=1246;p.inv=0;siegeTick();ok(dist(p,ar.core)<=253.001&&p.hp<100&&en.length>43,'boundary')
+p.x=600;t=1246;p.inv=0;siegeTick();ok(dist(p,ar.core)<=253.001&&p.hp===100&&en.length>43,'boundary')
+for(let j=0;j<10;j++)wardenMove(e,.05,dist(p,e))
+ok(!shots.some(o=>o.bad)&&!hazards.length,'warden attacks')
 p.mods[7]=1;hit(p.skills[30],e,1);ok(e.h>0,'instant')
 damage(e,1e7);ok(!p.siege&&p.rewards.length===1&&p.quest.waves===1,'reward')
 offerRelic();ok(state==='relic'&&choice.length===3,'pool');takeRelic(0)
