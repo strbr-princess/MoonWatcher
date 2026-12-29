@@ -92,6 +92,8 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 
 .featTabs{display:flex;border-bottom:1px solid #485175;gap:12px}.taskSheet .featTabs button{background:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:#aeb9d7;box-shadow:none;flex:1}.taskSheet .featTabs button.active{color:#87f1d6;border-color:#78eacf;background:#213049}.titlePaid{font-size:11px;margin-bottom:4px}.taskSummary .row{gap:6px;flex-wrap:wrap}.taskLine>div:last-child{text-align:center} .mageCard img{display:block;width:100%;border-radius:7px}.mageCard button{margin-top:auto}.mageCard p{font-size:12px}.mageMini{width:48px;vertical-align:middle;border-radius:5px;margin-right:6px}.results .nav{flex-wrap:wrap}.siegeHP{position:fixed;top:13%;left:50%;transform:translateX(-50%);width:min(350px,65vw);text-align:center;color:#ffe6a2;font-size:13px;background:#100c24d9;padding:6px 10px;border:1px solid #cb91eb;border-radius:7px}.siegeHP>div{background:#392442;margin-top:4px}.siegeHP>div>div{height:6px;background:linear-gradient(90deg,#ce4bbc,#ff9364)}@media(max-width:650px){.siegeHP{top:17%;font-size:11px}}</style><button id=pace title="배속 변경 (F)" hidden onclick="speedUp()">1×</button><canvas></canvas><div id=hud hidden></div><button id=pause hidden>Ⅱ</button><div id=ui></div>
 <style>
+.sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
+.sheet .autoMode input{min-width:0;width:18px;height:18px;accent-color:#ffcc71;margin:0;flex:none}
 .cloudActions{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;display:flex;gap:6px}
 .cloudActions button,.cloudBox button{padding:9px 12px;font-size:13px;margin:3px;min-width:0;min-height:0}
 .cloudBox{width:min(385px,94vw);background:#151831;color:#fff2cc;border:1px solid #676997;border-radius:14px;text-align:center;max-height:92dvh;overflow:auto;touch-action:pan-y}
@@ -390,7 +392,12 @@ ${Array.from({length:48},(_,k)=>`<circle fill="#fff4da" cx="${(k*103+selected*7)
 ${Array.from({length:65},(_,k)=>`<path d="M-12 0L0 -54L12 0Z" transform="translate(${k*8} 158) scale(1 ${.32+Math.abs(32-k)/44+(k*selected*17%13)/26})" fill="${bg}"/>`).join('')}</svg>
 <h2>${name}</h2>${selected>=4?"<div class=title44>Lv.10 시작 · 추가 선택 10회 · 중급 보석 10개</div>":""}<strong>${mage}　·　${spell}</strong><p>${desc}</p><div class=tag>${selected===1?"기본 지역":("추가 기믹 · "+regions[selected-1]+"　"+regionNotes[selected-1])}</div>
 <div class=tag>${done?'격파 완료 · '+nameOf(id)+' 해금':'첫 격파 보상　??? 학파'}　·　희귀 드롭 ${goldValue(selected)}골드</div>
-<button onclick="visit(${selected})">이 지역 출전 준비 ▶</button></article></div></div>`)
+${autoOption(selected)}<button onclick="visit(${selected})">이 지역 출전 준비 ▶</button></article></div></div>`)
+}
+const autoStages=new Set()
+function autoOption(stage){
+ if(stage>save.cleared)return ''
+ return `<label class="autoMode"><input type="checkbox" ${autoStages.has(stage)?'checked':''} onchange="this.checked?autoStages.add(${stage}):autoStages.delete(${stage})">자동 모드</label>`
 }
 function visit(n){if(!canVisit(n))return;mapStage=n;save.region=n;persist();setup()}
 function clearLand(){
@@ -632,7 +639,7 @@ panel('setup',`<div class=sheet><div class=row><strong>출전 학파　<span sty
 
 <div class="grid roster">${schools.map(([name,skill,,,c],i)=>!openSchool(i)?'':`<button class="${roster.includes(i)?'sel':''}" onclick="selectSchool(${i})" ${i==save.main||roster.length==n&&!roster.includes(i)?'disabled':''}><span style="color:${c}">${i==save.main?'★':roster.includes(i)?'✓':'◇'} ${name}</span><div class=tag>${skill}</div></button>`).join('')}</div>
 <article><div class=row><span class=tag>${roster.map(i=>schools[i][0]).join(' · ')||'학파를 선택하세요'}</span><button class=ghost onclick="clearTeam()">편성 초기화</button></div></article>
-<div class=row style="margin-top:10px"><button class=ghost onclick="menu()">처음으로</button><span class=tag>${warning||'편성 자동 저장 · 초기화 시 매직 미사일로 복귀'}</span><button onclick="start()" ${roster.length==n?'':'disabled'}>${schools[save.main][1]} Lv.1로 시작 ▶</button></div></div>`)
+<div class=row style="margin-top:10px"><button class=ghost onclick="menu()">처음으로</button><span class=tag>${warning||'편성 자동 저장 · 초기화 시 매직 미사일로 복귀'}</span>${autoOption(mapStage)}<button onclick="start()" ${roster.length==n?'':'disabled'}>${schools[save.main][1]} Lv.1로 시작 ▶</button></div></div>`)
 document.querySelector('.roster').scrollTop=scroll
 }
 function presets(edit=-1,remove=-1){
@@ -1081,6 +1088,11 @@ if(reroll)p.wallet-=150
 p.rerolled=reroll
 choice=Array.from({length:3},()=>pool.splice(Math.floor(R()*pool.length),1)[0])
 if(choice.includes(6))p.lampOffers++
+if(p.auto){
+ if(choice[0]!=null)grantRelic(choice[0])
+ p.rewards.shift()
+ return
+}
 panel('relic',`<small>특급 웨이브 ${p.rewards[0]}　·　격파</small><h1>아티팩트 선택</h1><p>유물 등급 확정 · 이번 전투에 사용할 아티팩트 하나를 선택하세요.</p><div class="cards treasure">${choice.map((id,j)=>{let [pic,title,desc]=relics[id];return `<button class="card evo" onclick="takeRelic(${j})"><svg viewBox="-46 -46 92 92"><circle r="42" fill="#241934" stroke="#e8b970" stroke-dasharray="2 4"/><path d="${icons[pic]}" fill="#ffd580" stroke="#ffedbc" stroke-width="${pic==4?3:1}" fill-rule="evenodd"/></svg><strong>유물 · ${title}</strong><em>${desc}</em></button>`}).join('')}</div>
 <p>◆ 보석 ${p.wallet}　<button class="mini ghost" onclick="offerRelic(true)" ${reroll||p.wallet<150||relicPool(choice).length<3?'disabled':''}>${reroll?'다시 뽑기 완료':'다시 뽑기 · 150개'}</button></p>`)
 tone(760,.28)
@@ -1207,7 +1219,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.3'
+const GAME_VERSION='1.0.4'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1406,8 +1418,9 @@ function evoText(text){
 let split=text.lastIndexOf(' · ')
 return split<0?'<b class="gain">'+text+'</b>':'<b class="gain">'+text.slice(0,split)+'</b> <b class="loss">'+text.slice(split+3)+'</b>'
 }
-function evolve(i){choice=i?variants[i]:[1,2,3];panel('evolve','<small>LV. 7　·　'+nameOf(i)+'</small><h1>'+schools[i][1]+' 진화</h1><p>이번 전투에 적용할 특성을 선택하세요</p><div class=cards>'+choice.map((k,j)=>{let a=i?effects[k]:orbits[j];return '<button class="card evo" onclick="evolvePick('+i+','+j+')"><span>진화 '+(j+1)+'</span>'+a[0]+'<em>'+evoText(a[1])+'</em></button>'}).join('')+'</div>');tone(1100,.3)}
-function evolvePick(i,j){if(state!='evolve'||!choice[j])return;p.skills[i].ev=choice[j];p.skills[i].branch=j+1;p.quest.evo++;progress();syncTasks(true);continueOpening()}
+function evolve(i){choice=i?variants[i]:[1,2,3];if(p.auto)return applyEvolution(i,0);panel('evolve','<small>LV. 7　·　'+nameOf(i)+'</small><h1>'+schools[i][1]+' 진화</h1><p>이번 전투에 적용할 특성을 선택하세요</p><div class=cards>'+choice.map((k,j)=>{let a=i?effects[k]:orbits[j];return '<button class="card evo" onclick="evolvePick('+i+','+j+')"><span>진화 '+(j+1)+'</span>'+a[0]+'<em>'+evoText(a[1])+'</em></button>'}).join('')+'</div>');tone(1100,.3)}
+function evolvePick(i,j){if(state!='evolve'||!choice[j])return;applyEvolution(i,j);continueOpening()}
+function applyEvolution(i,j){p.skills[i].ev=choice[j];p.skills[i].branch=j+1;p.quest.evo++;progress();syncTasks(true)}
 function sample(a){return a[Math.floor(R()*a.length)]}
 function level(){
 if(p.lv>=p.cap)return;p.xp-=p.need;p.lv++;p.need=xpFor(p.lv);if(p.lv>=p.cap)p.xp=0;tone(880,.2)
@@ -1421,6 +1434,7 @@ function take(pool){if(pool.length)choice.push(pool.splice(Math.floor(R()*pool.l
 take(active.length?active:fresh);take(pass)
 while(choice.length<3&&(active.length+fresh.length+pass.length))take(pass.length&&(!active.length&&!fresh.length||R()<.32)?pass:active.length&&(!fresh.length||R()<.5)?active:fresh)
 if(!choice.length){recover(3);if(![30,60,100].includes(p.lv)){if(p.lv>100){p.message='한계의 별　Lv. '+p.lv+' · 공격력 +'+(p.lv-100)*4+'%';p.until=t+2}return}}
+if(p.auto){if(choice.length)applyChoice(choice[0]);return}
 showLevel()
 }
 const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하는 구체","bolt":"무작위 적에게 내리치는 낙뢰","cone":"마지막 이동 방향으로 뿜는 부채꼴 화염","fairy":"주위를 돌며 각자 마법탄을 쏘는 수호 요정","meteor":"낙하 지점에서 폭발하는 운석","blade":"가까운 적을 향해 날아가는 관통검","slash":"먼 적부터 차례로 베는 연속 참격","return":"날아갔다 되돌아오는 달 조각","quake":"바라보는 방향으로 이어지는 연쇄 지진","root":"무작위 적을 묶는 덩굴","shard":"가까운 적을 향해 흩뿌리는 수정 파편","nova":"사방으로 발사하는 별빛","seek":"적을 추적하는 영혼","chain":"가까운 적 사이를 튕겨 다니는 전류","bomb":"가장 먼 적을 노리는 폭발탄","snow":"무작위 적을 맞혀 둔화시키는 화살","judge":"체력이 낮은 적부터 노리는 처형 공격","missile":"가까운 적을 향해 발사하는 마력탄"}
@@ -1431,9 +1445,12 @@ return `<button class="card ${a?'pass':''}" onclick="pick(${j})"><span style="co
 }).join('')+'</div><div style="margin-top:18px">'+fuseButton()+(choice.length?'':'<button class=mini onclick="play()">계속하기</button>')+'</div>')
 }
 
-function pick(j){if(state!='up'||choice[j]==null)return;let i=choice[j];if(p.opening)p.opening--
-if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max+=25;recover(45)}}
+function pick(j){if(state!='up'||choice[j]==null)return;applyChoice(choice[j])
 if(state!=='evolve')continueOpening()
+}
+function applyChoice(i){
+if(p.opening)p.opening--
+if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max+=25;recover(45)}}
 }
 function continueOpening(){if(p.opening>0)rollChoices();else play()}
 function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mageName(save.mage)+'　·　'+nameOf(save.main)+(p.retired[save.main]?' (보너스 종료)':synced(save.main)?' (시너지)':'')+'　·　Lv. '+p.lv+'<br>'+p.bonds.map(b=>b.title+' · '+(b.ok?'공식':'비공식')).join(' / ')+'<br>'+Object.values(p.skills).map(s=>schools[s.i][1]+' '+s.l+(s.ev?' ('+(s.i?effects[s.ev]:orbits[s.ev-1])[0]+')':'')).join('　')+'<br>'+passive.map((a,i)=>p.u[i]?a[0]+' '+p.u[i]:'').filter(Boolean).join('　')+'</p>'}
@@ -1526,10 +1543,15 @@ function retryRun(){
 if(state!=='end'||!p?.settled)return
 roster=p.roster.slice();start(true)
 }
-function start(retry=false){if(!canVisit(mapStage)||(retry?state!=="end"||!p.settled:state!=="setup"||roster.length!=limit())||new Set(roster).size!=roster.length||roster.some(i=>!allowed(i))||save.main>=0&&!roster.includes(save.main))return setup();save.roster=[...roster];persist();try{ac??=new AudioContext();ac.resume()}catch{}p={x:0,y:0,hp:100,max:100,xp:0,lv:1,need:5,inv:0,u:Array(passive.length).fill(0)};en=[];shots=[];drops=[];fx=[];t=kills=spawn=fire=wave=0;boss=null;initMagic();taskInit();shotArtCache=[];resetWaves();for(let i=0;i<7;i++)enemy(1,100+i*12)
+function start(retry=false){if(!canVisit(mapStage)||(retry?state!=="end"||!p.settled:state!=="setup"||roster.length!=limit())||new Set(roster).size!=roster.length||roster.some(i=>!allowed(i))||save.main>=0&&!roster.includes(save.main))return setup();save.roster=[...roster];persist();try{ac??=new AudioContext();ac.resume()}catch{}p={auto:mapStage<=save.cleared&&autoStages.has(mapStage),x:0,y:0,hp:100,max:100,xp:0,lv:1,need:5,inv:0,u:Array(passive.length).fill(0)};en=[];shots=[];drops=[];fx=[];t=kills=spawn=fire=wave=0;boss=null;initMagic();taskInit();shotArtCache=[];resetWaves();for(let i=0;i<7;i++)enemy(1,100+i*12)
 p.startLevel=mapStage>=4?10:1;p.lv=p.startLevel;p.need=xpFor(p.lv);p.opening=mapStage>=4?10:0
 if(p.opening)for(let j=0;j<10;j++)drops.push({...offset(p,T*j/10,88),v:3,xp:1})
-continueOpening();tone(530)}
+if(p.auto){
+ while(p.opening>0){rollChoices();if(!choice.length)break}
+ p.opening=0
+ play()
+}else continueOpening()
+tone(530)}
 function enemy(n,r){let a=R()*T,h=[0,9,12,46,24000][n]*(n==4?1+.17*(mapStage-1):(1+Math.min(t,bossTime())/820)*(1+.09*(mapStage-1))),e={phase:a,era:Math.min(2,Math.floor(t/600)),x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,n,h,max:h,r:[0,6,7,10,21][n],speed:[0,29,57,21,43][n]+R()*10+(mapStage-1)*1.3,cd:1,hit:0,orb:0};en.push(e);return e}
 
 function clock(){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -2031,10 +2053,35 @@ seg(x-15,y-23,x+15,y-23,'#100f20',3);seg(x-15,y-23,x-15+30*e.h/e.max,y-23,'#ffcb
 
 }
 
+function autoTarget(){
+ // Prefer temporary gifts, then visit merchants and chests. Ignore unreachable siege loot.
+ function reachable(o){return !p.siege||dist(o,p.siege.core)<p.siege.r-4}
+ function nearest(list,filter){
+   let best=null,min=Infinity
+   for(const o of list){
+     if(!filter(o)||!reachable(o))continue
+     const r=dist(o,p)
+     if(r<min){best=o;min=r}
+   }
+   return best
+ }
+ const target=nearest(spritesLoot,o=>o.until>t)||nearest(p.traders,()=>true)||nearest(p.chests,()=>true)
+ if(target)return target
+ if(t>=(p.scanAt??0)||(p.gemTarget&&!p.gemTarget.v)){
+   p.gemTarget=nearest(drops,o=>!o.pull&&(o.v>0||o.gold||p.hp<p.max))
+   p.scanAt=t+.2
+ }
+ return p.gemTarget
+}
 function tick(d){
 if(t>=p.quest.next)syncTasks()
 t+=d;p.inv-=d;let u=p.u,dx=(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0)
-if(stick){dx=stick.a;dy=stick.b}let ox=p.x,oy=p.y,m=(86+12*u[4]+p.mods[5])*(p.boost[4]>t?1.5:1)*d/Math.max(1,Math.hypot(dx,dy));p.x+=dx*m;p.y+=dy*m
+if(stick){dx=stick.a;dy=stick.b}
+if(p.auto&&!dx&&!dy){
+ const target=autoTarget()
+ if(target){dx=target.x-p.x;dy=target.y-p.y}
+}
+let ox=p.x,oy=p.y,m=(86+12*u[4]+p.mods[5])*(p.boost[4]>t?1.5:1)*d/Math.max(1,Math.hypot(dx,dy));p.x+=dx*m;p.y+=dy*m
 let oldSpeed=hasteFactor()
 siegeTick()
 p.motion=Math.min(Math.hypot(dx*m,dy*m),Math.hypot(p.x-ox,p.y-oy))/Math.max(.000001,d)
@@ -2273,6 +2320,7 @@ if(p.skills[2]||p.skills[6]||p.skills[12]||p.skills[24]){g.beginPath();for(let [
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
 let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+Math.max(0,p.hp)+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":Math.floor(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
+if(p.auto&&state==='play')html+='<span style="position:fixed;bottom:3%;left:2%;color:#ffdb83;font-size:12px">자동 모드</span>'
 if(p.tokens&&state=='play')html+='<button class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0" onclick="openFusion()" '+(available().length>=2?'':'disabled')+'>✦ 합성 '+p.tokens+'회</button>';if(boss)html+='<div class=bossHP style="position:fixed;bottom:4%;left:50%;transform:translateX(-50%);text-align:center">'+land()[1]+'<i><b style="background:#f34866;width:'+Math.max(0,100*boss.h/boss.max)+'%"></b></i></div>'
 if(p.siege){
 let e=p.siege.knight
@@ -2292,7 +2340,7 @@ if(document.hidden){keys={};stick=null;hiddenClock=setInterval(backgroundStep,25
 })
 function frame(now){if(document.hidden){requestAnimationFrame(frame);return}let d=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(now,last);if((['menu','prep','setup','journal','presets','dex','shop','atlas','mages','tasks'].includes(state)))sky(now/1000);else{d*=speedRun;while(d>0&&state=='play'){tick(Math.min(d,.016));d-=.016}draw()}requestAnimationFrame(frame)}
 let speedRun=1
-function speedUp(){if(state!=='play')return;let v=[1,2,2.5,3,4];speedRun=v[(v.indexOf(speedRun)+1)%5];$('pace').textContent=speedRun+'×';$('pace').blur()}
+function speedUp(){if(state!=='play')return;const v=[1,1.5,3,6,10];speedRun=v[(v.indexOf(speedRun)+1)%v.length];$('pace').textContent=speedRun+'×';$('pace').blur()}
 function newRun(){
 speedRun=1;$('pace').textContent='1×'
 Object.assign(p,{mods:Array(11).fill(0),gemClock:Infinity,starClock:Infinity,barrier:0,coldAt:0,soulCount:0,chests:[],arts:[],market:0,traders:[],nextRegion:32,nextGuard:75,nextHunter:120,compass:0})
@@ -2417,6 +2465,10 @@ for(let j=0;j<8;j++){
 let a=rollItem(p.stock.filter(a=>a.g===3).map(a=>a.id))
 a.price=quotePrice(a.g);p.stock.push(a)
 }
+if(p.auto){
+ for(const item of p.stock)buyItem(item)
+ return true
+}
 panel('market','<div class="sheet market"><div class=row><strong>떠돌이 상인　·　'+clock()+'</strong><b id=balance>◆ '+p.wallet+'</b></div><p>카드는 무료로 공개합니다. 등급과 가격을 비교한 후 원하는 아티팩트만 구매하세요.</p><div class=nav><button id=flipAll onclick="flipStock()">한 번에 뒤집기</button><button id=buyAll disabled onclick="buyStock()">모두 구매 · 공개 후 합계 표시</button></div><div class=stock>'+p.stock.map((a,j)=>'<button class=backcard onclick="revealStock('+j+',this)"><small>✦　 '+(j+1)+'　 ✦</small><strong>☽</strong><span>무료 공개</span></button>').join('')+'</div><p>하급 70% · 중급 24% · 상급 5.9% · 유물 0.1%</p><button onclick="play()">상점 떠나기</button></div>');return true
 }
 let idx=p.chests.findIndex(o=>dist(o,p)<22)
@@ -2427,6 +2479,7 @@ while(items.length<3){
 let a=rollItem(items.filter(o=>o.g===3).map(o=>o.id),items.filter(o=>o.g!==3).map(o=>o.id))
 a.exchange=Math.ceil(p.need*[.2,.45,.9,2][a.g]);items.push(a)
 }
+if(p.auto){acquire(items[0]);return true}
 p.box={items,count:0}
 panel('box','<div class="sheet market chest43"><div class=row><strong>정예 아티팩트 상자</strong><b id=chestBalance></b></div><p id=steps43></p><div class="stock loot43">'+items.map((a,j)=>'<div class="prize tier'+a.g+'" style="--ink:'+inks[a.g]+'">'+faceItem(a)+'<div class=actions43></div></div>').join('')+'</div><p id=hint43></p><button id=close43 onclick="finishBox()">전투 계속</button></div>')
 refreshBox()
@@ -2502,8 +2555,12 @@ btn.classList.toggle('paid',!!a.sold)
 function purchase(j){
 if(state!=='market')return
 let a=p.stock[j]
-if(!a?.ready||!a.revealed||a.sold||p.wallet<a.price)return
-a.sold=true;p.wallet-=a.price;acquire(a);updateShop()
+if(a?.ready&&a.revealed&&buyItem(a))updateShop()
+}
+function buyItem(a){
+ if(a.sold||p.wallet<a.price)return false
+ a.sold=true;p.wallet-=a.price;acquire(a)
+ return true
 }
 function extrasArt(){
 for(let o of p.traders)traderArt(o)

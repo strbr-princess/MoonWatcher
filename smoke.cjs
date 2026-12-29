@@ -124,4 +124,36 @@ for(const stage of [1,2,10]){
    return [stage,until,'cleared']
  },stage))
 }
+await ev(()=>localStorage.clear())
+await a.reload()
+console.log(await ev(()=>{
+ function check(ok,msg){if(!ok)throw Error(msg)}
+ check(document.querySelector('.gameVersion').textContent==='v'+GAME_VERSION,'version')
+ save.cleared=4
+ atlas(5);check(!document.querySelector('.autoMode'),'locked')
+ atlas(4);document.querySelector('.autoMode input').click();visit(4)
+ check(document.querySelector('.autoMode input').checked,'checked')
+ const originalPanel=panel
+ panel=(s,h)=>{check(s==='play','unexpected panel '+s);originalPanel(s,h)}
+ start()
+ check(p.auto&&state==='play'&&p.opening===0&&p.skills[30].branch===1,'opening & evolution')
+ for(const v of [1.5,3,6,10,1]){speedUp();check(speedRun===v,'speed')}
+ en=[];spawn=999;drops=[];p.inv=100
+ spritesLoot=[{id:2,x:85,y:0,until:22,stun:15}]
+ p.chests=[{x:160,y:0}]
+ p.traders=[{x:230,y:0}]
+ p.wallet=1250
+ for(let i=0;i<230;i++)tick(.016)
+ check(p.fairies===1&&!p.chests.length&&!p.traders.length&&state==='play','collection')
+ let balance=1250
+ for(const item of p.stock){
+   check(!!item.sold===(item.price<=balance),'order')
+   if(item.sold)balance-=item.price
+ }
+ check(balance===p.wallet&&p.arts.length+p.relics.length===1+p.stock.filter(i=>i.sold).length,'chest & budget')
+ p.rewards.push(1);offerRelic();check(p.relics.at(-1)===choice[0]&&!p.rewards.length,'relic')
+ p.xp=p.need;level();check(state==='play'&&p.lv===11,'level')
+ panel=originalPanel;state='paused'
+ return 'automatic play passed'
+}))
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
