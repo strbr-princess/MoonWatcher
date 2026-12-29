@@ -766,7 +766,7 @@ function combine(){
 if(state!='fusion'||!p.tokens||pair.length!=2||new Set(pair).size!=2||pair.some(i=>!available().includes(p.skills[i])))return
 let [a,b]=pair.map(i=>p.skills[i]),[x,y]=[a,b]
 let ok=officialCode(x.i,y.i)==(x.branch-1)*3+y.branch-1
-let recipeKey=[x.i,y.i,x.branch,y.branch].join('-'),firstDay=ok&&!save.book[recipeKey]?dayData().date:null;save.book[recipeKey]=ok;persist();p.tokens--
+let recipeKey=[x.i,y.i,x.branch,y.branch].join('-'),firstDay=ok&&!save.book[recipeKey]?dayData().date:null;save.book[recipeKey]=ok;persist();p.tokens--;protectChoice()
 let bond={a:a.i,b:b.i,firstDay,ok,next:0,title:ok?recipes[a.i][3]:schools[a.i][1]+' · '+traits[b.i]+(ok?' ✦':'')}
 let extra=ok?recipes[a.i][4]:fusionPreview()
 if(ok){fields=fields.filter(f=>f.s!==a);shots=shots.filter(o=>o.s!==a);delay=delay.filter(o=>o.s!==a);a.cd=0;a.casting=false;a.units=[];a.chorus=[]}a.link=bond;p.bonds.push(bond);syncTasks(true)
@@ -1219,7 +1219,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.4'
+const GAME_VERSION='1.0.5'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1420,7 +1420,7 @@ return split<0?'<b class="gain">'+text+'</b>':'<b class="gain">'+text.slice(0,sp
 }
 function evolve(i){choice=i?variants[i]:[1,2,3];if(p.auto)return applyEvolution(i,0);panel('evolve','<small>LV. 7　·　'+nameOf(i)+'</small><h1>'+schools[i][1]+' 진화</h1><p>이번 전투에 적용할 특성을 선택하세요</p><div class=cards>'+choice.map((k,j)=>{let a=i?effects[k]:orbits[j];return '<button class="card evo" onclick="evolvePick('+i+','+j+')"><span>진화 '+(j+1)+'</span>'+a[0]+'<em>'+evoText(a[1])+'</em></button>'}).join('')+'</div>');tone(1100,.3)}
 function evolvePick(i,j){if(state!='evolve'||!choice[j])return;applyEvolution(i,j);continueOpening()}
-function applyEvolution(i,j){p.skills[i].ev=choice[j];p.skills[i].branch=j+1;p.quest.evo++;progress();syncTasks(true)}
+function applyEvolution(i,j){protectChoice();p.skills[i].ev=choice[j];p.skills[i].branch=j+1;p.quest.evo++;progress();syncTasks(true)}
 function sample(a){return a[Math.floor(R()*a.length)]}
 function level(){
 if(p.lv>=p.cap)return;p.xp-=p.need;p.lv++;p.need=xpFor(p.lv);if(p.lv>=p.cap)p.xp=0;tone(880,.2)
@@ -1449,6 +1449,7 @@ function pick(j){if(state!='up'||choice[j]==null)return;applyChoice(choice[j])
 if(state!=='evolve')continueOpening()
 }
 function applyChoice(i){
+protectChoice()
 if(p.opening)p.opening--
 if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max+=25;recover(45)}}
 }
@@ -1825,6 +1826,7 @@ if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
 if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;fairyDrop(e);if(!openSchool(17)&&p.newSchools.length<MAX_UNLOCK)p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
 for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
+function protectChoice(){p.inv=Math.max(p.inv,1.5)}
 function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
 if(hasRelic(20)&&t>=p.barrier){p.barrier=t+18;p.inv=.65;shots=shots.filter(o=>!o.bad||dist(o,p)>110);ring(p,110,'#ffeca0');return}
 if(p.mods[10]&&R()<p.mods[10]){p.inv=.65;ring(p,22,'#a6edff');return}
@@ -2411,14 +2413,14 @@ function stunRay(a,b){if(!spritesLoot.length)return;let x=b.x-a.x,y=b.y-a.y;for(
 const grades=['하급','중급','상급','유물'],inks=['#b7cbdc','#65ebc0','#c59aff','#ffce65']
 const catalog=[['늑대 송곳니','마법 피해',.05,7],['확장의 렌즈','범위',.04,14],['자석 조각','획득 거리',12,22],['학자의 깃펜','경험치',.06,28],['태엽 장치','시전 속도',.04,15],['바람 신발','이동 속도',4,6],['흑요석 갑주','방어 계수',.08,16],['사신의 깃털','적중 시 일반 적 즉사 확률 (정예는 1/5, 특급·보스 제외)',.005,29],['불씨 부적','처치 시 폭발 확률',.02,17],['보석 씨앗','30초마다 주변에 중급 보석 생성',1,19],['안개 장막','피해 회피 확률',.02,8]]
 function relicPool(ex=[]){return relics.map((_,i)=>i).filter(i=>!hasRelic(i)&&!ex.includes(i)&&(![1,2].includes(i)||p.skills[MISSILE])&&(i!=11||p.roster.includes(0)&&!p.retired[0])&&(i!=12||p.roster.includes(3)&&!p.retired[3])&&(i!=7||p.roster.some(k=>k!=0&&k!=3&&!p.retired[k])))}
-function grantRelic(i){let old=hasteFactor();p.relics.push(i);if(i===26)retimeSkills(old);if(i===0)p.cap=115;if(i===9)p.ward=t+12;if(i===19)p.starClock=t+20}
+function grantRelic(i){protectChoice();let old=hasteFactor();p.relics.push(i);if(i===26)retimeSkills(old);if(i===0)p.cap=115;if(i===9)p.ward=t+12;if(i===19)p.starClock=t+20}
 function rollItem(ex=[],skip=[]){
 let r=R(),g=r<.70?0:r<.94?1:r<.999?2:3,pool=relicPool(ex)
 if(g==3&&pool.length>3+Math.max(0,5-Math.floor(t/300))){let id=sample(pool),[pic,name,desc]=relics[id];return {g,id,pic,name,desc}}
 g=Math.min(g,2);let id=sample(catalog.map((_,i)=>i).filter(i=>!skip.includes(i))),[name,label,n,pic]=catalog[id],value=n*[1,2,4][g]
 return {g,id,pic,name,value,desc:label+' +'+(n<1?Math.round(value*100)+'%':value)}
 }
-function acquire(a){if(a.g==3)grantRelic(a.id);else{let old=hasteFactor()
+function acquire(a){if(a.g==3)grantRelic(a.id);else{protectChoice();let old=hasteFactor()
 if([7,8,10].includes(a.id))p.mods[a.id]+=a.value*(1-p.mods[a.id])
 else p.mods[a.id]+=a.value
 if(a.id===4)retimeSkills(old)
@@ -2504,7 +2506,7 @@ if(state!=='box'||!p.box)return
 let box=p.box,a=box.items[j],cost=chestCosts[box.count]
 if(!a||a.done||cost==null||p.wallet<cost||xp&&p.lv>=p.cap)return
 p.wallet-=cost;box.count++
-if(xp){p.xp+=a.exchange;a.done='경험치 +'+a.exchange}
+if(xp){protectChoice();p.xp+=a.exchange;a.done='경험치 +'+a.exchange}
 else{acquire(a);a.done='획득 완료'}
 refreshBox()
 }

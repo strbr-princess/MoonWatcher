@@ -7,7 +7,9 @@ let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
 setup();start();state='paused';spawn=999
 function ok(v,k){if(!v)throw Error(k)}
+p.inv=0
 for(let i=23;i<27;i++){ok(relicPool().includes(i),'pool');grantRelic(i)}
+ok(p.inv===1.5,"relic protection");p.inv=0
 let e=enemy(1,60);e.h=e.max=10000;ok(finalPower(e,100)===140,'power');hurt(20);ok(p.hp===87,'shield')
 let s=p.skills[30];s.cd=s.recharge=10;keys.KeyD=1;tick(.01);ok(Math.abs(p.motion-86)<.1&&s.cd<7.41,'motion');keys.KeyD=0;tick(.01);ok(s.cd>9.96,'restore')
 for(let i=0;i<31;i++){hitsUntil=[];hitNext=[];impactSound(i);ok(hitNext[i]>0,'sound'+i)}
@@ -155,5 +157,29 @@ console.log(await ev(()=>{
  p.xp=p.need;level();check(state==='play'&&p.lv===11,'level')
  panel=originalPanel;state='paused'
  return 'automatic play passed'
+}))
+await a.evaluate(()=>localStorage.clear())
+await a.reload()
+console.log(await ev(()=>{
+ mapStage=1;setup();start();en=[];spawn=999;drops=[]
+ p.xp=p.need;level();pick(0)
+ const hp=p.hp
+ if(p.inv!==1.5)throw Error('choice invulnerability')
+ for(const speed of [1,1.5,3,6,10]){
+   if(speedRun!==speed)throw Error('pace '+[state,speedRun,speed,p.xp,p.need])
+   protectChoice()
+   last=performance.now()-1450/speed; backgroundStep()
+   hurt(10)
+   if(p.hp!==hp)throw Error('early damage')
+   last=performance.now()-100/speed; backgroundStep()
+   if(p.inv>0)throw Error('protection expired late')
+   speedUp()
+ }
+ hurt(10)
+ if(p.hp>=hp)throw Error('damage missing')
+ p.inv=5;protectChoice()
+ if(p.inv!==5)throw Error('longer protection shortened')
+ state='paused'
+ return 'choice protection passed'
 }))
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
