@@ -392,7 +392,14 @@ console.log('luck, album, penetration, homing and hitbox passed')
 const mobile=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
 await mobile.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 await mobile.evaluate(()=>{
+ presets()
+ const field=$('teamname')
+ const allowed=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}))
+ if(getComputedStyle(field).userSelect!=='text'||!allowed(field,'selectstart')||!allowed(field,'contextmenu'))throw Error('editable input')
  save.cleared=1;autoStages.add(1);setup();start()
+ for(const el of [c,hud,$('liveAuto')]){
+   if(getComputedStyle(el).userSelect!=='none'||['selectstart','contextmenu','dragstart'].some(type=>allowed(el,type)))throw Error('touch selection')
+ }
  p.inv=999;spawn=999;p.tokens=1
  p.skills[30].l=7;p.skills[30].ev='speed';p.skills[30].branch=2
  p.skills[1]={i:1,l:7,branch:1,ev:'storm',cd:999}
