@@ -121,6 +121,7 @@ for(const stage of [1,2,10]){
    tick(.06)
    if(!boss||raid?.elite)throw Error('boss missing or wave overlap')
    boss.h=0;tick(.01)
+   if(!unlockNotice.open||!unlockNotice.textContent.includes(schools[land()[2]][0]))throw Error('boss unlock')
    if(save.cleared!==stage||state!=='end')throw Error('completion '+state)
    if(!validSnapshot({save,best,format:1}))throw Error('save after clear')
    return [stage,until,'cleared']
@@ -139,7 +140,8 @@ console.log(await ev(()=>{
  panel=(s,h)=>{check(s==='play','unexpected panel '+s);originalPanel(s,h)}
  start()
  check(p.auto&&state==='play'&&p.opening===0&&p.skills[30].branch===1,'opening & evolution')
- for(const v of [1.5,3,6,10,1]){speedUp();check(speedRun===v,'speed')}
+ check(speedRun===10&&$('pace').textContent==='10×','auto speed')
+ for(const v of [1,1.5,3,6,10]){speedUp();check(speedRun===v,'speed')}
  en=[];spawn=999;drops=[];p.inv=100
  spritesLoot=[{id:2,x:85,y:0,until:22,stun:15}]
  p.chests=[{x:160,y:0}]
@@ -237,4 +239,31 @@ console.log(await ev(()=>{
  if(!ice.cd||!shots.length)throw Error('fusion shots')
  return '31 cooldowns and special casts passed'
 }))
+for(const automatic of [false,true]){
+ await ev(()=>localStorage.clear())
+ await a.reload()
+ const frozen=await a.evaluate(auto=>{
+   save.unlocked=[MISSILE];save.cleared=1;mapStage=1;roster=[MISSILE];save.main=MISSILE
+   if(auto)autoStages.add(1)
+   setup();start()
+   if(speedRun!==(auto?10:1))throw Error('start speed')
+   en=[];spawn=999;p.inv=100
+   p.u[1]=4;p.bolts=450;p.u[0]=4;kills=1500
+   if(!auto)p.xp=p.need
+   tick(.01)
+   if(!unlockNotice.open||p.newSchools.length!==2||!p.newSchools.every(i=>unlockNotice.textContent.includes(schools[i][0])))throw Error('unlock list')
+   return t
+ },automatic)
+ await a.waitForTimeout(400)
+ if(await ev(()=>t)!==frozen)throw Error('notice did not pause')
+ if(automatic){
+   await a.waitForFunction(()=>!unlockNotice.open&&t>0.02,null,{timeout:4200})
+   if(await ev(()=>speedRun)!==10)throw Error('resume speed')
+   await a.keyboard.press('f')
+   if(await ev(()=>speedRun)!==1)throw Error('speed hotkey')
+ }else{
+   await btn('#unlockNotice button')
+   if(await ev(()=>state)!=='up')throw Error('reward panel lost')
+ }
+}
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})

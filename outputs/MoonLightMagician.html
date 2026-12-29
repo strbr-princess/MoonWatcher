@@ -94,6 +94,12 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 <style>
 .sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
 .sheet .autoMode input{min-width:0;width:18px;height:18px;accent-color:#ffcc71;margin:0;flex:none}
+#unlockNotice{width:min(360px,90vw);max-height:90dvh;overflow:auto;text-align:center;color:#fff3ce;background:linear-gradient(160deg,#28254a,#101329);border:1px solid #e8bf77;border-radius:16px;padding:22px;box-shadow:0 10px 50px #05051e99}
+#unlockNotice::backdrop{background:#050619ac}
+#unlockNotice h2{font-size:20px;margin:0 0 16px;color:#ffda88}
+#unlockNotice strong{display:block;font-size:24px}
+#unlockNotice p{margin:10px 0 16px;font-size:14px;color:#c5c9e7}
+#unlockNotice button{padding:10px 24px;font-size:15px}
 .cloudActions{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;display:flex;gap:6px}
 .cloudActions button,.cloudBox button{padding:9px 12px;font-size:13px;margin:3px;min-width:0;min-height:0}
 .cloudBox{width:min(385px,94vw);background:#151831;color:#fff2cc;border:1px solid #676997;border-radius:14px;text-align:center;max-height:92dvh;overflow:auto;touch-action:pan-y}
@@ -419,7 +425,7 @@ function clearLand(){
 if(mapStage!==save.cleared+1||!canVisit(mapStage))return ''
 let id=land()[2]
 save.cleared=mapStage
-if(!openSchool(id)){save.unlocked.push(id);save.ranks[id]=Math.max(1,save.ranks[id]);p.newSchools.push(id)}
+if(!openSchool(id)){save.unlocked.push(id);save.ranks[id]=Math.max(1,save.ranks[id]);p.newSchools.push(id);announceSchools([id])}
 return mapStage==10?'모든 지역 정복':'새 지역 해금　'+lands[mapStage][0]
 }
 function bossArt(e){
@@ -615,6 +621,29 @@ let [k,l]=paths[i]
 return (openSchool(k)?schools[k][1]:'도감 '+String(k+1).padStart(2,'0')+'번 스킬')+' '+l+'번 진화 · '+objectives[i][0]
 }
 function historySkills(){return [...Object.values(p.skills),...Object.values(p.retired)]}
+// Keep the current reward panel and game state intact under the notice.
+const unlockNotice=document.createElement('dialog')
+unlockNotice.id='unlockNotice'
+unlockNotice.setAttribute('aria-labelledby','unlockTitle')
+unlockNotice.innerHTML='<h2 id="unlockTitle">✦ 새 학파 해금 ✦</h2><div></div><p>3초 후 자동으로 닫힙니다</p><button>확인</button>'
+document.body.append(unlockNotice)
+let unlockRemaining=0
+unlockNotice.querySelector('button').onclick=()=>unlockNotice.close()
+unlockNotice.onkeydown=e=>e.stopPropagation()
+unlockNotice.onclose=()=>{last=performance.now()}
+function announceSchools(ids){
+ const list=unlockNotice.querySelector('div')
+ if(!unlockNotice.open)list.replaceChildren()
+ for(const id of ids){
+   const [school,skill,,,color]=schools[id]
+   const row=document.createElement('div')
+   row.innerHTML=`<strong style="color:${color}">${school} 학파</strong><p>${skill}</p>`
+   list.append(row)
+ }
+ keys={};stick=null
+ unlockRemaining=3000
+ if(!unlockNotice.open)unlockNotice.showModal()
+}
 function progress(){
 if(save.unlocked.length==schools.length||p.newSchools.length>=MAX_UNLOCK)return
 while(p.recent.length&&p.recent[0]<t-5)p.recent.shift()
@@ -624,7 +653,7 @@ if(openSchool(i)||bossIndex(i)>=0)continue
 if(paths[i]&&(p.skills[paths[i][0]]||p.retired[paths[i][0]])?.branch!==paths[i][1])continue
 if(objectives[i][1]()){got.push(i);save.unlocked.push(i);save.ranks[i]=Math.max(1,save.ranks[i])}
 }
-if(got.length){p.newSchools.push(...got);p.message='학파 해금　'+got.map(i=>schools[i][0]).join(' · ')+'　'+p.newSchools.length+'/2';p.until=t+3;persist()}
+if(got.length){p.newSchools.push(...got);persist();announceSchools(got)}
 }
 
 function recordUse(s){
@@ -1234,7 +1263,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.7'
+const GAME_VERSION='1.0.8'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2369,18 +2398,26 @@ if(hud.dataset.last!=html){hud.innerHTML=html;hud.dataset.last=html}
 let last=performance.now()
 function backgroundStep(){
 let now=performance.now(),d=Math.max(0,Math.min(5,(now-last)/1000));last=now
-d*=speedRun;while(state=='play'&&d>.00001){let dt=Math.min(.016,d);tick(dt);d-=dt}
+d*=speedRun;while(!unlockNotice.open&&state=='play'&&d>.00001){let dt=Math.min(.016,d);tick(dt);d-=dt}
 }
 let hiddenClock
 document.addEventListener('visibilitychange',()=>{
 clearInterval(hiddenClock);backgroundStep()
 if(document.hidden){keys={};stick=null;hiddenClock=setInterval(backgroundStep,250)}
 })
-function frame(now){if(document.hidden){requestAnimationFrame(frame);return}let d=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(now,last);if((['menu','prep','setup','journal','presets','dex','shop','atlas','mages','tasks'].includes(state)))sky(now/1000);else{d*=speedRun;while(d>0&&state=='play'){tick(Math.min(d,.016));d-=.016}draw()}requestAnimationFrame(frame)}
+function frame(now){if(document.hidden){requestAnimationFrame(frame);return}
+if(unlockNotice.open){
+ unlockRemaining-=Math.max(0,now-last)
+ last=Math.max(now,last)
+ if(unlockRemaining<=0)unlockNotice.close()
+ requestAnimationFrame(frame)
+ return
+}
+let d=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(now,last);if((['menu','prep','setup','journal','presets','dex','shop','atlas','mages','tasks'].includes(state)))sky(now/1000);else{d*=speedRun;while(!unlockNotice.open&&d>0&&state=='play'){tick(Math.min(d,.016));d-=.016}draw()}requestAnimationFrame(frame)}
 let speedRun=1
 function speedUp(){if(state!=='play')return;const v=[1,1.5,3,6,10];speedRun=v[(v.indexOf(speedRun)+1)%v.length];$('pace').textContent=speedRun+'×';$('pace').blur()}
 function newRun(){
-speedRun=1;$('pace').textContent='1×'
+speedRun=p.auto?10:1;$('pace').textContent=speedRun+'×'
 Object.assign(p,{mods:Array(11).fill(0),gemClock:Infinity,starClock:Infinity,barrier:0,coldAt:0,soulCount:0,chests:[],arts:[],market:0,traders:[],nextRegion:32,nextGuard:75,nextHunter:120,compass:0})
 }
 function rewardButton(tab,i){
