@@ -275,6 +275,21 @@ console.log(await ev(()=>{
  if(foe.h!==hp-20||obstacle.h!==90)throw Error('mutual contact damage')
  t+=2
  if(specialMove(foe,.01,40)||foe.reflection)throw Error('reflection duration')
+ const glass=castOnce(24)
+ en=[];shots=[]
+ const incoming={x:p.x+35,y:p.y,vx:-100,vy:30,bad:true,tint:'#ff3355',l:4,reverse:t+1}
+ const miss={...incoming,y:p.y-30}
+ const tracked={...incoming,track:t+1}
+ shots=[incoming,miss,tracked]
+ glass.phase=-.028
+ magic(.01)
+ if(incoming.bad||incoming.tint!=='#247bff'||incoming.vx!==100||incoming.vy!==30||incoming.reverse||!miss.bad)throw Error('mirror bullet angle or miss')
+ if(tracked.bad||tracked.track||tracked.vx<=0)throw Error('tracking not cleared')
+ shotArt(incoming)
+ const target=Object.assign(enemy(1,0),{x:p.x+63,y:p.y+9,h:100,max:100})
+ shots=[incoming]
+ for(let j=0;j<25;j++){t+=.01;magic(.01)}
+ if(target.h>=100||shots.length)throw Error('reflected bullet damage')
  const bolt=castOnce(1,'echo')
  if(!delay.length||!bolt.cd)throw Error('echo')
  const breath=castOnce(2,'inferno')
