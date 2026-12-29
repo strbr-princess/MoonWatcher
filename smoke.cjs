@@ -343,10 +343,18 @@ await ev(()=>{
  for(let i=0;i<26;i++)magic(.01)
  check(shot.seen.size===3&&en[3].h===500&&shots.length===0,'pierce +2')
  s.ev=variants[MISSILE][2];s.l=7
+ // Isolate one missile and force two changes of direction.
+ en=[[32,0],[32,55],[-45,55],[-90,-35]].map(([x,y])=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h:500,max:500,r:4}))
  missiles(s,en)
- const loop=shots[0]
- for(let i=0;i<12;i++)magic(.01)
- check(loop.orbit&&loop.theta>.1&&loop.trail.length>1,'missile orbit')
+ const guided=shots[0]
+ shots=[guided]
+ for(let i=0;i<15;i++)magic(.01)
+ check(guided.seen.has(en[0])&&guided.home===en[1]&&guided.vy>0,'track second enemy')
+ for(let i=0;i<90;i++){
+   en[1].x+=.16
+   magic(.01)
+ }
+ check(guided.seen.size===3&&guided.seen.has(en[1])&&guided.seen.has(en[2])&&en[3].h===500&&!shots.length,'track moving enemies, stop at three')
  p.u[8]=7
  check(intercept({x:0,y:0,vx:280,vy:0},{x:0,y:9,r:4})===0,'scaled hitbox')
  dex(3)
@@ -355,7 +363,7 @@ await ev(()=>{
  check(JSON.parse(localStorage.moonAtlasSave1).artifacts.length===2,'artifact storage')
  check(ui.innerText.includes('유리 송곳')&&ui.innerText.includes('네잎 브로치'),'discovery')
 })
-console.log('luck, album, penetration, orbit and hitbox passed')
+console.log('luck, album, penetration, homing and hitbox passed')
 const mobile=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
 await mobile.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 await mobile.evaluate(()=>{
