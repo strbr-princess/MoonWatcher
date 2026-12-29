@@ -140,7 +140,8 @@ console.log(await ev(()=>{
  check(document.querySelector('.gameVersion').textContent==='v'+GAME_VERSION,'version')
  save.cleared=4
  atlas(5);check(!document.querySelector('.autoMode'),'locked')
- atlas(4);document.querySelector('.autoMode input').click();visit(4)
+ atlas(4);check(!document.querySelector('.autoMode'),'atlas has no auto option');visit(4)
+ document.querySelector('.autoMode input').click()
  check(document.querySelector('.autoMode input').checked,'checked')
  const originalPanel=panel
  panel=(s,h)=>{check(s==='play','unexpected panel '+s);originalPanel(s,h)}
@@ -355,4 +356,43 @@ await ev(()=>{
  check(ui.innerText.includes('유리 송곳')&&ui.innerText.includes('네잎 브로치'),'discovery')
 })
 console.log('luck, album, penetration, orbit and hitbox passed')
+const mobile=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
+await mobile.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
+await mobile.evaluate(()=>{
+ save.cleared=1;autoStages.add(1);setup();start()
+ p.inv=999;spawn=999;p.tokens=1
+ p.skills[30].l=7;p.skills[30].ev='speed';p.skills[30].branch=2
+ p.skills[1]={i:1,l:7,branch:1,ev:'storm',cd:999}
+ p.chests=[{x:-5000,y:0}]
+})
+const client=await mobile.context().newCDPSession(mobile)
+const touch=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints})
+const pos=async selector=>{
+ const {x,y,width,height}=await mobile.locator(selector).boundingBox()
+ return {x:x+width/2,y:y+height/2,id:2}
+}
+const finger={x:120,y:370,id:1},drag={...finger,x:175}
+await touch('touchStart',finger)
+await mobile.waitForTimeout(100)
+const held=await mobile.evaluate(()=>!p.moving)
+const x0=await mobile.evaluate(()=>p.x);await touch('touchMove',drag)
+await mobile.waitForTimeout(100)
+const moved=await mobile.evaluate(()=>p.x)>x0
+await touch('touchStart',drag,await pos('#pace'))
+await touch('touchEnd',await pos('#pace'))
+await mobile.waitForTimeout(80)
+const dragging=await mobile.evaluate(()=>!!stick&&stick.a>0&&speedRun===1)
+await touch('touchEnd')
+await mobile.waitForTimeout(100)
+const resumed=await mobile.evaluate(()=>!stick&&p.moving)
+console.log({held,moved,dragging,resumed})
+await mobile.evaluate(()=>{speedRun=10;hud.dataset.last='';p.until=999;p.message='touch';window.hudRefresh=setInterval(()=>p.message=String(t),25)})
+await touch('touchStart',await pos('#liveFuse'))
+await mobile.waitForTimeout(190)
+await touch('touchEnd')
+await mobile.waitForTimeout(120)
+const fusion=await mobile.evaluate(()=>state==='fusion')
+console.log({fusion})
+await mobile.close()
+if(!held||!moved||!dragging||!resumed||!fusion)throw Error('mobile controls')
 await b.close()})().catch(e=>{console.error(e);process.exit(1)})
