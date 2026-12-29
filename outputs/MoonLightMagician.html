@@ -80,6 +80,19 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 @media(max-width:600px){.pauseSheet{padding:8px}.pauseSheet td,.pauseSheet th{font-size:11px;padding:4px;word-break:normal}.pauseSheet .row{font-size:13px}.pauseSheet p{font-size:11px}.pauseSheet .mini{margin:2px}.pauseSheet td:nth-child(2){white-space:nowrap}}
 </style>
 <style>.startSkill{margin:6px 0}.startSkill label{font-size:13px;color:#ffeac6}.startSkill select{background:#282e4c;color:#ffda78;font:inherit;border:1px solid #72648f;border-radius:4px;padding:6px;user-select:auto}.pauseSheet td b{background:transparent}.pauseSheet table{table-layout:fixed}.pauseSheet th:first-child{width:19%}.pauseSheet th:nth-child(2){width:14%}.pauseSheet th:nth-child(3):not(:last-child){width:20%}.pauseSheet td,.pauseSheet th{overflow-wrap:anywhere}.pauseSheet .row{flex-shrink:0}.pauseSheet .scrollRows{min-height:80px}@media(max-width:600px){.grid.roster{max-height:27vh}.pauseSheet table{table-layout:auto}}</style><style>
+#ui .artifactArt{display:block;border-radius:6px;aspect-ratio:200/158;height:auto;float:none;filter:none}
+#ui .treasure .artifactArt{width:100%;margin:0 auto 10px}
+#ui .market .artifactArt{width:min(100%,170px)}
+#ui .market .prize{min-width:0}
+#ui .treasure .card{background:linear-gradient(#312247,#15112d);box-shadow:inset 0 0 0 4px #151128,inset 0 0 0 5px #866339}
+@media(max-width:780px) and (min-height:471px){
+ #ui .treasure .artifactArt{width:32%;float:left;margin:0 12px 0 0}
+}
+@media(max-width:650px){
+ #ui .loot43 .prize{grid-template-columns:26% 1fr 34%}
+ #ui .loot43 .actions43 button{white-space:normal;padding:6px}
+}
+@media(max-height:470px){#ui .treasure .artifactArt{width:min(100%,24vh)}}
 #liveAuto{position:fixed;right:2%;bottom:calc(3% + 48px);margin:0;z-index:4;background:#161733;color:#ddd8fc;border:1px solid #8477ad;font-size:14px;padding:10px;min-width:80px;box-shadow:none}
 #liveAuto[aria-pressed=true]{background:#123c37;color:#86ffce;border-color:#64e7b9}
 #pace{position:absolute;top:7px;right:65px;border:1px solid #8477ad;background:#161733;color:#ffe391;padding:6px 10px;min-width:55px;box-shadow:none;z-index:4}
@@ -1319,7 +1332,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.12'
+const GAME_VERSION='1.0.13'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2726,7 +2739,40 @@ function treasureArt(g,id){
  dial+stone(0,0,13),wings+shoe,wings+dial+band('M0 -15V0L12 5')+stone()
  ][id]
  const body=id<0?path('M-26 -13Q-26 -33 0 -33Q26 -33 26 -13V22H-26Z','#383251')+band('M-26 -9H26M-26 21H26')+'<text y="15" fill="#fff2c3" font-size="28" text-anchor="middle">?</text>':art
- return '<svg viewBox="-48 -48 96 96" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><defs><linearGradient id="'+uid+'m" x2="80%" y2="100%"><stop stop-color="#fffbd1"/><stop offset=".35" stop-color="#e19b36"/><stop offset=".52" stop-color="#fff2ae"/><stop offset="1" stop-color="#79351e"/></linearGradient><radialGradient id="'+uid+'g" cx=".28" cy=".21" r=".85"><stop stop-color="white"/><stop offset=".35" stop-color="hsl('+hue+' 93% 63%)"/><stop offset="1" stop-color="hsl('+hue+' 80% 19%)"/></radialGradient></defs><circle r="43" fill="#141129" stroke="'+inks[g]+'"/><circle r="39" fill="none" stroke="'+inks[g]+'" stroke-dasharray="1 6"/>'+body+path('M-25 -31L-23 -26L-18 -25L-23 -24L-25 -19L-26 -24L-31 -25L-26 -26Z','#fff','none')+'</svg>'
+ const color=inks[g],seed=id+31,theme=id<0?225:(hue+215)%360
+ const repeat=(n,fn)=>Array.from({length:n},(_,k)=>fn(k)).join('')
+ const scene=seed%3
+ const skyline=repeat(14,k=>{
+  const x=k<7?k*9:200-(k-7)*9,y=124-(seed*7+k*13)%23
+  const shape=[
+   'M-10 32V0H-13L0 -33L13 0H10V32Z',
+   'M0 -39L-9 -15H-5L-14 1H-8L-19 21H19L8 1H14L5 -15H9Z',
+   'M-9 28L-12 -9L1 -32L11 -6L8 30Z'
+  ][scene]
+  return '<g transform="translate('+x+' '+y+') scale('+(.38+(seed+k*7)%9/12)+')">'+path(shape,'#10132a','none')+(scene===0?path('M-3 5V12M3 5V12','none',gold,1.6):'')+'</g>'
+ })
+ const sceneArt=`
+ <radialGradient id="${uid}s" cy=".46" r=".67"><stop stop-color="#fff6d6"/><stop offset=".28" stop-color="hsl(${hue} 85% 67%)"/><stop offset=".63" stop-color="hsl(${theme} 52% 29%)"/><stop offset="1" stop-color="#090c24"/></radialGradient>
+ </defs>
+ <rect width="200" height="158" fill="url(#${uid}s)"/>
+ <g transform="translate(100 70)">
+ ${repeat(20,k=>turn(18*k+seed,path('M0 0L-4 -114L8 -108Z','#fff2b512','none')))}
+ <g stroke="${color}" fill="none" stroke-width=".8">
+ <circle r="59"/><circle r="55" stroke-dasharray="6 3 1 3"/>
+ ${repeat(12,k=>turn(k*30+seed,'<path d="M-4 -56L0 -65L4 -56L0 -51Z"/>'))}
+ </g></g>
+ <path fill="#19153699" d="M0 49L42 87L58 76L110 116L146 87L157 93L190 54L200 66V158H0Z"/>
+ ${skyline}
+ <path fill="#090c23" d="M0 104Q100 160 200 104V158H0Z"/>
+ ${repeat(44,k=>'<circle fill="#fffadd" cx="'+(k*67+seed*29)%200+'" cy="'+(k*k*17+seed*13+k)%142+'" r="'+(.32+k%4*.27)+'"/>')}
+ <g transform="translate(100 130) scale(1 .18)" stroke="${color}" fill="#131329"><circle r="51"/><circle r="42" stroke-dasharray="9 3"/><circle r="34" fill="${color}" fill-opacity=".36"/></g>
+ <g transform="translate(100 69) scale(1.45)">${body}</g>
+ ${repeat(5,k=>'<g transform="translate('+(k%2?151:47)+' '+(20+(k*29+seed)%101)+') scale('+(.45+k*.15)+')">'+path('M0 -9L2 -2L7 0L2 2L0 9L-2 2L-7 0L-2 -2Z','#fffde0','none')+'</g>')}
+ <rect x="3" y="3" width="194" height="152" rx="5" fill="none" stroke="${color}"/>
+ ${repeat(4,k=>'<g transform="translate('+(k%2?200:0)+' '+(k>1?158:0)+') scale('+(k%2?-1:1)+' '+(k>1?-1:1)+')">'+path('M4 28L9 9L28 4H4Z',color,'none')+'</g>')}
+ ${repeat(g+1,k=>'<g transform="translate('+(100+12*(k-g/2))+' 146)">'+path('M0 -5L4 0L0 5L-4 0Z',color,'#fff9d9',.7)+'</g>')}
+ </svg>`
+ return '<svg class="artifactArt" viewBox="0 0 200 158" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><defs><linearGradient id="'+uid+'m" x2="80%" y2="100%"><stop stop-color="#fffbd1"/><stop offset=".35" stop-color="#e19b36"/><stop offset=".52" stop-color="#fff2ae"/><stop offset="1" stop-color="#79351e"/></linearGradient><radialGradient id="'+uid+'g" cx=".28" cy=".21" r=".85"><stop stop-color="white"/><stop offset=".35" stop-color="hsl('+hue+' 93% 63%)"/><stop offset="1" stop-color="hsl('+hue+' 80% 19%)"/></radialGradient>'+sceneArt
 }
 function discover(g,id){
  if(p.warp||p.warpRewards)return
