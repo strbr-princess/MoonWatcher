@@ -95,7 +95,7 @@ offerRelic();ok(state==='relic'&&choice.length===3,'pool')
 const relicCard=ui.querySelector('.treasure .card')
 relicCard.click();ok(!p.relics.length&&state==='relic','first relic tap')
 relicCard.click()
-ok(p.relics.length===1,'collection')
+ok(p.relics.length+p.stones.size===1,'collection')
 t=1500;raid=null;waves(.016);ok(!p.siege&&nextElite===1800&&en.filter(e=>e.group?.rank===5).length===7,'later')
 return [p.relics.length,nextElite]
 }))
@@ -175,7 +175,7 @@ console.log(await ev(()=>{
    if(item.sold)balance-=item.price
  }
  check(balance===p.wallet&&p.arts.length+p.relics.length===1+p.stock.filter(i=>i.sold).length,'chest & budget')
- p.rewards.push(1);offerRelic();check(p.relics.at(-1)===choice[0]&&!p.rewards.length,'relic')
+ p.rewards.push(1);offerRelic();check((choice[0]>=relics.length?resonant(choice[0]-relics.length):p.relics.at(-1)===choice[0])&&!p.rewards.length,'relic')
  p.xp=p.need;level();check(state==='play'&&p.lv===11,'level')
  panel=originalPanel;state='paused'
  return 'automatic play passed'
@@ -410,11 +410,62 @@ await ev(()=>{
  check(intercept({x:0,y:0,vx:280,vy:0},{x:0,y:9,r:4})===0,'scaled hitbox')
  dex(3)
  const cards=[...ui.querySelectorAll('.collection .tcg')]
- check(cards.length===63&&cards.filter(c=>c.querySelector('h3').textContent==='???').length===61,'artifact album')
+ check(cards.length===94&&cards.filter(c=>c.querySelector('h3').textContent==='???').length===92,'artifact album')
  check(JSON.parse(localStorage.moonAtlasSave1).artifacts.length===2,'artifact storage')
  check(ui.innerText.includes('유리 송곳')&&ui.innerText.includes('네잎 브로치'),'discovery')
+ save.unlocked=schools.map((_,i)=>i);save.ranks.fill(1)
+ prep(7)
+ check(ui.querySelectorAll('.studyCard .painting').length===31&&ui.querySelector('.studyCard.sel').textContent.includes('비검학자'),'research art')
+ ui.querySelectorAll('.studyCard')[24].click()
+ check(focus===24&&ui.querySelector('.studyCard.sel').textContent.includes('거울학자'),'research switch')
+ p.xp=0;p.u[7]=0;p.mods[3]=0
+ const gems=p.gems
+ for(let j=0;j<20;j++){
+   const e=enemy(1,40)
+   damage(e,1e5,true);damage(e,1e5,true)
+ }
+ check(p.xp===3&&p.gems===gems,'kill xp without collecting')
+ p.mods[3]=.1
+ damage(enemy(1,40),1e5,true)
+ check(p.xp===3.165,'kill xp multiplier')
+ takeDrop({xp:1,v:1})
+ check(p.xp===4.265,'gem xp')
+ check(itemGrade(.9999)===4&&itemGrade(.999)===3,'stone tier')
+ p.roster=schools.map((_,i)=>i)
+ const blade={i:7,l:7,ev:'execute',cd:10},victim={h:38,max:100}
+ const before=directPower(blade,victim,10)
+ for(const id of p.roster){
+   const item=stone(id)
+   check(item.g===4&&item.desc&&!item.desc.includes('undefined')&&stonePool().includes(id),'school '+id)
+   const old=p.arts.length
+   acquire(item);acquire(item)
+   check(p.arts.length===old+1&&resonant(id)&&!stonePool().includes(id),'unique '+id)
+ }
+ check(swordHitLimit()===10&&swordSpeed()===572&&Math.abs(directPower(blade,victim,10)-before*3)<1e-6,'sword stone')
+ check(mirrorCount(7,'spec24')===6&&missileCount(7)===6&&stonePool().length===0,'stone traits')
+ dex(3)
+ check(ui.querySelectorAll('.runeArt').length===31&&ui.innerText.includes('비검의 공진석'),'stone album')
+ for(const i of p.roster){
+  shots=[];en=[];fx=[];fields=[];delay=[];p.skills={[i]:{i,l:7,ev:i?variants[i][0]:1,cd:0}}
+  Object.assign(enemy(1,0),{x:p.x+32,y:p.y,h:1e6,max:1e6})
+  for(let n=0;n<5;n++){t+=.016;magic(.016)}
+  if(i===7)check(shots[0]?.speed===364,'blade flight speed')
+  check(shots.every(o=>Number.isFinite(o.vx+o.vy+o.l))&&fields.every(o=>Number.isFinite(o.r+o.l)),'resonant casts '+i)
+ }
+ p.skills={7:blade};shots=[];en=[];fields=[];delay=[]
+ for(let j=0;j<6;j++)Object.assign(enemy(1,0),{x:p.x+110-j*22,y:p.y+45,h:1e5,max:1e5,r:4})
+ shoot(blade,p,0,20,{pierce:true})
+ const testBlade=shots[0]
+ for(let j=0;j<180;j++){t+=.01;magic(.01)}
+ check(testBlade.seen.size===5&&testBlade.l<=0,'five extra sword hits')
+ p.stones.clear();p.roster=[7];p.auto=false;p.rewards=[1];p.mods[11]=5
+ offerRelic()
+ const stoneCard=ui.querySelector('.resonance')
+ check(stoneCard&&stoneCard.textContent.includes('비검의 공진석'),'equipped school wave')
+ stoneCard.click();check(!resonant(7),'first stone tap')
+ stoneCard.click();check(resonant(7)&&!p.rewards.length,'second stone tap')
 })
-console.log('luck, album, penetration, homing and hitbox passed')
+console.log('31 resonance stones, research, kill XP, loot, homing, hitbox and extra sword hits passed')
 const mobile=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
 await mobile.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 await mobile.evaluate(()=>{
@@ -463,9 +514,9 @@ await mobile.evaluate(()=>{
  p.auto=false;play();openChest()
 })
 const chest=mobile.locator('.loot43 .prize').first()
-await chest.locator('svg').tap()
+await chest.locator('.artifactArt').tap()
 if(await mobile.evaluate(()=>p.box.count))throw Error('early chest tap')
-await chest.locator('svg').tap()
+await chest.locator('.artifactArt').tap()
 if(await mobile.evaluate(()=>p.box.count!==1))throw Error('chest confirmation')
 await mobile.evaluate(()=>{finishBox();p.skills[30].ev='';evolve(30)})
 const evolution=mobile.locator('.cards .card').first()
