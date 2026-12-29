@@ -97,12 +97,28 @@ for(let j=0;j<10;j++)Object.assign(enemy(1,i===24?reachOf(s):j===0?12:45),{h:1e6
 if(i===0){
  for(const [w,h] of [[448,448],[448,800],[680,448]])for(const n of [7,9,11]){
   W=w;H=h;X=w/2;Y=h/2;deploySatellites(s,n)
+  if(!s.units.some(o=>Math.hypot(o.dx,o.dy)<=100))throw Error("initial coverage")
   const minGap=n===11&&w===h?139:200
+  for(let j=0;j<5;j++){
+   const before=s.units.map(o=>({...o}))
+   deploySatellites(s,n)
+   if(!s.units.some(o=>Math.hypot(o.dx,o.dy)<=100))throw Error("relocation coverage")
+   s.units.forEach((o,k)=>{
+    if(Math.hypot(o.dx-before[k].dx,o.dy-before[k].dy)<100)throw Error('satellite displacement')
+   })
+  }
   for(const o of s.units){
    if(Math.abs(o.dx)>X||Math.abs(o.dy)>Y||s.units.some(q=>q!==o&&Math.hypot(q.dx-o.dx,q.dy-o.dy)<minGap-1e-6))throw Error('satellite spacing')
   }
  }
  resize();en=[];magic(.01)
+ const clock=t,old=s.units.map(o=>({...o}))
+ t=s.redeployAt-.01;fam=[];satelliteControl(s,[])
+ if(s.units.some((o,k)=>o.dx!==old[k].dx||o.dy!==old[k].dy))throw Error('early relocation')
+ s.units[0].cd=t+1
+ t=s.redeployAt;fam=[];satelliteControl(s,[])
+ if(s.redeployAt!==t+10||s.units[0].cd<=t||s.units.some((o,k)=>Math.hypot(o.dx-old[k].dx,o.dy-old[k].dy)<100))throw Error('satellite timer')
+ draw();t=clock;s.units.forEach(o=>{o.cd=0;delete o.jumped})
  const [u,v]=s.units
  const pos=offset(u,angle(u,p),101)
  satelliteControl(s,[{...pos,h:1e6}])
