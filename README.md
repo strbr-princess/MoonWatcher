@@ -66,6 +66,24 @@ node smoke.cjs
 
 ## 수동 클라우드 저장
 
-Cloudflare Workers에서 이 저장소 루트의 wrangler.jsonc로 배포하고 게임의 CLOUD_API에 발급된 HTTPS 원본 주소를 끝 슬래시 없이 넣습니다. 비어 있으면 전송을 비활성화합니다. 두 게임 사이트는 같은 서버를 사용합니다. 이름은 영문 3자와 숫자 3자이며 대소문자를 구분합니다. 이름을 아는 누구나 조회할 수 있으므로 프리셋에 개인정보를 넣지 마세요. 진행 중인 전투는 포함하지 않습니다.
+메인 화면의 업로드와 내려받기는 영문 3자와 숫자 3자를 대소문자까지 구분합니다. 한 이름에는 한 번만 저장할 수 있습니다. 내려받을 때는 골드와 지역 진행 기록을 보고 확인한 뒤 적용합니다. 교체 전 기록은 같은 브라우저의 `moonAtlasBackup`에 한 번 백업됩니다. 진행 중인 전투는 포함하지 않습니다.
 
-개발용 Worker를 wrangler dev --local로 실행한 뒤 node cloud/test.cjs로 두 브라우저 간 복원을 검사합니다.
+이름은 비밀번호가 아닙니다. 이름을 아는 누구나 조회할 수 있으니 프리셋 이름에 개인정보를 넣지 마세요. 비공개 저장소에도 파일과 커밋 기록이 남습니다.
+
+### 최초 연결
+
+1. [GitHub 저장소 만들기](https://github.com/new?owner=moon-light-magician&name=cloud-saves)에서 소유자를 **moon-light-magician**, 이름을 **cloud-saves**로 지정하세요. **Private**과 **Add README**를 선택해 기본 브랜치를 만듭니다. 게임 저장소는 그대로 둡니다.
+2. [GitHub 세분화 토큰 발급](https://github.com/settings/personal-access-tokens/new)에서 Resource owner를 **moon-light-magician**으로, Only select repositories를 **cloud-saves** 한 곳으로 지정합니다. Repository permissions에서 **Contents → Read and write**만 추가합니다. 만료 시 새 토큰으로 교체합니다.
+3. [Cloudflare에 배포](https://deploy.workers.cloudflare.com/?url=https://github.com/strbr-princess/MoonWatcher)에서 로그인하고 Worker 이름을 **moon-light-saves**로 설정합니다. GitHub 토큰은 Worker의 **SAVE_TOKEN** 비밀값으로만 등록합니다. 입력란이 없으면 Workers & Pages에서 해당 Worker의 Settings → Variables and Secrets → Add → Secret을 사용하세요. 공개 변수나 빌드 로그, 소스 코드, 채팅에 토큰을 넣지 마세요.
+4. Worker의 공개 HTTPS 주소만 게임 HTML의 `CLOUD_API`에 끝 슬래시 없이 지정하고 두 게임 사이트에 같은 파일을 배포합니다. 주소가 비어 있으면 전송하지 않습니다.
+
+CLI로 배포할 때는 프로젝트 루트에서 Cloudflare에 로그인한 뒤 아래 명령을 사용하세요. 토큰은 비밀값 입력 프롬프트에서 입력합니다.
+
+```sh
+npx wrangler@4 login
+npx wrangler@4 deploy
+```
+
+Worker는 GitHub 저장소가 비공개일 때만 요청을 처리합니다. 파일은 `cloud-saves/Abc123.json` 형식이며 생성 시 기존 파일의 SHA를 전달하지 않습니다. 서버는 허용된 두 게임 출처, 요청 크기, 저장 구조, IP별 요청 빈도를 검증합니다. 각 서비스 할당량이 소진되면 클라우드 요청이 제한될 수 있습니다.
+
+`node cloud/test.cjs`로 모의 GitHub API와 실제 Worker 코드를 이용해 브라우저 간 저장과 복원을 검사합니다. `npx wrangler@4 deploy --dry-run`으로 업로드 없이 배포 설정을 검사합니다.

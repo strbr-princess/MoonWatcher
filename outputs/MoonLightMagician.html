@@ -1573,6 +1573,11 @@ function validSnapshot(data){
    ![s.cards,s.ranks].every(a=>Array.isArray(a)&&a.length===31&&a.every(n))||s.ranks.some(v=>v>5)||
    !Array.isArray(s.sets)||!s.sets.every(o=>typeof o?.name==='string'&&ids(o.ids)&&school(o.main))||
    !flags(s.claimed)||!entries(s.book,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-[123]-[123]$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i))))return false
+ if(!s.unlocked.includes(30)||!s.unlocked.includes(s.main)||!s.owned.includes(s.mage)||
+    (s.route!=null&&!school(s.route))||(s.warps!=null&&!n(s.warps))||
+    (s.schoolBest!=null&&!entries(s.schoolBest,(row,k)=>school(+k)&&Array.isArray(row)&&row.length<=3&&row.every(n)))||
+    !Array.isArray(s.artifacts)||!s.artifacts.every(k=>typeof k==='string'&&/^[0-4]-\d{1,2}$/.test(k))||
+    (s.oldBook!=null&&!entries(s.oldBook,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-\d+-\d+$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i)))))return false
  const d=s.daily,f=s.feats
  return !!(date(d?.date)&&(!d.paid?.fusion||school(d.result))&&nums(d.goals)&&nums(d.values)&&flags(d.paid)&&
    nums(f?.stats)&&entries(f.dates,date)&&flags(f.titlePaid)&&nums(f.repeatPaid)&&
@@ -1583,7 +1588,7 @@ function cloudMenu(mode){
  const box=document.createElement('dialog')
  box.className='cloudBox'
  box.innerHTML=`<form><h2>${title}</h2>
- <label>저장 이름 · 영문 3자 + 숫자 3자<input name="code" placeholder="Abc123" autocomplete="off" autocapitalize="off" spellcheck="false" required pattern="[A-Za-z]{3}[0-9]{3}"></label>
+ <label>저장 이름 · 영문 3자 + 숫자 3자<input name="code" maxlength="6" placeholder="Abc123" autocomplete="off" autocapitalize="off" spellcheck="false" required pattern="[A-Za-z]{3}[0-9]{3}"></label>
  <p>대소문자를 구분합니다. 이름을 아는 누구나 내려받을 수 있어요.<br>${upload?'프리셋 이름도 포함됩니다. 한 번 쓴 이름은 다시 쓸 수 없어요.':'기록을 확인한 뒤 이 기기에 적용하세요.'}</p>
  <p role="status"></p><button type="button" class="ghost">닫기</button><button type="submit">${upload?'저장':'기록 찾기'}</button></form>`
  document.body.append(box)
@@ -1620,7 +1625,7 @@ function cloudMenu(mode){
    try{
      const res=await fetch(CLOUD_API+'/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])})
      if(!res.ok){
-       status.textContent=({409:'이미 사용한 이름입니다. 다른 이름을 입력하세요.',404:'일치하는 기록이 없어요.',413:'기록이 너무 커서 저장할 수 없어요.',429:'요청이 많아요. 잠시 후 다시 시도하세요.'})[res.status]||'요청에 실패했어요.'
+       status.textContent=({400:'저장 형식이나 이름을 확인하세요.',503:'저장 서버 설정을 확인 중입니다. 잠시 후 다시 시도하세요.',409:'이미 사용한 이름입니다. 다른 이름을 입력하세요.',404:'일치하는 기록이 없어요.',413:'기록이 너무 커서 저장할 수 없어요.',429:'요청이 많아요. 잠시 후 다시 시도하세요.'})[res.status]||'요청에 실패했어요.'
      }else if(upload&&res.status===201){
        status.textContent=code+' 저장 완료 · 이름을 기억해 주세요.'
        send.hidden=true
@@ -1632,12 +1637,12 @@ function cloudMenu(mode){
        send.textContent='교체하고 시작'
      }else status.textContent='저장 결과를 확인할 수 없어요.'
    }catch{status.textContent='연결을 확인한 뒤 다시 시도하세요.'}
-   finally{send.disabled=false;field.disabled=!!found||send.hidden}
+   finally{send.disabled=send.hidden;field.disabled=!!found||send.hidden}
  }
- if(!CLOUD_API){status.textContent='저장 서버 연결 준비 중입니다.';field.disabled=send.disabled=true}
+ if(!CLOUD_API){status.textContent='클라우드 서버 연결 전입니다. 이 기기의 자동 저장은 계속됩니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.27'
+const GAME_VERSION='1.0.28'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
