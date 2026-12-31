@@ -57,7 +57,25 @@ await ev(()=>{
   check(en[0].total>0&&!fx.some(f=>f.sunk||f.fallen),'living target remains')
  }
  enterLab()
- check(routeData(8).join()==='8,29,3,1'&&routeData(29).join()==='29,8,3,3','shadow recipes')
+ check(routeData(8).join()==='8,29,3,1'&&routeData(29).join()==='29,8,3,2','shadow recipes')
+ check(recipes[8][3]==='암살'&&recipes[29][3]==='심연의 왕','renamed recipes')
+ labAcquire(2,29,7)
+ labSpawn(0)
+ play()
+ tick(.01)
+ const king=fields.find(f=>f.kind==='king'),royal=p.skills[29]
+ check(king&&king.holdsCooldown&&royal.casting&&en[0].total===0,'summon before damage')
+ p.x=king.x+king.r+11;p.y=king.y;labSpawn(0)
+ p.x+=2;labSpawn(0);p.x=p.y=0
+ for(let n=0;n<3;n++){
+  for(let j=0;j<40;j++)tick(.01)
+  draw()
+  check(king.swings===n+1&&en[0].total>0&&en[1].total===en[0].total&&!en[2].total,'king radius '+n)
+  check(fields.length===1&&royal.casting&&!royal.cd,'no old wells or early cooldown')
+ }
+ for(let j=0;j<36;j++)tick(.01)
+ check(!fields.length&&!royal.casting&&royal.cd>0,'king despawn')
+ enterLab()
  check(instantOdds({},'finisher')===.09&&instantOdds({n:4},'finisher')===0,'neck strike execution')
  for(const combo of [false,true]){
   enterLab()
