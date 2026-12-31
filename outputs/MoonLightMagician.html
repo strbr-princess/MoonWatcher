@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.43'
+const GAME_VERSION='1.0.44'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3639,22 +3639,57 @@ else{let u=offset({x:0,y:0},a,r*.87);star(u.x,u.y,4,c)}}
 for(let j=0;j<15;j++){let a=j*2.4+t,rho=r*((j*.71+t*.5)%1);dot(rho*Math.cos(a),rho*Math.sin(a),.9,c+'bd')}
 g.restore()
 }
+// Paint the lunar surface once, independently of the combat random stream.
+function lunarSprite(){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=192
+ const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(192,192)
+ const hash=(x,y)=>{
+  let v=Math.sin(x*127.1+y*311.7)*43758.5453
+  return v-Math.floor(v)
+ }
+ function noise(x,y){
+  const a=Math.floor(x),b=Math.floor(y),u=darkEase(x-a),v=darkEase(y-b)
+  return (1-v)*((1-u)*hash(a,b)+u*hash(a+1,b))+v*((1-u)*hash(a,b+1)+u*hash(a+1,b+1))
+ }
+ const seas=[[-.52,-.33,.3],[-.16,-.51,.26],[.34,-.25,.27],[.62,.02,.22],[-.34,.13,.31],[-.5,.42,.2],[.28,.48,.16]]
+ for(let j=0;j<192;j++)for(let i=0;i<192;i++){
+  const x=(i-95.5)/48,y=(j-95.5)/48,r=Math.hypot(x,y),n=4*(j*192+i)
+  if(r>1){
+   pixels.data.set([83,148,255,182*Math.exp((1-r)*5)*(2-Math.min(2,r))],n)
+   continue
+  }
+  const z=Math.sqrt(1-r*r),u=x/(.72+.28*z),v=y/(.72+.28*z)
+  const grain=noise(u*13,v*13)*.52+noise(u*29,v*29)*.31+hash(i,j)*.17-.5
+  let sea=0
+  for(const [a,b,w] of seas)sea=Math.max(sea,darkEase((w-Math.hypot(u-a,v-b)+grain*.45+.06)/.14))
+  const light=.65-.42*sea+.6*grain-.11*(x+y)+.54*Math.pow(r,14)
+  pixels.data.set([22+198*light,58+175*light,154+119*light,255],n)
+ }
+ ctx.putImageData(pixels,0,0)
+ ctx.translate(96,96)
+ for(const [x,y,r] of [[-13,28,6],[24,-20,5],[-33,4,4],[6,-11,3],[28,14,7],[-7,-34,3],[2,12,4]]){
+  ctx.beginPath();ctx.arc(x,y,r,0,T);ctx.fillStyle='#2a4a9966';ctx.fill()
+  ctx.beginPath();ctx.arc(x,y,r,.1,2.4);ctx.strokeStyle='#d9f5ffcb';ctx.lineWidth=1.5;ctx.stroke()
+ }
+ return canvas
+}
+let moonTexture
 function orbArt(o){
 if(o.dx!=null){
  arc(o.x,o.y,satelliteRadius,o.flash>t?'#91ecff66':'#80daff20',.65)
- if(o.cd<=t)arc(o.x,o.y,10,'#ffe7ac',1,t*2,t*2+4.6)
+ if(o.flash>t)glow(o.x,o.y,16,'#92dfff')
 }
 let {x,y,fairy}=o
-if(o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,fairy?'#ff98dc55':'#67e8ff66',j*.24)}
+if(fairy&&o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,'#ff98dc55',j*.24)}
 g.translate(x,y);g.scale(reachScale(),reachScale());g.translate(-x,-y)
 if(fairy){
 glow(x,y,13,'#ff70cb');let w=Math.sin(t*18+o.idx)*.32
 for(let j of [-1,1]){oval(x+j*3.8,y-2,4.2,1.8,'#ffe6fc',-j*(.6+w));oval(x+j*3,y+1.7,2.8,1.25,'#ff99e2',j*(.53+w))}
 star(x,y+2,5,'#ff65ac');dot(x,y-1,2.1,'#fff4be');star(x,y-5,1.8,'white')
 }else{
-glow(x,y,14,'#28c6ff')
-let h=g.createRadialGradient(x-2,y-2,.2,x,y,5);h.addColorStop(0,'#fff');h.addColorStop(.37,'#8dfaff');h.addColorStop(.8,'#3989ed');h.addColorStop(1,'#41369e');dot(x,y,5,h);arc(x,y,5,'#abfcff',.6)
-g.save();g.translate(x,y);g.rotate(-.55);g.scale(1,.36);arc(0,0,7.6,'#ffde8c',1.4,-.5,3.5);g.restore();star(x-2,y-2,2.4,'white')
+moonTexture??=lunarSprite()
+g.drawImage(moonTexture,x-12,y-12,24,24)
 }}
 function shotArt(o){
 if(o.chainMissile)for(let i=1;i<o.trail.length;i++){
@@ -3842,7 +3877,7 @@ function darkArt(f,front){
 
 function visuals(){
 if(p.skills[24])mirrorArt(p.skills[24])
-if(p.skills[0]&&p.skills[0].ev!=1)arc(p.x,p.y,49*reachScale(),'#7fdfff41',.5)
+
 for(let o of shots)shotArt(o)
 for(let o of fam){g.save();orbArt(o);g.restore()}
 for(let f of fx){
