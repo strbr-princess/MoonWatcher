@@ -20,10 +20,44 @@ await ev(()=>{
  toggle()
  check(ui.querySelector('tbody td:nth-child(3)').textContent==='250'&&ui.innerText.includes('DPS 250'),'game DPS after speed change')
  labPanel()
+ labBook()
+ check(ui.querySelectorAll('.tcg').length===13,'lab spells')
+ labBook(1)
+ check(ui.querySelectorAll('.tcg').length===10,'lab training')
+ labBook(2)
+ check(ui.querySelectorAll('.tcg').length===16,'lab combinations')
+ for(let id of activeRecipes){
+  labDetail(2,id)
+  $('labGrant').click()
+  let [a,b]=routeData(id)
+  check(p.skills[a].link.recipe===id&&p.skills[a].link.ok&&p.retired[b]&&p.tokens===3,'lab combo '+id)
+ }
+ enterLab()
+ check(levelCardCount(0)===3,'no luck')
+ p.mods[11]=.1
+ check(levelCardCount(.099)===4&&levelCardCount(.1)===3,'10 percent luck')
+ p.mods[11]=1
+ labLevel(1)
+ check(choice.length===4&&new Set(choice).size===4&&ui.querySelectorAll('.levelCards .card').length===4,'four options')
+ pick(3)
+ check(state==='paused','fourth pick')
+ enterLab()
+ labGrant(30,6,0)
  labLevel(10)
- check(p.lv===11,'lab level')
+ check(state==='up'&&p.lv===2&&choice[0]===30,'lab level choices')
+ pick(0)
+ check(state==='evolve'&&p.lv===2,'wait for evolution')
+ evolvePick(30,1)
+ check(state==='up'&&p.lv===3&&p.skills[30].branch===2,'next level after evolution')
+ for(let j=0;j<9;j++){
+  check(state==='up'&&p.lv===j+3,'lab queued level '+j)
+  pick(0)
+  if(state==='evolve')evolvePick(Object.values(p.skills).find(s=>!s.ev&&s.l===7).i,0)
+ }
+ check(state==='paused'&&$('labLv').textContent==='11','lab return')
+ enterLab()
  for(let i of [30,0,PASS]){
-  $('labSkill').value=i;$('labRank').value=7;labBranch();labGrant()
+  labAcquire(i>=PASS?1:0,i,7)
  }
  check(p.u[0]===7&&p.skills[0].branch===1&&p.skills[30].l===7,'lab skills')
  $('labEnemy').value=4;labSpawn(1);labSpawn(0)

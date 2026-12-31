@@ -193,6 +193,18 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 .labBox p{margin:6px;color:#98ecda;font-size:13px}.labBox table{width:100%;font-size:13px;margin:12px auto}
 #labBtn{position:fixed;right:2%;top:22%;z-index:5}
 @media(max-width:390px){.cloudActions button{font-size:10px;padding:5px}.labBox{padding:8px}}
+.labBook .nav{margin-top:8px}.labBook p{font-size:13px}.labBook .tcg{margin:0;white-space:normal;touch-action:pan-y;justify-content:flex-start;align-items:stretch;height:auto;min-width:0}
+.labBook .tcg>*{flex-shrink:0}.labBook .tcg>.painting,.labBook .tcg>.fusionPainting{width:100%;margin:0}
+.labPic{width:min(144px,24dvh);margin:8px auto}
+.labRanks,.labVariants{display:flex;justify-content:center}
+.labRanks button{flex:1;padding:8px 0}.labVariants button{flex:1;min-width:0;padding:5px;white-space:normal;font-size:12px}
+.labVariants small{display:block;color:#b9cbea;font-weight:400;margin-top:5px}
+.labVariants .painting{margin-bottom:6px}
+#ui .levelCards:has(>button:nth-child(4)){flex:none;flex-wrap:nowrap}
+@media(min-width:761px){#ui .levelCards:has(>button:nth-child(4))>.card{width:min(21vw,240px)}}
+@media(max-width:760px){#ui .levelCards:has(>button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:92vw}
+#ui .levelCards:has(>button:nth-child(4))>.card{width:100%;font-size:12px;padding:9px;white-space:normal}
+#ui .levelCards:has(>button:nth-child(4)) .skillPrint{width:min(60px,15vw);float:none;margin:0 auto 5px}}
 </style><button id=labBtn hidden onclick="toggle()">실험실 설정</button><button id=liveFuse hidden class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0;z-index:4" onclick="openFusion()"></button><button id=liveAuto hidden aria-label="자동 모드" aria-pressed="false" onclick="toggleAuto()">자동 꺼짐</button><button id=pace title="배속 변경 (F)" hidden onclick="speedUp()">1×</button><canvas></canvas><div id=hud hidden></div><button id=pause hidden>Ⅱ</button><div id=ui></div>
 <style>
 .sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
@@ -543,7 +555,7 @@ function vitalityHeal(lv){return Math.round(216*lv/PASSIVE_MAX)-Math.round(216*(
 function passiveText(i,lv,step=false){
  const [,label,,unit]=passive[i],sign=i===1||i===5?'−':'+'
  const amount=bonus(i,lv)-(step?bonus(i,lv-1):0)
- return label+' '+sign+fmt(amount)+unit+(step&&i===2?' · 즉시 '+vitalityHeal(lv)+' 회복':'')
+ return label+' '+sign+fmt(amount)+unit+(i===9?' · 행운 확률로 레벨업 선택지 +1':'')+(step&&i===2?' · 즉시 '+vitalityHeal(lv)+' 회복':'')
 }
 const effects={storm:['뇌우','낙뢰 수 2배'],fork:['갈래 번개','낙뢰마다 주변 적 최대 3명에게 절반의 피해'],inferno:['화염 지대','숨결이 지나간 자리에 3초간 불길 생성'],circle:['용의 포효','모든 방향에 화염 발사'],twins:['쌍둥이 요정','요정 수 2배'],hunt:['추적의 축복','요정 마법탄이 적을 추적하며 관통'],power:['마력 해방','직접 피해 2배'],speed:['고속 영창','쿨타임 절반'],burst:['연쇄 폭발','명중 지점 주변에 추가 피해 50%'],freeze:['절대 영도','명중한 적을 1초간 속박'],blood:['생명 수확','명중 시 체력 3 회복 · 재사용 1초'],echo:['이중 영창','매 시전 0.25초 뒤 한 번 더 발동'],execute:['사형 선고','체력 35% 이하인 적에게 피해 3배']}
 const orbits=[['궤도붕괴','정지해 대기하다 사거리 안의 적에게 돌진하고 귀환 · 왕복 경로 전체 관통'],['원심강화','위성 회전 속도 2.5배'],['폭발위성','접촉한 적 최대 체력의 12%만큼 주변에 폭발 피해']]
@@ -1674,7 +1686,7 @@ function cloudMenu(mode){
 let lab=null
 function enterLab(){
  if(!lab){
-  lab={save,roster,mapStage,skill:30,rank:1}
+  lab={save,roster,mapStage,rank:1}
   save=structuredClone(save)
   roster=activeSchools.slice()
   mapStage=1
@@ -1700,13 +1712,8 @@ function labPanel(){
  <h2>달빛 실험실</h2>
  <div>캐릭터 Lv. <b id="labLv">${p.lv}</b>　<button onclick="labLevel(1)">+1 레벨</button><button onclick="labLevel(10)">+10 레벨</button></div>
  <hr>
- <div><select id="labSkill" aria-label="스킬" onchange="labBranch()">
- <optgroup label="마법">${opts(activeSchools.map(i=>[i,schools[i][1]]))}</optgroup>
- <optgroup label="수련">${opts(passive.map(([name],i)=>[PASS+i,name]))}</optgroup></select>
- <select id="labRank" aria-label="레벨" onchange="labBranch()">${opts(Array.from({length:7},(_,j)=>[j+1,'Lv. '+(j+1)]))}</select></div>
- <select id="labEvo" aria-label="진화"></select>
- <div><button id="labGrant" onclick="labGrant()">스킬 획득 · 변경</button><button class="ghost" onclick="enterLab()">실험 초기화</button></div>
- <hr>
+ <div><button onclick="labBook()">스킬 도감</button><button onclick="labBook(2)">공식 조합</button><button class="ghost" onclick="enterLab()">실험 초기화</button></div>
+  <hr>
  <div><select id="labEnemy" aria-label="적 유형">${opts([[1,'일반'],[2,'추격자'],[3,'중장갑'],[4,'지역 보스']])}</select>
  <button onclick="labSpawn(1)">적 소환</button><button onclick="labSpawn(10)">10마리</button></div>
  <div><button onclick="labSpawn(0)">불사 타겟 소환</button><button class="ghost" onclick="labClear()">모두 제거</button></div>
@@ -1714,44 +1721,92 @@ function labPanel(){
  <div><button onclick="raceStart()">30초 데미지 레이스</button></div><small>기존 적 제거 · 3초 뒤 퍼펫 소환 · 게임 시간 기준 DPS</small><br>
  <button class="ghost" onclick="leaveLab()">나가기</button><button onclick="play()">실험 시작 ▶</button>
  </section>`)
- $('labSkill').value=lab.skill
- $('labRank').value=lab.rank
- labBranch()
 }
 function labLevel(n){
- while(n--&&p.lv<p.cap){p.xp=p.need;level()}
- $('labLv').textContent=p.lv
+ lab.remaining=Math.min(n,p.cap-p.lv)
+ while(lab.remaining>0){
+  lab.remaining--
+  p.xp=p.need
+  level()
+  if(choice.length||[30,60,100].includes(p.lv))return
+ }
+ labPanel()
 }
-function labBranch(){
- let i=lab.skill=+$('labSkill').value
- lab.rank=+$('labRank').value
- let evo=$('labEvo')
- evo.hidden=i>=PASS||lab.rank!==7
- if(!evo.hidden)evo.innerHTML=(i?variants[i].map(k=>effects[k]):orbits).map(([name],j)=>`<option value="${j}">${j+1} · ${name}</option>`).join('')
- $('labGrant').disabled=!!(p.retired[i]||p.skills[i]?.link)
- if($('labGrant').disabled)$('labNote').textContent='합성한 마법은 실험 초기화 후 변경할 수 있습니다.'
+function labBook(tab=0){
+ const ids=[activeSchools,passive.map((_,k)=>PASS+k),activeRecipes][tab]
+ const labels=['마법','수련','공식 조합']
+ panel('paused',`<div class="sheet gallery labBook"><div class=row><strong>실험실 · 스킬 도감</strong><button class=ghost onclick="labPanel()">설정으로</button></div>
+ <div class=nav>${labels.map((v,k)=>`<button class="${tab===k?'':'ghost'}" onclick="labBook(${k})">${v}</button>`).join('')}</div>
+ <p>카드를 누르면 ${tab===2?'조합 효과를 확인하고 바로 배울':'레벨을 선택할'} 수 있습니다.</p>
+ <div class=collection>${ids.map(i=>{
+  let fusion=tab===2,training=tab===1
+  let name=fusion?recipes[i][3]:training?passive[i-PASS][0]:schools[i][1]
+  let desc=fusion?routeLabel(i):training?'Lv. 7 · '+passiveText(i-PASS,7):schools[i][2]
+  let pic=fusion?art(i,recipes[i][0],2):training?passiveArt(i-PASS):art(i)
+  let status=fusion?(p.bonds.some(b=>b.ok&&b.recipe===i)?'✓ 적용 중':'바로 습득'):training?p.u[i-PASS]:p.skills[i]?.link||p.retired[i]?'합성 중':p.skills[i]?.l
+  return `<button class=tcg style="--accent:${fusion?'#ffd27d':training?'#90efd9':schools[i][4]}" onclick="labDetail(${tab},${i})"><header>${status?typeof status==='number'?'Lv. '+status:status:labels[tab]}</header>${pic}<h3>${name}</h3><p>${desc}</p></button>`
+ }).join('')}</div></div>`)
 }
-function labGrant(){
- let {skill:i,rank:l}=lab
+function labDetail(tab,i,l=lab.rank){
+ const fusion=tab===2,training=tab===1
+ const [a,b]=fusion?routeData(i):[i]
+ const conflict=p.bonds.filter(o=>[a,b].includes(o.a)||[a,b].includes(o.b))
+ const name=fusion?recipes[i][3]:training?passive[i-PASS][0]:schools[i][1]
+ const evo=!fusion&&!training&&l===7
+ panel('paused',`<section class="labBox labDetail"><small>실험실 · ${fusion?'공식 조합':training?'수련':'마법'}</small>
+ <h2>${name}</h2>
+ ${!evo?`<div class=labPic>${fusion?art(i,b,2):training?passiveArt(i-PASS):art(i)}</div>`:''}
+ <p>${fusion?routeLabel(i)+'<br>'+recipes[i][4]:training?passiveText(i-PASS,l):schools[i][2]}</p>
+ ${fusion?'':`<div class=labRanks>${Array.from({length:7},(_,k)=>`<button class="${k+1===l?'':'ghost'}" onclick="labDetail(${tab},${i},${k+1})">${k+1}</button>`).join('')}</div>`}
+ ${conflict.length?`<p>습득 시 ${conflict.map(o=>o.title).join(', ')} 조합이 해제됩니다.</p>`:''}
+ ${evo?`<small>진화 카드를 눌러 바로 습득</small><div class=labVariants>${(i?variants[i].map(k=>effects[k]):orbits).map(([title,desc],j)=>`<button class=ghost onclick="labAcquire(0,${i},7,${j})">${evoArt(i,j,'')}${title}<small>${evoText(desc)}</small></button>`).join('')}</div>`:''}
+ <button class=ghost onclick="labBook(${tab})">목록으로</button>
+ ${evo?'':`<button id=labGrant onclick="labAcquire(${tab},${i},${l})">${fusion?'조합 바로 습득':'Lv. '+l+' 습득'}</button>`}</section>`)
+}
+function labAcquire(tab,i,l,j=0){
+ const fusion=tab===2
+ const [a,b,x,y]=fusion?routeData(i):[i]
+ // Only replace combinations using the selected schools.
+ p.bonds=p.bonds.filter(o=>{
+  if(![a,b].includes(o.a)&&![a,b].includes(o.b))return true
+  delete p.retired[o.b]
+  labRemove(o.a)
+  return false
+ })
+ if(fusion){
+  labGrant(a,7,x-1);labGrant(b,7,y-1)
+  p.tokens++
+  applyFusion(p.skills[a],p.skills[b],true)
+ }else{
+  lab.rank=l
+  labGrant(i,l,j)
+ }
+ labPanel()
+ $('labNote').textContent=(fusion?recipes[i][3]:(tab===1?passive[i-PASS][0]:schools[i][1])+' Lv. '+l)+' 습득 완료'
+}
+function labRemove(i){
+ let prev=p.skills[i]
+ if(!prev)return
+ fields=fields.filter(f=>f.s!==prev)
+ shots=shots.filter(o=>o.s!==prev&&o.source!==i)
+ delay=delay.filter(o=>o.s!==prev)
+ if(i===0)fam=[]
+ delete p.skills[i]
+}
+function labGrant(i,l,j){
  if(i>=PASS){
   let old=hasteFactor()
   p.u[i-PASS]=l
   if(i===PASS+1)retimeSkills(old)
   if(i===PASS+2)p.hp=p.max=100+bonus(2)
  }else{
-  let prev=p.skills[i]
-  if(prev){
-   fields=fields.filter(f=>f.s!==prev)
-   shots=shots.filter(o=>o.s!==prev&&o.source!==i)
-   delay=delay.filter(o=>o.s!==prev)
-  }
+  labRemove(i)
   p.skills[i]={i,l,cd:0,ev:'',heal:0}
   if(l===7){
    choice=i?variants[i]:[1,2,3]
-   applyEvolution(i,+$('labEvo').value)
+   applyEvolution(i,j)
   }
  }
- $('labNote').textContent=$('labSkill').selectedOptions[0].text+' Lv. '+l+' 적용 완료'
 }
 function labSpawn(count){
  let n=count?+$('labEnemy').value:1
@@ -1829,7 +1884,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.31'
+const GAME_VERSION='1.0.32'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2044,16 +2099,17 @@ function sample(a){return a[Math.floor(R()*a.length)]}
 function level(){
 if(p.lv>=p.cap)return;p.xp-=p.need;p.lv++;p.need=xpFor(p.lv);if(p.lv>=p.cap)p.xp=0;tone(880,.2)
 if([30,60,100].includes(p.lv))p.tokens++
-if(lab)return
 rollChoices()
 autoCombine()
 }
+function levelCardCount(roll){return roll<luck()?4:3}
 function rollChoices(){
+const cardCount=levelCardCount(R())
 let active=p.roster.filter(i=>p.skills[i]&&p.skills[i].l<7),fresh=p.roster.filter(i=>!p.skills[i]&&!p.retired[i]),pass=passive.map((s,i)=>PASS+i).filter(i=>p.u[i-PASS]<PASSIVE_MAX)
 choice=[]
 function take(pool){if(pool.length)choice.push(pool.splice(Math.floor(R()*pool.length),1)[0])}
 take(active.length?active:fresh);take(pass)
-while(choice.length<3&&(active.length+fresh.length+pass.length))take(pass.length&&(!active.length&&!fresh.length||R()<.32)?pass:active.length&&(!fresh.length||R()<.5)?active:fresh)
+while(choice.length<cardCount&&(active.length+fresh.length+pass.length))take(pass.length&&(!active.length&&!fresh.length||R()<.32)?pass:active.length&&(!fresh.length||R()<.5)?active:fresh)
 if(!choice.length){recover(3);if(![30,60,100].includes(p.lv)){if(p.lv>100){p.message='한계의 별　Lv. '+p.lv+' · 공격력 +'+(p.lv-100)*4+'%';p.until=t+2}return}}
 if(p.auto&&!p.warpRewards){if(choice.length)applyChoice(autoSkill(choice));return}
 showLevel()
@@ -2062,10 +2118,10 @@ const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하
 function passiveArt(k){return tile('evoC',k===9?31:21+k,'skillPrint')}
 function evoArt(i,j,cls='skillPrint'){return tile(['evoA','evoB','evoC'][Math.floor(i/12)],i%12*3+j,cls)}
 function showLevel(){
-panel('up',`<small>${p.warpRewards?warpStatus()+'　':''}LEVEL ${p.lv}${p.opening?"　·　시작 선택 "+(11-p.opening)+" / 10":""}</small><h1>${p.lv>=p.cap?'최고 레벨 달성':choice.length?'마법 습득':'모든 강화 완료'}</h1><p>${choice.length?'한 번 눌러 선택 · 같은 카드 다시 눌러 확정<br>':''}${[30,60,100].includes(p.lv)?'✦ 합성 기회 +1　·　나중에 사용 가능':choice.length?'피해량은 연구·전공·패시브 반영　·　일시 효과 제외':'이후 레벨마다 체력 3 회복'}</p>`+'<div class=cards>'+choice.map((i,j)=>{
+panel('up',`<small>${p.warpRewards?warpStatus()+'　':''}LEVEL ${p.lv}${choice.length===4?'　✦ 행운 · 선택지 +1':''}${lab?.remaining?"　·　추가 레벨 +"+lab.remaining:""}${p.opening?"　·　시작 선택 "+(11-p.opening)+" / 10":""}</small><h1>${p.lv>=p.cap?'최고 레벨 달성':choice.length?'마법 습득':'모든 강화 완료'}</h1><p>${choice.length?'한 번 눌러 선택 · 같은 카드 다시 눌러 확정<br>':''}${[30,60,100].includes(p.lv)?'✦ 합성 기회 +1　·　나중에 사용 가능':choice.length?'피해량은 연구·전공·패시브 반영　·　일시 효과 제외':'이후 레벨마다 체력 3 회복'}</p>`+'<div class="cards levelCards">'+choice.map((i,j)=>{
 let a=i>=PASS,k=i-PASS,l=(a?p.u[k]:p.skills[i]?.l||0)+1
 return `<button class="card ${a?'pass':''} ${routeBranch(i,true)?'guidedRoute':''}" onclick="pick(${j})">${routeBranch(i,true)?'<span class=routeStar>★ 진로</span>':''}${a?passiveArt(k):tile('spellArt',i,'skillPrint')}<span style="color:${a?'#81f7d5':schools[i][4]}">${a?'패시브':'스킬 · '+nameOf(i)}</span>${j+1}. ${a?passive[k][0]:schools[i][1]}<em class="${a?'gain':''}">${a?passiveText(k,l,true):(skillCardText[schools[i][3]]??schools[i][2])}</em>${compareStats(i,l)}<div class=tag>${l==1?'신규　':!a&&l==7?'진화 가능　':a&&l===PASSIVE_MAX?'최대　':''}Lv. ${l} / ${a?PASSIVE_MAX:7}</div></button>`
-}).join('')+'</div><div style="margin-top:18px">'+fuseButton()+(choice.length?'':'<button class=mini onclick="play()">계속하기</button>')+'</div>')
+}).join('')+'</div><div style="margin-top:18px">'+fuseButton()+(choice.length?'':'<button class=mini onclick="continueOpening()">계속하기</button>')+'</div>')
 }
 
 function pick(j){if(state!='up'||choice[j]==null)return;applyChoice(choice[j])
@@ -2076,7 +2132,7 @@ protectChoice()
 if(p.opening)p.opening--
 if(i<PASS)learn(i);else{let old=hasteFactor();p.u[i-PASS]++;if(i===PASS+1)retimeSkills(old);if(i==PASS+2){p.max=100+bonus(2);recover(vitalityHeal(p.u[2]))}}
 }
-function continueOpening(){if(p.opening>0)rollChoices();else play()}
+function continueOpening(){if(lab)return labLevel(lab.remaining||0);if(p.opening>0)rollChoices();else play()}
 function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mageName(save.mage)+'　·　'+nameOf(save.main)+(p.retired[save.main]?' (보너스 종료)':synced(save.main)?' (시너지)':'')+'　·　Lv. '+p.lv+'<br>'+p.bonds.map(b=>b.title+' · '+(b.ok?'공식':'비공식')).join(' / ')+'<br>'+Object.values(p.skills).map(s=>schools[s.i][1]+' '+s.l+(s.ev?' ('+(s.i?effects[s.ev]:orbits[s.ev-1])[0]+')':'')).join('　')+'<br>'+passive.map((a,i)=>p.u[i]?a[0]+' '+p.u[i]:'').filter(Boolean).join('　')+'</p>'}
 
 const shotReach=[49,170,0,140,0,165,160,157,165,147,183,125,0,150,145,0,123,108,160,145,122,173,0,92,160,156,175,154,160,158,145]
@@ -2166,7 +2222,7 @@ panel('paused',`<div class="sheet pauseSheet"><div class=row><strong>일시 정�
 ${table('패시브',['이름','레벨','누적 효과'],pass)}
 ${table('아티팩트',['등급 · 이름','상태','효과'],loot.concat(p.arts.map(a=>[grades[a.g]+' · '+a.name,a.g!==4||p.skills[a.id]?'적용':p.retired[a.id]?'합성 소멸':'습득 대기',a.desc])))}
 ${table('특수 요정 · 처치당 '+(hasRelic(6)?'0.8':'0.4')+'%',['요정','출현 / 획득','효과'],fair)}
-<p>행운 +${fmt(luck()*100)}% · 쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 일반 적 즉사 ${fmt(relicOdds(7)*100)}% · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
+<p>행운 +${fmt(luck()*100)}% · 레벨업 선택지 +1 확률 ${fmt(Math.min(1,luck())*100)}% · 쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 일반 적 즉사 ${fmt(relicOdds(7)*100)}% · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
 <div class=row><span class=tag>F 배속 변경　·　P / Esc 계속하기　·　M 효과음</span>${fuseButton()}</div></div>`)
 }
 function toggle(){if(state==='tasks'){exitTasks();return}if(state=='play')pausePanel();else if(state=='paused')play()}
@@ -2303,7 +2359,7 @@ function enemy(n,r){let a=R()*T,h=[0,9,12,46,24000][n]*(n==4?1+.17*(mapStage-1):
 function clock(){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
 
 pause.onclick=toggle
-onkeydown=e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyF'&&state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();speedUp()}if(['Escape','KeyP'].includes(e.code))toggle();if(e.code=='KeyM')sound=!sound;if(state=='relic'&&['1','2','3'].includes(e.key))takeRelic(+e.key-1);else if(state=='evolve'&&['1','2','3'].includes(e.key))evolvePick(Object.values(p.skills).find(s=>s.l==7&&!s.ev).i,+e.key-1);else if(state=='up'&&['1','2','3'].includes(e.key))pick(+e.key-1);if(e.code=='Enter'&&['menu','end'].includes(state)){e.preventDefault();atlas()}}
+onkeydown=e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyF'&&state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();speedUp()}if(['Escape','KeyP'].includes(e.code))toggle();if(e.code=='KeyM')sound=!sound;if(state=='relic'&&['1','2','3'].includes(e.key))takeRelic(+e.key-1);else if(state=='evolve'&&['1','2','3'].includes(e.key))evolvePick(Object.values(p.skills).find(s=>s.l==7&&!s.ev).i,+e.key-1);else if(state=='up'&&['1','2','3','4'].includes(e.key))pick(+e.key-1);if(e.code=='Enter'&&['menu','end'].includes(state)){e.preventDefault();atlas()}}
 onkeyup=e=>keys[e.code]=0;onblur=()=>{keys={};stick=null}
 // Keep browser selection and long-press menus out of movement gestures.
 for(const type of ['selectstart','dragstart','contextmenu']){
