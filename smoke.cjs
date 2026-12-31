@@ -34,6 +34,24 @@ await ev(()=>{
  $('labBtn').click()
  check($('labLv'),'lab settings separate')
  enterLab()
+ for(const i of [8,29]){
+  enterLab()
+  labGrant(i,1,0)
+  const victim=Object.assign(enemy(1,0),{x:35,y:0,h:1,dx:-15})
+  cast(p.skills[i],[victim])
+  const strike=fx.find(f=>f.dark===i)
+  check(kills===1&&victim.h<=0&&(i===29?strike.sunk:strike.fallen&&strike.side===1),'lethal dark attack')
+  en=[]
+  for(let n=0;n<72;n++){
+   tick(.016)
+   if(n%5===0)draw()
+  }
+  check(!fx.includes(strike)&&kills===1,'dark attack expires without duplicate kill')
+  labSpawn(0)
+  cast(p.skills[i],en)
+  check(en[0].total>0&&!fx.some(f=>f.sunk||f.fallen),'living target remains')
+ }
+ enterLab()
  const discovered=JSON.stringify(save.artifacts)
  for(let g=0;g<grades.length;g++){
   labArtifacts(g)
