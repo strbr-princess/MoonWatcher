@@ -65,6 +65,12 @@ await ev(()=>{
  tick(.01)
  const king=fields.find(f=>f.kind==='king'),royal=p.skills[29]
  check(king&&king.holdsCooldown&&royal.casting&&en[0].total===0,'summon before damage')
+ check(king.r===117,'enlarged king')
+ const pulled=Object.assign(enemy(1,0),{x:king.x+150,y:king.y,speed:0,h:1e6,max:1e6})
+ const outside=Object.assign(enemy(1,0),{x:king.x+165,y:king.y,speed:0})
+ kingTick(king,[pulled,outside],.1)
+ check(Math.abs(dist(pulled,king)-134.4)<1e-6&&Math.abs(dist(outside,king)-165)<1e-6,'king pull boundary')
+ en=en.filter(e=>e.dummy)
  p.x=king.x+king.r+11;p.y=king.y;labSpawn(0)
  p.x+=2;labSpawn(0);p.x=p.y=0
  for(let n=0;n<3;n++){

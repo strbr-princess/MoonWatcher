@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.42'
+const GAME_VERSION='1.0.43'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2675,7 +2675,16 @@ function shadowVolley(s,targets,step=1,previous=[]){
 }
 function kingFusion(s){return s.i===29&&s.link?.ok&&s.link.b===8}
 const kingLife=1.55,kingBeats=[.4,.79,1.18]
-function kingTick(f,targets){
+function kingTick(f,targets,d){
+ const radius=f.r*4/3
+ for(const e of targets){
+  if(e.dummy||e.h<=0)continue
+  const distance=dist(e,f)
+  if(distance>radius||distance<=e.r)continue
+  const step=Math.min(distance-e.r,radius*d)
+  e.x+=(f.x-e.x)*step/distance
+  e.y+=(f.y-e.y)*step/distance
+ }
  const age=kingLife-f.l
  while(f.swings<3&&age>=kingBeats[f.swings]){
   f.swings++
@@ -2701,6 +2710,11 @@ function kingArt(f,front){
   for(let j=0;j<12;j++){
    const a=j*T/12+age*.22
    arc(0,0,78,'#ac6bf966',.65,a,a+.41)
+   const u=(age*1.65+j*.381)%1
+   g.save();g.rotate(a+.38*u);g.globalAlpha=rise*Math.sin(Math.PI*u)*.7
+   g.beginPath();g.moveTo(104-79*u,-5);g.quadraticCurveTo(100-80*u,-1,92-80*u,0)
+   g.strokeStyle='#ac79ff';g.lineWidth=.8;g.stroke()
+   star(92-80*u,0,1.9,'#e5b0ff',.3);g.restore()
   }
  }else{
   const last=f.swings-1,phase=last<0?0:darkEase((age-kingBeats[last])/.29)
@@ -2778,7 +2792,7 @@ let radius=reachOf(s),z=reachScale();let allTargets=targets.filter(e=>isInRange(
 let boosted=resonant(s.i),n=s.l,c=color(s),b=targets[0],a=angle(p,b),v=14+n*4,k=schools[s.i][3],far=targets.at(-1),q=sample(targets)
 if(kingFusion(s)){
  const pos=offset(q,angle(q,p)+(R()-.5)*1.4,18*z)
- addZone({...pos,s,kind:'king',v,r:78*z,l:kingLife,swings:0,cd:kingBeats[0]})
+ addZone({...pos,s,kind:'king',v,r:117*z,l:kingLife,swings:0,cd:kingBeats[0]})
  return true
 }
 function zone(o,r,l,kind=k,dir=face){addZone({x:o.x,y:o.y,s,r:r*z*fieldFactor(s.i),l,kind,dir,cd:0,v})}
@@ -3149,7 +3163,7 @@ if(delay.length){
   else cast(o.s,targets)
  }
 }
-for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k==="king"){kingTick(f,targets);continue}if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
+for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k==="king"){kingTick(f,targets,d);continue}if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
 if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5){
  if(s.link.b===18){
   const axis=f.r<26*reachScale()?Math.PI/2:0
@@ -4381,7 +4395,7 @@ const recipes=[
 [19,3,1,'초신성 혜성','먼 적에게 날아간 혜성이 폭발하며 열두 줄기 별빛을 흩뿌립니다.','최대 7발의 혜성이 반경 35에서 폭발합니다. 파편은 기본 피해 44로 사방을 관통하고 0.18초 뒤부터 50% 강해져 바깥 대열을 노립니다. 부가 효과 간격 0.075초.'],
 [4,1,1,'빙하의 화살','관통 고드름이 적을 꿰뚫으면 주위에 얼음이 번져 추격을 늦춥니다.','최대 7발을 흩어 쏩니다. 반경 44에 32 피해를 주고 2초간 둔화합니다. 이미 느려진 주변 적은 얼음이 겹쳐 0.45초간 제자리에 멈춥니다. 부가 효과 간격 0.14초.'],
 [10,1,1,'태양 문장','룬 광선이 닿은 자리에 작은 태양이 떠올라 회전하는 열선을 뿜습니다.','반경 60의 태양은 1.3초 동안 0.32초마다 길이 88의 열선 네 줄을 쏩니다. 열선의 기본 피해는 36이며 마지막 발사 때 대각선 네 줄이 더 열립니다. 부가 효과 간격 0.075초.'],
-[8,3,2,'심연의 왕','무작위 적 근처에서 심연의 왕이 솟아올라 주변을 세 번 베고 사라집니다.','기본 반경 78 · 등장 후 0.4초부터 0.39초 간격으로 범위 베기 3회. 매 타격마다 심연의 처형 판정이 적용되며 왕이 사라지면 쿨타임이 시작됩니다.'],
+[8,3,2,'심연의 왕','무작위 적 근처에서 심연의 왕이 솟아올라 주변 적을 끌어당기며 세 번 베고 사라집니다.','흡인 반경 156 · 베기 반경 117 · 등장 후 0.4초부터 0.39초 간격으로 범위 베기 3회. 매 타격마다 심연의 처형 판정이 적용되며 왕이 사라지면 쿨타임이 시작됩니다.'],
 [2,1,2,'용왕의 탄막','이중 영창으로 날린 화염탄이 전방위 숨결을 터뜨리고 불씨를 남깁니다.','적중 시 반경 52에 직격의 85% 피해를 줍니다. 반경 40의 불씨는 1.8초간 남으며, 다음 숨결이 겹치면 불씨 하나를 소모해 36 피해로 재폭발합니다. 부가 효과 간격 0.075초.']
 ]
 
