@@ -20,6 +20,21 @@ await ev(()=>{
  toggle()
  check(ui.querySelector('tbody td:nth-child(3)').textContent==='250'&&ui.innerText.includes('DPS 250'),'game DPS after speed change')
  labPanel()
+ const discovered=JSON.stringify(save.artifacts)
+ for(let g=0;g<grades.length;g++){
+  labArtifacts(g)
+  const list=artifactList(g)
+  check(ui.querySelectorAll('.tcg').length===list.length&&!ui.innerText.includes('???'),'lab artifact cards')
+  const {id}=list[0]
+  for(let n=0;n<2;n++){
+   ui.querySelector('.tcg').click()
+   check($('labTake').disabled===(g>=3&&n===1),'unique item')
+   if(!$('labTake').disabled)$('labTake').click()
+  }
+  check(labArtifactCount(g,id)===(g>=3?1:2),'lab artifact grant')
+ }
+ check(JSON.stringify(save.artifacts)===discovered,'no artifact discovery in lab')
+ enterLab()
  labBook()
  check(ui.querySelectorAll('.tcg').length===13,'lab spells')
  labBook(1)

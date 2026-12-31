@@ -205,6 +205,9 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 @media(max-width:760px){#ui .levelCards:has(>button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:92vw}
 #ui .levelCards:has(>button:nth-child(4))>.card{width:100%;font-size:12px;padding:9px;white-space:normal}
 #ui .levelCards:has(>button:nth-child(4)) .skillPrint{width:min(60px,15vw);float:none;margin:0 auto 5px}}
+.labBook{max-width:100%;box-sizing:border-box}
+.labBook .labGrades{display:flex;gap:4px;flex-wrap:wrap}
+.labBook .labGrades button{font-size:13px;padding:8px;margin:0;flex:1;white-space:nowrap}
 </style><button id=labBtn hidden onclick="toggle()">실험실 설정</button><button id=liveFuse hidden class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0;z-index:4" onclick="openFusion()"></button><button id=liveAuto hidden aria-label="자동 모드" aria-pressed="false" onclick="toggleAuto()">자동 꺼짐</button><button id=pace title="배속 변경 (F)" hidden onclick="speedUp()">1×</button><canvas></canvas><div id=hud hidden></div><button id=pause hidden>Ⅱ</button><div id=ui></div>
 <style>
 .sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
@@ -1712,7 +1715,7 @@ function labPanel(){
  <h2>달빛 실험실</h2>
  <div>캐릭터 Lv. <b id="labLv">${p.lv}</b>　<button onclick="labLevel(1)">+1 레벨</button><button onclick="labLevel(10)">+10 레벨</button></div>
  <hr>
- <div><button onclick="labBook()">스킬 도감</button><button onclick="labBook(2)">공식 조합</button><button class="ghost" onclick="enterLab()">실험 초기화</button></div>
+ <div><button onclick="labBook()">스킬 도감</button><button onclick="labBook(2)">공식 조합</button><button onclick="labArtifacts()">아티팩트 도감</button><button class="ghost" onclick="enterLab()">실험 초기화</button></div>
   <hr>
  <div><select id="labEnemy" aria-label="적 유형">${opts([[1,'일반'],[2,'추격자'],[3,'중장갑'],[4,'지역 보스']])}</select>
  <button onclick="labSpawn(1)">적 소환</button><button onclick="labSpawn(10)">10마리</button></div>
@@ -1731,6 +1734,40 @@ function labLevel(n){
   if(choice.length||[30,60,100].includes(p.lv))return
  }
  labPanel()
+}
+function labArtifactCount(g,id){
+ return g===3?Number(hasRelic(id)):g===4?Number(resonant(id)):p.arts.filter(a=>a.g===g&&a.id===id).length
+}
+function labArtifacts(g=lab.grade??0,scroll=0,message=''){
+ lab.grade=g
+ panel('paused',`<div class="sheet gallery labBook">
+ <div class=row><strong>실험실 · 아티팩트 도감</strong><button class=ghost onclick="labPanel()">설정으로</button></div>
+ <div class="nav labGrades">${grades.map((label,k)=>`<button class="${k===g?'':'ghost'}" onclick="labArtifacts(${k})">${label}</button>`).join('')}</div>
+ <p role=status>${message||'카드를 눌러 효과를 확인하세요. '+(g<3?'여러 개 습득 가능':'종류별 1개씩 습득 가능')}</p>
+ <div class=collection>${artifactList(g).map(a=>{
+  const n=labArtifactCount(g,a.id)
+  return `<button class="tcg" style="--accent:${inks[g]}" onclick="labArtifactDetail(${g},${a.id})">
+  <header>${grades[g]}<span>${n?'✓ 보유 '+n:g===4&&p.retired[a.id]?'합성됨':'미보유'}</span></header>
+  ${treasureArt(g,a.id)}<h3>${a.name}</h3><p>${a.desc}</p></button>`
+ }).join('')}</div></div>`)
+ ui.querySelector('.collection').scrollTop=scroll
+}
+function labArtifactDetail(g,id){
+ const a=artifactList(g).find(item=>item.id===id)
+ const scroll=ui.querySelector('.collection').scrollTop
+ const n=labArtifactCount(g,id)
+ const blocked=g>=3&&n?'이미 보유 중':g===4&&p.retired[id]?'합성에 사용된 학파입니다':''
+ panel('paused',`<section class="labBox"><small>${grades[g]} · 보유 ${n}</small>
+ <h2 style="color:${inks[g]}">${a.name}</h2><div class=labPic>${treasureArt(g,id)}</div>
+ <p>${a.desc}</p>
+ ${g===4&&!p.skills[id]&&!p.retired[id]?'<p>해당 마법을 배우면 효과가 적용됩니다.</p>':''}
+ <button class=ghost onclick="labArtifacts(${g},${scroll})">목록으로</button>
+ <button id=labTake ${blocked?'disabled':''}>${blocked||(n?'추가 습득':'습득하기')}</button></section>`)
+ $('labTake').onclick=()=>{
+  if(blocked)return
+  acquire(a)
+  labArtifacts(g,scroll,a.name+' 습득 완료 · 보유 '+labArtifactCount(g,id))
+ }
 }
 function labBook(tab=0){
  const ids=[activeSchools,passive.map((_,k)=>PASS+k),activeRecipes][tab]
@@ -1884,7 +1921,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.32'
+const GAME_VERSION='1.0.33'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3702,14 +3739,17 @@ if(a.id===4)retimeSkills(old)
 if(a.id===9&&p.gemClock===Infinity)p.gemClock=t+30
 p.arts.push(a)}tone([460,620,880,1100][a.g],.25)}
 function discover(g,id){
- if(p.warp||p.warpRewards)return
+ if(lab||p.warp||p.warpRewards)return
  const key=g+'-'+id
  if(!save.artifacts.includes(key)){save.artifacts.push(key);persist()}
 }
 function visibleItem(g,id){return g===4?activeSchool(id):g!==3||id!==12}
+function artifactList(g){
+ return (g===4?schools:g===3?relics:catalog).map((row,id)=>g===4?stone(id):g===3?{g,id,name:row[1],desc:row[2]}:makeItem(g,id)).filter(a=>visibleItem(g,a.id))
+ .sort((a,b)=>a.name.localeCompare(b.name,'ko'))
+}
 function artifactPages(){
- return grades.map((grade,g)=>(g===4?schools:g===3?relics:catalog).map((row,id)=>g===4?stone(id):g===3?{id,name:row[1],desc:row[2]}:makeItem(g,id)).filter(a=>visibleItem(g,a.id))
- .sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>{
+ return grades.map((grade,g)=>artifactList(g).map(a=>{
   const known=save.artifacts.includes(g+'-'+a.id)
   return '<section class="tcg" style="--accent:'+inks[g]+'"><header>'+grade+'</header>'+treasureArt(g,known?a.id:-1)+'<h3>'+(known?a.name:'???')+'</h3><p>'+(known?a.desc:'미발견')+'</p></section>'
  }).join('')).join('')
