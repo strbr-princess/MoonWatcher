@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.44'
+const GAME_VERSION='1.0.45'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2469,7 +2469,12 @@ for(const button of [pause,$('pace'),$('liveAuto'),$('liveFuse'),$('labBtn'),$('
  })
 }
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),offset=(o,a,r)=>({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r}),color=s=>schools[s.i][4]
-function line(a,b,c,w=2){stunRay(a,b);fx.push({x:a.x,y:a.y,to:{x:b.x,y:b.y},c,w:w*reachScale(),l:.18})}
+const lightningLife=.42
+function line(a,b,c,w=2){
+ stunRay(a,b)
+ const lightning=c===schools[1][4]||c===schools[25][4]
+ fx.push({x:a.x,y:a.y,to:{x:b.x,y:b.y},c,w:w*reachScale(),lightning,l:lightning?lightningLife:.18})
+}
 function ring(a,r,c){if(a.fall){fx.push({x:a.x,y:a.y,seed:a.seed,size:r,impact:true,l:.65});return}fx.push({x:a.x,y:a.y,ring:r,c,l:.4})}
 function instantOdds(e,judgment){
  if(e.n===4||e.group||e.warden||e.dummy)return 0
@@ -3735,12 +3740,16 @@ g.restore()
 
 function flash(f){
 let {x,y,c,to,w}=f
-if(c=='#ffeb70'||c=='#fdf68d'){
+if(f.lightning){
+const fade=Math.min(1,f.l/(lightningLife-.035))
+g.globalAlpha=fade
 let dx=to.x-x,dy=to.y-y,n=Math.max(3,Math.ceil(Math.hypot(dx,dy)/7))
 g.beginPath();g.moveTo(x,y)
 for(let i=1;i<=n;i++){let a=x+dx*i/n+(i==n?0:Math.sin(i*49.6+x)*5+Math.sin(i*9.4+x)*3),b=y+dy*i/n+(i==n?0:Math.cos(i*13+y)*2);g.lineTo(a,b);if(i%5==2){let side=i%2?1:-1;g.lineTo(a+side*6,b+3);g.lineTo(a+side*5,b+7);g.lineTo(a+side*12,b+13);g.moveTo(a,b)}}
 for(let [col,width] of [['#876aff29',6],[c+'99',2.2],['#ffffec',.9]]){g.strokeStyle=col;g.lineWidth=width;g.stroke()}
-glow(to.x,to.y,12,c);star(to.x,to.y,8,'#fff')
+glow(to.x,to.y,12,c)
+g.globalAlpha=fade*fade
+star(to.x,to.y,8,'#fff')
 }else{
 seg(x,y,to.x,to.y,c+'35',w*2.7);seg(x,y,to.x,to.y,c,w);seg(x,y,to.x,to.y,'white',w*.35);star(to.x,to.y,6,c)
 }}

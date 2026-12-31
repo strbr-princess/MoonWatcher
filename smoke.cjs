@@ -101,6 +101,20 @@ await ev(()=>{
   draw()
  }
  enterLab()
+ for(const id of [1,25]){
+  enterLab()
+  labGrant(id,1,0);labSpawn(0);play()
+  p.x=50;tick(.01)
+  const bolt=fx.find(f=>f.lightning)
+  check(bolt&&bolt.l>.39,'lightning lifespan')
+  const total=en[0].total
+  for(let j=0;j<25;j++)tick(.01)
+  check(fx.includes(bolt)&&bolt.l<.2,'lingering lightning')
+  draw()
+  for(let j=0;j<18;j++)tick(.01)
+  check(!fx.includes(bolt)&&total===en[0].total,'fade without extra hits')
+ }
+ enterLab()
  const discovered=JSON.stringify(save.artifacts)
  for(let g=0;g<grades.length;g++){
   labArtifacts(g)
