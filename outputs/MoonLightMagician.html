@@ -1943,7 +1943,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.37'
+const GAME_VERSION='1.0.38'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3624,31 +3624,30 @@ function abyssArt(f,age,front){
  }
 }
 function ambushArt(f,age){
- const creep=darkEase(age/.16),strike=darkEase((age-.14)/.07),fade=darkEase((age-.25)/.21)
+ const approach=darkEase(age/.16),snap=darkEase((age-.135)/.065)
+ const fade=darkEase((age-.21)/.21)
  g.scale(f.side,1)
- g.globalAlpha*=darkEase((age+.025)/.13)*(1-fade)
- g.translate(33-10*creep-9*strike+fade*12,-2-5*creep+fade*6)
- // Torn hood and trailing cloak, lit only along the silhouette.
- path('M-5 -4 Q6 -9 16 0 L11 -1 Q18 6 29 2 Q24 10 9 7 L15 12 Q-4 9 -8 16 Q-2 7 -5 -4Z','#040510','#5951ae',.85)
- path('M0 -7 Q9 -12 22 -7 Q14 -7 12 -4 L24 -3 Q9 1 0 -2Z','#0a071c','#8874f0',.65)
- path('M-10 -9 Q-6 -20 6 -19 L12 -22 Q7 -18 8 -10 L6 -3 L-4 0 L-10 -3Z','#060513','#9377ee',.9)
- path('M-10 -9 L-4 -14 L5 -13 L-3 -10 L-5 -6Z','#393366')
- path('M-9 -8 L-4 -6 L-8 -5Z M-3 -6 L3 -9 L0 -5Z','#95ffff')
- seg(-6,-6,6,-8,'#78faff88',.7)
- g.save();g.translate(3,4);g.rotate(2.89*(1-strike)+.17)
- path('M4 3 Q-4 8 -13 2 L-13 -4 L-3 -3 L3 -6Z','#070516','#6654af',.9)
- path('M-12 3 L-17 2 L-19 -1 L-17 -5 L-13 -6 L-9 -3Z','#0b0820','#c3adff',.9)
- seg(-17,-2,-14,-3,'#877ee0',.9);g.restore()
- if(age>.16&&age<.33){
-  let u=(age-.16)/.17
-  g.globalAlpha*=1-u
-  path('M14 -21 Q-15 -27 -24 7 Q-10 -20 14 -21Z','#8e7cff')
-  path('M9 -21 Q-16 -24 -22 3 Q-12 -21 9 -21Z','#dcffff')
-  glow(-13,0,14,'#3ceeff');star(-13,0,16,'#fffecd',.48)
-  for(let j=0;j<7;j++){
-   let a=1.7+j*.49,r=6+13*u
-   seg(-13+Math.cos(a)*r,Math.sin(a)*r,-13+Math.cos(a)*(r+7),Math.sin(a)*(r+7),'#98ffff',1.2)
-  }
+ g.translate(0,-5)
+ g.globalAlpha*=darkEase((age+.01)/.1)*(1-fade)
+ // Successive ink trails lag behind the strike, then taper into smoke.
+ for(let j=3;j>=0;j--){
+  const u=darkEase((age-.135-j*.012)/.065)
+  const x=31-12*approach-23*u-6*fade
+  g.save()
+  g.translate(x+j*2,(j-1.5)*(2.4+3*fade)-2+3*u)
+  g.rotate(-.24+j*.13)
+  g.scale((.48+.55*u-.28*fade)*(1-j*.13),.88-.12*j)
+  g.globalAlpha*=1-.25*j
+  path('M-4 2 C8 -15 26 -3 44 -12 C28 2 13 -1 -4 2Z','#050415','#8362c955',.65)
+  path('M-4 2 Q4 -8 20 -6 Q6 -6 -4 2Z','#9564dc88')
+  path('M3 3 Q14 -2 30 -2 Q13 0 3 3Z','#51318c')
+  g.restore()
+ }
+ if(snap>0&&age<.31){
+  g.globalAlpha*=snap*(1-darkEase((age-.2)/.11))
+  path('M-12 5 Q-1 -14 28 -11 Q4 -9 -12 5Z','#c5a2ff')
+  star(1,-1,12,'#fff4ff',.51)
+  star(1,-1,7,'#c38aff',-.25)
  }
 }
 function darkArt(f,front){
@@ -3748,6 +3747,43 @@ function sunrise(){
  dot(x,y,r,'#ffad28');dot(x,y,r*.8,'#fff5ac');arc(x,y,r+2,'#ffde79',.6)
  g.restore()
 }
+function labBossBars(){
+ const bars=[],w=innerWidth,h=innerHeight,scale=w/W
+ for(const e of en){
+  if(e.n!==4||e.h<=0)continue
+  const cx=(X+e.x-p.x)*scale,cy=(Y+e.y-p.y)*scale
+  if(cx<0||cx>w||cy<0||cy>h)continue
+  let x=Math.max(58,Math.min(w-58,cx)),y=cy-30*scale-13
+  if(y<64)y=cy+30*scale+13
+  const blocked=(u,v)=>bars.some(b=>Math.abs(u-b.x)<114&&Math.abs(v-b.y)<26)||
+   (u>w-160&&v>h*.22-14&&v<h*.22+148)
+  if(blocked(x,y)){
+   let best=Infinity,ePos={x,y}
+   for(let u of [x,x-115,x+115])for(let v=y%26;v<h-16;v+=26){
+    if(u<58||u>w-58||v<54||blocked(u,v))continue
+    let cost=Math.hypot(u-cx,v-y)
+    if(cost<best){best=cost;ePos={x:u,y:v}}
+   }
+   x=ePos.x;y=ePos.y
+  }
+  bars.push({x,y,cx,cy,ratio:e.h/e.max,label:Math.ceil(e.h).toLocaleString()+' / '+Math.ceil(e.max).toLocaleString()})
+ }
+ return bars
+}
+function drawLabBossBars(){
+ const bars=labBossBars()
+ if(!bars.length)return
+ g.save();g.setTransform(c.width/innerWidth,0,0,c.height/innerHeight,0,0)
+ g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle'
+ for(let b of bars)seg(b.cx,b.cy,b.x,b.y,'#ff97ab77',1)
+ for(let {x,y,label,ratio} of bars){
+  g.fillStyle='#100d20ee';g.beginPath();g.roundRect(x-55,y-12,110,24,5);g.fill()
+  g.fillStyle='#fff4ed';g.fillText(label,x,y-3,102)
+  g.fillStyle='#533145';g.fillRect(x-50,y+5,100,4)
+  g.fillStyle='#ff536d';g.fillRect(x-50,y+5,100*ratio,4)
+ }
+ g.restore()
+}
 function draw(){
 ground();dangerArt()
 for(let f of fields)fieldArt(f)
@@ -3757,7 +3793,7 @@ visuals();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(true);siegeArt
 
 if(p.skills[2]||p.skills[6]||p.skills[12]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
-let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
+let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(lab&&state==='play')drawLabBossBars();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
 const fuse=$('liveFuse')
 fuse.hidden=!!lab?.race||state!=='play'||!p.tokens

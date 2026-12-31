@@ -113,6 +113,17 @@ await ev(()=>{
  }
  check(p.u[0]===7&&p.skills[0].branch===1&&p.skills[30].l===7,'lab skills')
  $('labEnemy').value=4;labSpawn(1);play()
+ const firstBoss=en[0]
+ check(labBossBars().length===1&&labBossBars()[0].ratio===1,'lab full boss HP')
+ damage(firstBoss,1000,true)
+ check(labBossBars()[0].ratio===firstBoss.h/firstBoss.max&&firstBoss.h<firstBoss.max,'lab boss damage')
+ const other=Object.assign(enemy(4,0),{x:firstBoss.x,y:firstBoss.y})
+ const bars=labBossBars()
+ check(bars.length===2&&(bars[0].x!==bars[1].x||bars[0].y!==bars[1].y),'separate HP bars')
+ draw()
+ damage(other,1e7,true)
+ en=en.filter(e=>e.h>0)
+ check(labBossBars().length===1&&state==='play','boss death keeps lab open')
  check(!$('labControls').hidden&&$('removeDummy').disabled,'lab target controls')
  p.x=12;p.y=-21
  $('addDummy').click()
