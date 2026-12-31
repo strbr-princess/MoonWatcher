@@ -579,6 +579,10 @@ try{let data=JSON.parse(localStorage.moonAtlasSave1);if([30,31].includes(data?.r
 function persist(){if(lab)return;try{localStorage.moonAtlasSave1=JSON.stringify(save)}catch{warning='저장 제한 · 이 창에서만 유지됩니다'}}
 function nameOf(i){return i<0||i===MISSILE?'매직 미사일 학파':schools[i][0]+'학자'}
 save.book??={};if(!save.directed){save.oldBook=save.book;save.book={};save.directed=true}save.claimed??={}
+if(save.book['8-29-3-3']===true){
+ save.book['8-29-3-1']=true
+ delete save.book['8-29-3-3']
+}
 save.ranks[MISSILE]??=1;save.unlocked??=[];if(!save.missileStart){save.unlocked=save.unlocked.filter(i=>i!==0);save.missileStart=true;}if(!save.unlocked.includes(MISSILE))save.unlocked.push(MISSILE);if(!Array.isArray(save.artifacts))save.artifacts=[];save.used??=[];save.sets??=[]
 const lands=[
 ['브로셀리앙의 시계 숲','멀린',15,'#88d8ff','#142236','시계바늘','시계판처럼 퍼지는 마법탄 사이로 이동하세요.'],
@@ -1943,7 +1947,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.39'
+const GAME_VERSION='1.0.40'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2465,7 +2469,8 @@ function ring(a,r,c){if(a.fall){fx.push({x:a.x,y:a.y,seed:a.seed,size:r,impact:t
 function instantOdds(e,judgment){
  if(e.n===4||e.group||e.warden||e.dummy)return 0
  const item=relicOdds(7)*(e.elite?.2:1)
- return judgment?.05+.95*item:item
+ const innate=judgment==='finisher'?.09:judgment?.05:0
+ return innate+(1-innate)*item
 }
 function hit(s,e,v,judgment=false){
 if(e.h<=0||p.retired[s.i])return
@@ -2637,6 +2642,28 @@ function extraCount(i){
  if(i===25)return 4
  return [1,5,8,11,12,21,30].includes(i)?3:0
 }
+// Each volley owns its targets. Recasts from relics start an independent sequence.
+function shadowVolley(s,targets,step=1,previous=[]){
+ const alive=previous.filter(e=>e.h>0&&isInRange(s,e))
+ const count=s.l+extraCount(8)
+ if(step<3){
+  for(let j=targets.length-1;j>=0&&alive.length<count;j--){
+   const e=targets[j]
+   if(needed(e)&&isInRange(s,e)&&!alive.includes(e))alive.push(e)
+  }
+ }
+ if(!alive.length)return false
+ for(const e of alive){
+  if(e.h<=0)continue
+  const strike=darkStrike(8,e,offset(e,-.7,16),offset(e,Math.PI-.7,16),color(s),4)
+  strike.step=step
+  hit(s,e,(14+s.l*4)*1.6,step===3?'finisher':false)
+ }
+ if(step===1||step===2&&s.link?.ok&&s.link.b===29){
+  delay.push({s,at:t+.24,step:step+1,previous:alive})
+ }
+ return true
+}
 function cast(s,targets){
 if(p.retired[s.i])return false
 let radius=reachOf(s),z=reachScale();let allTargets=targets.filter(e=>isInRange(s,e));targets=allTargets.filter(needed).sort((a,b)=>(a.incoming||0)-(b.incoming||0));if(!targets.length)return false
@@ -2660,7 +2687,8 @@ let e=fan?b:chooseShot(p,targets,k=='return'||k=='seek',k=='bomb'?'far':k=='snow
 if(!e){if(!j)return false;break}
 let dir=k=='nova'?T*j/count+t:fan?a+(j-(count-1)/2)*.12:aimAngle(p,e)
 shoot(s,p,dir,v*(k=='shard'?.58:1),{pierce:spec(s)&&[16,19,21,27].includes(s.i)||k=='blade'||k=='return',back:k=='return'||k=='blade'&&spec(s),home:k=='seek'?e:null,bomb:k=='bomb'})}break}
-case 'slash':case 'root':case 'judge':{
+case 'slash':if(spec(s))return shadowVolley(s,targets)
+case 'root':case 'judge':{
 let list=k=='slash'?[...targets].reverse():k=='judge'?[...targets].sort((a,b)=>a.h-b.h):[...targets]
 for(let j=0;j<n+extraCount(s.i)&&list.length;j++){let e=list.splice(k=='root'?Math.floor(R()*list.length):0,1)[0];if(!needed(e)){j--;continue}darkStrike(s.i,e,offset(e,-.7,16),offset(e,Math.PI-.7,16),c,4);hit(s,e,k=='judge'&&e.h<e.max*(boosted?.65:.5)?v*3:v*1.6,k==='judge')}break}
 case 'pool':case 'well':zone(b,38+4*n,3);break
@@ -2999,7 +3027,15 @@ if(sustained.has(schools[s.i][3])){
 }else startCooldown(s)
 if(s.link?.ok)ascCast(s)
 if(s.ev=='echo')delay.push({s,at:t+.25});if(hasRelic(7)&&((s.casts=(s.casts||0)+1)%4==0))delay.push({s,at:t+.45})}}
-delay=delay.filter(o=>{if(o.at>t)return true;cast(o.s,targets);return false})
+if(delay.length){
+ const queued=delay
+ delay=[]
+ for(const o of queued){
+  if(o.at>t)delay.push(o)
+  else if(o.step)shadowVolley(o.s,targets,o.step,o.previous)
+  else cast(o.s,targets)
+ }
+}
 for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
 if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5){
  if(s.link.b===18){
@@ -3624,6 +3660,24 @@ function abyssArt(f,age,front){
  }
 }
 function ambushArt(f,age){
+ if(f.step===3){
+  // An open, narrow crescent cuts across the neck and fades from the trailing end.
+  const u=darkEase(age/.105),v=darkEase((age-.09)/.19)
+  if(v>=1)return
+  g.scale(f.side,1)
+  g.globalAlpha*=1-v
+  const edge=new Path2D()
+  for(let j=0;j<=14;j++){
+   const q=v+(u-v)*j/14,x=21-43*q,y=-5+5*Math.sin(q*3.14)-2*q
+   if(j)edge.lineTo(x,y)
+   else edge.moveTo(x,y)
+  }
+  g.strokeStyle='#160a28';g.lineWidth=3.2;g.stroke(edge)
+  g.strokeStyle='#ce72ff';g.lineWidth=1.7;g.stroke(edge)
+  g.strokeStyle='#fff1ff';g.lineWidth=.65;g.stroke(edge)
+  return
+ }
+ if(f.step===2){g.translate(0,-7);g.scale(1,-.62)}
  // One open contour. The leading edge crosses the target, then the tail catches up.
  const lead=darkEase(age/.15)*.29+.71*darkEase((age-.13)/.075)
  const tail=darkEase((age-.155)/.22)
@@ -4109,7 +4163,7 @@ null,null,null,null,
 ['쌍둥이 운석','운석마다 옆에 작은 운석이 추가 낙하'],
 ['용오름','회오리 중심으로 적을 끌어당김'],
 ['귀검','관통검이 사거리 끝에서 돌아옴'],
-['잔상 베기','베인 적 뒤로 그림자 칼날 발사'],
+['잔상 베기','그림자 습격을 0.24초 간격으로 2회 연속 시전'],
 ['부식','독 안개에 맞은 적에게 3초간 지속 피해'],
 ['일광 분기','태양 광선 양쪽에 보조 광선 발사'],
 ['만월','달 조각의 귀환 경로가 폭발'],
@@ -4158,7 +4212,7 @@ if(!spec(s))return
 let i=s.i
 if(i==9)e.burnSource=s.i,e.burn=t+3
 if([4,11,13,20,22].includes(i))splash32(s,e,i===20?65:28,h*.55)
-if(i==8)shoot(null,e,angle(p,e),h*.8,{tint:color(s),pierce:true,source:i})
+
 if(i==15)zone32(s,e,24,.7,'meteor',25)
 if(i==25)zone32(s,e,23,1.1,'trail',22)
 if(i==29)zone32(s,e,39,1.3,'well',22)
@@ -4190,7 +4244,7 @@ const recipes=[
 [6,1,1,'천재지변','쌍둥이 운석이 떨어질 때마다 파편이 회오리를 이루고 중심으로 무너집니다.','첫 낙하는 0.55초, 두 번째는 0.77초 뒤입니다. 반경 45의 폭풍이 1.2초간 적을 모은 뒤 반경 24 안에 48 피해를 줍니다.'],
 [5,1,1,'성운의 눈','이동하는 회오리가 적을 끌어모으며 진행 방향에 운석을 부릅니다.','중심 반경의 1.3배 안에서 일반 적을 초당 115만큼 당깁니다. 0.18초마다 전방 18에 낙하를 예고하고 0.22초 뒤 반경 34를 타격합니다. 회오리가 소멸하면 0.36초 뒤 반경 46에 마지막 대형 운석이 떨어집니다.'],
 [0,1,1,'칠성검진','일곱 비검이 공전하다 적을 추적하고, 돌아온 검부터 다시 벼려집니다.','각 검은 5회까지 관통하며 공진석 장착 시 10회입니다. 추적과 접촉의 기본 피해는 27, 같은 검의 공전 재타격 간격은 0.32초입니다. 다른 적을 우선 추적하되 홀로 남은 적에게는 선회해 돌아갑니다. 귀환 후 검마다 따로 충전되며 꼬리 → 몸통 → 칼끝 순으로 빛납니다.'],
-[29,3,3,'무영 심판','먼 적부터 그림자를 베어 중력장에 가두고 약해진 적에게 일격을 더합니다.','최대 7명을 베고 참격의 80% 위력으로 잔영을 날립니다. 타격 후 체력이 45% 미만이면 참격의 2배를 추가로 가합니다. 반경 42의 장은 1.45초 유지됩니다. 추가타로 적을 쓰러뜨리면 반경 32에 참격의 50%가 번집니다. 부가 효과 간격 0.075초.'],
+[29,3,1,'무영 심판','그림자 습격을 두 번 연속 시전하고 세 번째 공격으로 적의 목을 가로지릅니다.','0.24초 간격으로 3회 타격합니다. 마지막 참격은 심연의 즉사 확률 5%에 4%p를 더해 대상마다 9% 확률로 즉사시킵니다. 특급과 보스는 즉사에 면역입니다.'],
 [13,1,2,'독가시 정원','독 안개에 붙잡힌 적의 발밑에서 가시가 점점 깊게 자랍니다.','반경 66의 독이 3초간 머물며 매 타격마다 0.7초간 묶습니다. 0.7초 안에 다시 맞으면 가시 피해가 6씩 올라 최대 30이 됩니다. 벗어나면 누적이 풀립니다. 부가 효과 간격 0.075초.'],
 [11,1,2,'일식의 수레','태양 광선이 갈라진 자리에서 초승달 두 개가 양쪽으로 벌어졌다 돌아옵니다.','중앙 광선은 양옆 광선의 2배 위력입니다. 초승달은 각각 63 피해로 관통하며 돌아설 때 타격 기록이 초기화돼 같은 적을 한 번 더 벱니다. 부가 효과 간격 0.14초.'],
 [10,2,1,'월식의 칼날','적을 통과한 달 조각이 비행 궤도와 직각으로 빛을 쏩니다.','달 조각은 최대 7개가 왕복합니다. 적중하면 반경 28에 타격의 55% 피해를 주고, 양옆 길이 100의 광선으로 각각 56 피해를 줍니다. 귀환 중에는 광선이 45° 기울어집니다. 부가 효과 간격 0.14초.'],
@@ -4257,11 +4311,7 @@ if(i==9){
  if(e.thorns){damage(e,e.thorns,false,s);line(offset(e,1.57,9),offset(e,-1.57,e.thorns*.6),c)}
 }
 if(i==14)e.lock=t+1.2
-if(i==8&&e.h<e.max*.45){
- line(offset(e,.7,18),offset(e,.7+Math.PI,18),c,3)
- damage(e,h*2,false,s)
- if(e.h<=0)splash32(s,e,32,h*.5,c)
-}
+if(i===8)return
 if((s.ascAt||0)>t)return
 s.ascAt=t+([10,11,16,24,19,3,21,27,29].includes(i)?.14:.075)
 switch(i){
@@ -4269,7 +4319,7 @@ case 1:{let o=e,count=0;for(let z of en.filter(z=>z!==e&&visibleEnemy(z)&&needed
 case 3:{let z=nextHome({x:e.x,y:e.y,l:110*reachScale()/280,seen:new Set([e])},en.filter(visibleEnemy));if(z)shoot(null,e,angle(e,z),50,{home:z,source:i,tint:c,seen:new Set([e])});break}
 case 5:break
 case 6:break
-case 8:zone32(s,e,42,1.45,'well',32);break
+
 case 10:fan32(s,e,2,63,a,1.6,true);break
 case 16:if(b===30){
  const nearby=en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<=110*reachScale()).sort((x,y)=>dist(x,e)-dist(y,e))

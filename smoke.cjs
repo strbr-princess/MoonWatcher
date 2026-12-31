@@ -57,6 +57,26 @@ await ev(()=>{
   check(en[0].total>0&&!fx.some(f=>f.sunk||f.fallen),'living target remains')
  }
  enterLab()
+ check(routeData(8).join()==='8,29,3,1'&&routeData(29).join()==='29,8,3,3','shadow recipes')
+ check(instantOdds({},'finisher')===.09&&instantOdds({n:4},'finisher')===0,'neck strike execution')
+ for(const combo of [false,true]){
+  enterLab()
+  labGrant(8,7,2)
+  if(combo)labAcquire(2,8,7)
+  labSpawn(0)
+  const dummy=en[0],skill=p.skills[8]
+  play()
+  tick(.01)
+  const first=dummy.total,cd=skill.cd
+  check(first>0&&delay.length===1&&cd>0,'first ambush')
+  for(let n=0;n<25;n++)tick(.01)
+  check(dummy.total===first*2&&skill.cd<cd,'second ambush')
+  for(let n=0;n<25;n++)tick(.01)
+  check(Math.abs(dummy.total-first*(combo?3:2))<1e-6&&!delay.length&&!fields.length&&!shots.length,'shadow sequence')
+  check(fx.some(o=>o.step===3)===combo,'finisher visual')
+  draw()
+ }
+ enterLab()
  const discovered=JSON.stringify(save.artifacts)
  for(let g=0;g<grades.length;g++){
   labArtifacts(g)
