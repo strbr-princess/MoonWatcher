@@ -1302,10 +1302,10 @@ return {timeGold,killGold,eliteGold,bossGold,total:timeGold+killGold+eliteGold+b
 function battleReport(pay,earned){
 let total=Object.values(p.ledger).reduce((a,b)=>a+b,0)
 function grid(title,head,rows){return '<h3>'+title+'</h3><table><thead><tr>'+head.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(k=>'<td>'+k+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
-let rows=Object.entries(p.ledger).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,Math.round(v).toLocaleString(),'<progress max="100" value="'+100*v/total+'"></progress>'+(100*v/total).toFixed(1)+'%'])
+let rows=Object.entries(p.ledger).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,Math.round(v).toLocaleString(),gameDps(v,scoredTime()),'<progress max="100" value="'+100*v/total+'"></progress>'+(100*v/total).toFixed(1)+'%'])
 let q=p.quest
 return grid('전투 기록',['마법사 · 전공','레벨','처치','정예','최고 기록'],[[mageName(save.mage)+' · '+nameOf(save.main),p.lv,kills,p.elites,best]])+
-grid('피해 기여도 · 총 '+Math.round(total).toLocaleString(),['공격','유효 피해','비율'],rows.length?rows:[['피해 없음',0,'0%']])+
+grid('피해 기여도 · 총 '+Math.round(total).toLocaleString(),['공격','유효 피해','DPS','비율'],rows.length?rows:[['피해 없음',0,0,'0%']])+
 grid('골드 +'+(pay.total+p.foundGold+q.gold+q.firstGold+q.repeatGold)+' · 잔액 '+save.gold,['항목','골드','항목','골드'],[['생존',pay.timeGold,'처치',pay.killGold],['정예',pay.eliteGold,'보스',pay.bossGold],['습득',p.foundGold,'일일 과제',q.gold],['칭호',q.firstGold,'반복',q.repeatGold]])+
 grid('보석',['하급','중급','상급','환산','사용'],[[...p.grades,p.collected,p.collected-p.wallet]])+
 grid('수집 및 성장',['항목','내역'],[['학파 카드',earned.map(i=>schools[i][0]+' +1')],['해금',p.newSchools.map(i=>schools[i][0])],['칭호',q.titles],['합성',p.bonds.map(b=>b.title+(b.ok?' (공식)':' (비공식)'))],['스킬',Object.values(p.skills).map(s=>schools[s.i][1]+' '+s.l+(s.ev?' ('+(s.i?effects[s.ev]:orbits[s.ev-1])[0]+')':''))],['패시브',passive.flatMap(([a],i)=>p.u[i]?[a+' '+p.u[i]]:[])],['유물',p.relics.map(i=>relics[i][1])],['아티팩트',p.arts.map(a=>a.name)]].map(([k,v])=>[k,v.join(' · ')||'—']))
@@ -1711,7 +1711,7 @@ function labPanel(){
  <button onclick="labSpawn(1)">적 소환</button><button onclick="labSpawn(10)">10마리</button></div>
  <div><button onclick="labSpawn(0)">불사 타겟 소환</button><button class="ghost" onclick="labClear()">모두 제거</button></div>
  <p id="labNote" role="status">무적 · 타겟 기준 HP 2,000 · 적 ${en.length}마리</p>
- <div><button onclick="raceStart()">30초 데미지 레이스</button></div><small>기존 적 제거 · 3초 뒤 퍼펫 소환 · 1배속</small><br>
+ <div><button onclick="raceStart()">30초 데미지 레이스</button></div><small>기존 적 제거 · 3초 뒤 퍼펫 소환 · 게임 시간 기준 DPS</small><br>
  <button class="ghost" onclick="leaveLab()">나가기</button><button onclick="play()">실험 시작 ▶</button>
  </section>`)
  $('labSkill').value=lab.skill
@@ -1758,7 +1758,7 @@ function labSpawn(count){
  for(let j=0;j<(count||1);j++){
   let e=enemy(n,Math.min(105,X*.65,Y*.65))
   if(!count){
-   Object.assign(e,offset(p,-Math.PI/2+en.filter(o=>o.dummy).length*2.4,Math.min(50*reachScale(),Y*.65)),{dummy:true,h:2000,max:2000,r:12,total:0})
+   Object.assign(e,offset(p,-Math.PI/2+en.filter(o=>o.dummy).length*2.4,Math.min(50*reachScale(),Y*.65)),{dummy:true,spawnTime:t,h:2000,max:2000,r:12,total:0})
    for(let k of ['x','y']){
     const fixed=e[k]
     Object.defineProperty(e,k,{get:()=>fixed,set:()=>{}})
@@ -1772,13 +1772,16 @@ function labClear(){
  en=[];hazards=[];shots=shots.filter(o=>!o.bad)
  if($('labNote'))$('labNote').textContent='필드의 모든 적과 타겟 제거 완료'
 }
+function gameDps(value,seconds){
+ return seconds>0?Math.round(value/seconds).toLocaleString():'0'
+}
 function dummyArt(e){
  let {x,y}=e
  dot(x,y,12,e.hit>0?'#fff':'#29254c')
  for(let r of [4,8,12])arc(x,y,r,'#ffaf63',1.6)
  g.save();g.textAlign='center';g.font='bold 9px sans-serif'
  g.fillStyle='#a4ffef'
- g.fillText('누적 '+Math.round(e.total)+' · DPS '+Math.round(e.total/Math.max(1,t-e.first||0)),x,y-18)
+ g.fillText('누적 '+Math.round(e.total)+' · DPS '+gameDps(e.total,t-e.spawnTime),x,y-18)
  g.restore()
 }
 function raceStart(){
@@ -1789,7 +1792,7 @@ function raceStart(){
   p.skills[i]={i,l,ev,branch,link,cd:0,heal:0}
   if(link)link.next=0
  }
- lab.race={start:t+3,damage:{}}
+ lab.race={start:t+3,damage:{},pace:speedRun}
  speedRun=1
  $('pace').textContent='1×'
  last=performance.now()
@@ -1800,7 +1803,10 @@ function raceStep(){
  if(!r.target&&t>=r.start-1e-8){
   labSpawn(0)
   r.target=en[0]
-  r.start=t
+  r.start=r.target.spawnTime
+  speedRun=r.pace
+  $('pace').textContent=speedRun+'×'
+  $('pace').hidden=false
  }
  if(r.target&&t-r.start>=30-1e-8)return raceEnd()
  let label=r.target?'측정 중 '+Math.ceil(30-t+r.start)+'초':'준비 '+Math.ceil(r.start-t)+'초'
@@ -1808,6 +1814,7 @@ function raceStep(){
 }
 function raceEnd(){
  let {start,damage,target}=lab.race,elapsed=Math.max(0,Math.min(30,t-start))
+ if(!target){speedRun=lab.race.pace;$('pace').textContent=speedRun+'×'}
  lab.race=null
  labClear()
  if(!target)return labPanel()
@@ -1815,14 +1822,14 @@ function raceEnd(){
  let num=n=>Math.round(n).toLocaleString()
  panel('paused',`<section class="labBox"><small>달빛 실험실　·　${elapsed>=29.999999?'측정 완료':'중도 종료'}</small>
  <h2>30초 데미지 레이스</h2>
- <p>${elapsed.toFixed(2)}초　·　총 피해 ${num(total)}</p>
- <table><thead><tr><th>스킬</th><th>피해량</th><th>초당 피해</th><th>비중</th></tr></thead>
- <tbody>${rows.map(([name,v])=>`<tr><td>${name}</td><td>${num(v)}</td><td>${num(v/(elapsed||1))}</td><td>${(100*v/total).toFixed(1)}%</td></tr>`).join('')}</tbody></table>
+ <p>게임 시간 ${elapsed.toFixed(2)}초 · 총 피해 ${num(total)} · DPS ${gameDps(total,elapsed)}</p>
+ <table><thead><tr><th>스킬</th><th>피해량</th><th>DPS</th><th>비중</th></tr></thead>
+ <tbody>${rows.map(([name,v])=>`<tr><td>${name}</td><td>${num(v)}</td><td>${gameDps(v,elapsed)}</td><td>${(100*v/total).toFixed(1)}%</td></tr>`).join('')}</tbody></table>
  ${rows.length?'':'<p>퍼펫에 명중한 공격이 없습니다.</p>'}
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.30'
+const GAME_VERSION='1.0.31'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2921,7 +2928,7 @@ function damage(e,v,fixed=false,src=null){v=finalPower(e,v,fixed)
 if(e.h>0&&v>0){
 let id=src?.i??src,key=typeof id==='number'?(src?.link?.ok||p.skills[id]?.link?.ok?(src?.link?.title||p.skills[id]?.link?.title||recipes[id][3]):schools[id][1]):id||'기타'
 if(e.dummy){
- e.first??=t;e.total+=v;e.hit=.08
+ e.total+=v;e.hit=.08
  if(lab?.race?.target===e){
   let scores=lab.race.damage
   scores[key]=(scores[key]||0)+v
@@ -3519,7 +3526,7 @@ if(unlockNotice.open){
 }
 let d=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(now,last);if((['menu','prep','setup','journal','presets','dex','shop','atlas','mages','tasks'].includes(state)))sky(now/1000);else{d*=speedRun;while(!unlockNotice.open&&d>0&&state=='play'){tick(Math.min(d,.016));d-=.016}draw()}requestAnimationFrame(frame)}
 let speedRun=1
-function speedUp(){if(lab?.race)return;if(state!=='play')return;const v=[1,1.5,3,6,10];speedRun=v[(v.indexOf(speedRun)+1)%v.length];$('pace').textContent=speedRun+'×';$('pace').blur()}
+function speedUp(){if(lab?.race&&!lab.race.target)return;if(state!=='play')return;const v=[1,1.5,3,6,10];speedRun=v[(v.indexOf(speedRun)+1)%v.length];$('pace').textContent=speedRun+'×';$('pace').blur()}
 function newRun(){
 speedRun=p.auto?10:1;$('pace').textContent=speedRun+'×'
 Object.assign(p,{stones:new Set(),mods:Array(catalog.length).fill(0),gemClock:Infinity,starClock:Infinity,barrier:0,coldAt:0,soulCount:0,chests:[],arts:[],market:0,traders:[],nextRegion:32,nextGuard:75,nextHunter:120,compass:0})

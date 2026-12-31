@@ -8,6 +8,18 @@ await ev(()=>{
  const check=(v,msg)=>{if(!v)throw Error(msg)}
  const snapshot=JSON.stringify(save),disk=localStorage.moonAtlasSave1
  enterLab()
+ speedRun=10
+ raceStart()
+ for(let i=0;i<188;i++)tick(.016)
+ check(speedRun===10&&lab.race.target,'race speed')
+ for(let i=0;i<20;i++)tick(.016)
+ damage(en[0],160,true,30)
+ speedUp()
+ for(let i=0;i<20;i++)tick(.016)
+ check(speedRun===1&&gameDps(en[0].total,t-en[0].spawnTime)==='250','live game DPS')
+ toggle()
+ check(ui.querySelector('tbody td:nth-child(3)').textContent==='250'&&ui.innerText.includes('DPS 250'),'game DPS after speed change')
+ labPanel()
  labLevel(10)
  check(p.lv===11,'lab level')
  for(let i of [30,0,PASS]){
