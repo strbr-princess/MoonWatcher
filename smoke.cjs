@@ -34,6 +34,11 @@ await ev(()=>{
  $('labBtn').click()
  check($('labLv'),'lab settings separate')
  enterLab()
+ check(instantOdds({},true)===.05&&instantOdds({},false)===0,'innate judgment')
+ check([{n:4},{group:{}},{warden:true},{dummy:true}].every(e=>!instantOdds(e,true)),'judgment immunity')
+ grantRelic(17)
+ check(Math.abs(instantOdds({},true)-.0975)<1e-9,'independent item roll')
+ enterLab()
  for(const i of [8,29]){
   enterLab()
   labGrant(i,1,0)
