@@ -191,7 +191,12 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 .labBox button,.labBox select,#labBtn{margin:3px;padding:9px;font:bold 14px sans-serif;border-radius:7px}
 .labBox select,#labBtn{color:#a5f5eb;background:#162842;border:1px solid #609999}
 .labBox p{margin:6px;color:#98ecda;font-size:13px}.labBox table{width:100%;font-size:13px;margin:12px auto}
-#labBtn{position:fixed;right:2%;top:22%;z-index:5}
+#labControls{position:fixed;right:2%;top:22%;z-index:5;display:grid;gap:5px}
+#labControls[hidden],#labControls button[hidden]{display:none}
+#labControls button{margin:0;min-height:40px;touch-action:manipulation}
+#labControls .targetBtn{padding:7px;font:bold 13px sans-serif;border:1px solid currentColor;border-radius:7px;background:#102139ec;color:#90f4d6;box-shadow:none}
+#labControls #removeDummy{color:#ffb4a4}
+#labControls button:disabled{opacity:.5}
 @media(max-width:390px){.cloudActions button{font-size:10px;padding:5px}.labBox{padding:8px}}
 .labBook .nav{margin-top:8px}.labBook p{font-size:13px}.labBook .tcg{margin:0;white-space:normal;touch-action:pan-y;justify-content:flex-start;align-items:stretch;height:auto;min-width:0}
 .labBook .tcg>*{flex-shrink:0}.labBook .tcg>.painting,.labBook .tcg>.fusionPainting{width:100%;margin:0}
@@ -208,7 +213,11 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 .labBook{max-width:100%;box-sizing:border-box}
 .labBook .labGrades{display:flex;gap:4px;flex-wrap:wrap}
 .labBook .labGrades button{font-size:13px;padding:8px;margin:0;flex:1;white-space:nowrap}
-</style><button id=labBtn hidden onclick="toggle()">실험실 설정</button><button id=liveFuse hidden class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0;z-index:4" onclick="openFusion()"></button><button id=liveAuto hidden aria-label="자동 모드" aria-pressed="false" onclick="toggleAuto()">자동 꺼짐</button><button id=pace title="배속 변경 (F)" hidden onclick="speedUp()">1×</button><canvas></canvas><div id=hud hidden></div><button id=pause hidden>Ⅱ</button><div id=ui></div>
+</style><div id=labControls hidden>
+<button id=labBtn onclick="toggle()">실험실 설정</button>
+<button class=targetBtn id=addDummy onclick="labSpawn(0)">＋ 타겟 생성</button>
+<button class=targetBtn id=removeDummy onclick="removeLabTarget()">－ 타겟 제거</button>
+</div><button id=liveFuse hidden class="mini fuse" style="position:fixed;right:2%;bottom:3%;margin:0;z-index:4" onclick="openFusion()"></button><button id=liveAuto hidden aria-label="자동 모드" aria-pressed="false" onclick="toggleAuto()">자동 꺼짐</button><button id=pace title="배속 변경 (F)" hidden onclick="speedUp()">1×</button><canvas></canvas><div id=hud hidden></div><button id=pause hidden>Ⅱ</button><div id=ui></div>
 <style>
 .sheet .autoMode{display:inline-flex;align-items:center;gap:7px;color:#ffdb83;cursor:pointer;padding:6px 10px;font-size:15px}
 .sheet .autoMode input{min-width:0;width:18px;height:18px;accent-color:#ffcc71;margin:0;flex:none}
@@ -507,7 +516,9 @@ ui.addEventListener('click',event=>{
  }
 },true)
 function panel(s,html){
- $('labBtn').hidden=!lab||s!=='play'
+ $('labControls').hidden=!lab||s!=='play'
+ $('addDummy').hidden=$('removeDummy').hidden=!!lab?.race
+ if(lab&&s==='play')$('removeDummy').disabled=!en.some(e=>e.dummy)
  $('labBtn').textContent=lab?.race?'준비 3초 · 중단':'실험실 설정'
 $('liveFuse').hidden=true;refreshAuto(s==='play');$('pace').hidden=s!='play'||!!lab?.race;rack.hidden=true;let changeScene=(state=='menu')!=(s=='menu');state=s;if(changeScene)resize();ui.className=s=='menu'||s=='play'?'':'dark';ui.innerHTML=html;pause.hidden=s!='play';hud.hidden=['menu','prep','setup','journal','presets','dex','shop','atlas','mages','tasks'].includes(s);stick=null}
 const schools=[
@@ -1719,7 +1730,7 @@ function labPanel(){
   <hr>
  <div><select id="labEnemy" aria-label="적 유형">${opts([[1,'일반'],[2,'추격자'],[3,'중장갑'],[4,'지역 보스']])}</select>
  <button onclick="labSpawn(1)">적 소환</button><button onclick="labSpawn(10)">10마리</button></div>
- <div><button onclick="labSpawn(0)">불사 타겟 소환</button><button class="ghost" onclick="labClear()">모두 제거</button></div>
+ <div><button class="ghost" onclick="labClear()">필드 전체 비우기</button><small>불사 타겟은 전투 화면에서 생성·제거</small></div>
  <p id="labNote" role="status">무적 · 타겟 기준 HP 2,000 · 적 ${en.length}마리</p>
  <div><button onclick="raceStart()">30초 데미지 레이스</button></div><small>기존 적 제거 · 3초 뒤 퍼펫 소환 · 게임 시간 기준 DPS</small><br>
  <button class="ghost" onclick="leaveLab()">나가기</button><button onclick="play()">실험 시작 ▶</button>
@@ -1845,12 +1856,23 @@ function labGrant(i,l,j){
   }
  }
 }
+function removeLabTarget(){
+ if(!lab||lab.race||state!=='play')return
+ let target=null
+ for(const e of en)if(e.dummy&&(!target||dist(p,e)<dist(p,target)))target=e
+ if(!target)return
+ target.h=0
+ en=en.filter(e=>e!==target)
+ $('removeDummy').disabled=!en.some(e=>e.dummy)
+ ring(target,16,'#ffb4a4')
+}
 function labSpawn(count){
  let n=count?+$('labEnemy').value:1
  for(let j=0;j<(count||1);j++){
   let e=enemy(n,Math.min(105,X*.65,Y*.65))
   if(!count){
-   Object.assign(e,offset(p,-Math.PI/2+en.filter(o=>o.dummy).length*2.4,Math.min(50*reachScale(),Y*.65)),{dummy:true,spawnTime:t,h:2000,max:2000,r:12,total:0})
+   Object.assign(e,lab.race?offset(p,-Math.PI/2,Math.min(50*reachScale(),Y*.65)):{x:p.x,y:p.y},{dummy:true,spawnTime:t,h:2000,max:2000,r:12,total:0})
+   if(!lab.race)$('removeDummy').disabled=false
    for(let k of ['x','y']){
     const fixed=e[k]
     Object.defineProperty(e,k,{get:()=>fixed,set:()=>{}})
@@ -1921,7 +1943,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.33'
+const GAME_VERSION='1.0.34'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2419,7 +2441,7 @@ c.onpointercancel=c.onpointerup=c.onlostpointercapture=e=>{
  if(stick?.id===e.pointerId)stick=null
 }
 // Secondary fingers don't generate a native click while steering.
-for(const button of [pause,$('pace'),$('liveAuto'),$('liveFuse')]){
+for(const button of [pause,$('pace'),$('liveAuto'),$('liveFuse'),$('labBtn'),$('addDummy'),$('removeDummy')]){
  button.addEventListener('pointerup',e=>{
   if(e.pointerType==='touch'&&!e.isPrimary&&state==='play'&&button.contains(document.elementFromPoint(e.clientX,e.clientY)))button.click()
  })

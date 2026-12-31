@@ -75,14 +75,26 @@ await ev(()=>{
   labAcquire(i>=PASS?1:0,i,7)
  }
  check(p.u[0]===7&&p.skills[0].branch===1&&p.skills[30].l===7,'lab skills')
- $('labEnemy').value=4;labSpawn(1);labSpawn(0)
+ $('labEnemy').value=4;labSpawn(1);play()
+ check(!$('labControls').hidden&&$('removeDummy').disabled,'lab target controls')
+ p.x=12;p.y=-21
+ $('addDummy').click()
+ check(en[1].x===12&&en[1].y===-21,'target at player')
+ p.x=90
+ $('addDummy').click()
+ p.x=20
+ $('removeDummy').click()
+ check(en.length===2&&en[0].n===4&&en[1].x===90,'remove nearest only')
+ $('removeDummy').click()
+ check(en.length===1&&$('removeDummy').disabled,'last dummy removed')
+ $('addDummy').click()
  damage(en[1],999999,true)
  check(en.length===2&&en[1].h===2000,'dummy survives')
  raceStart()
  for(let i=0;i<180;i++)tick(.016)
  check(!en.length,'countdown')
  for(let i=0;i<100;i++)tick(.016)
- check(en.length===1&&en[0].dummy,'race puppet')
+ check(en.length===1&&en[0].dummy&&dist(en[0],p)>0&&$('addDummy').hidden&&$('removeDummy').hidden,'race puppet')
  toggle()
  check(ui.innerText.includes('중도 종료'),'race cancel')
  raceStart()
