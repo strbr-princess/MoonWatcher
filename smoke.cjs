@@ -832,6 +832,13 @@ await ev(()=>{
  check(save.claimed['2-32'],'direction reward')
  save.unlocked=schools.map((_,i)=>i)
  check(cardPool().every(activeSchool)&&!openSchool(2),'archived schools')
+ const previousUsed=save.used
+ save.used=[29]
+ dex(1)
+ check(ui.querySelector('.tcg h3')?.textContent==='심연','abyss skill title')
+ save.used=previousUsed
+ dex(2)
+ check(ui.innerText.includes('주력 심연 3번')&&ui.innerText.includes('보조 심연 1번'),'abyss recipe labels')
  p.roster=[5,6,18];p.skills={};p.retired={};p.tokens=1
  for(const i of p.roster)p.skills[i]={i,l:7,branch:1,ev:variants[i][0],cd:0}
  play();openFusion()

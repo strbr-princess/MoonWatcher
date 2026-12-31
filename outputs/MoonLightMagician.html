@@ -551,7 +551,7 @@ const schools=[
 ['혜성','혜성 꼬리','가장 먼 적에게 폭발탄 +1발','bomb','#ffb998'],
 ['서리','고드름 비','무작위 적을 노리는 둔화 화살 +1발','snow','#9aeaff'],
 ['룬','십자 봉인','적의 위치에 교차하는 룬 광선','cross','#ff8ade'],
-['심연','심판','처형 타격 +1회 · 대상마다 즉사 5%','judge','#ce81ff']
+['심연','심연','처형 타격 +1회 · 대상마다 즉사 5%','judge','#ce81ff']
 ]
 schools.push(['매직 미사일','매직 미사일','가까운 적에게 마력탄 발사 · 4·7레벨에 탄 수 증가','missile','#94e6ff'])
 const MISSILE=30,PASS=31,PASSIVE_MAX=7
@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.41'
+const GAME_VERSION='1.0.42'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2303,7 +2303,7 @@ panel('paused',`<div class="sheet pauseSheet"><div class=row><strong>일시 정�
 ${table('패시브',['이름','레벨','누적 효과'],pass)}
 ${table('아티팩트',['등급 · 이름','상태','효과'],loot.concat(p.arts.map(a=>[grades[a.g]+' · '+a.name,a.g!==4||p.skills[a.id]?'적용':p.retired[a.id]?'합성 소멸':'습득 대기',a.desc])))}
 ${table('특수 요정 · 처치당 '+(hasRelic(6)?'0.8':'0.4')+'%',['요정','출현 / 획득','효과'],fair)}
-<p>행운 +${fmt(luck()*100)}% · 레벨업 선택지 +1 확률 ${fmt(Math.min(1,luck())*100)}% · 쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 아이템 즉사 ${fmt(relicOdds(7)*100)}%${p.skills[29]?" · 심판 즉사 "+fmt(instantOdds({},true)*100)+"%":""} · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
+<p>행운 +${fmt(luck()*100)}% · 레벨업 선택지 +1 확률 ${fmt(Math.min(1,luck())*100)}% · 쿨타임 감소 ${fmt(100*(1-hasteFactor()))}% · 아이템 즉사 ${fmt(relicOdds(7)*100)}%${p.skills[29]?" · 심연 즉사 "+fmt(instantOdds({},true)*100)+"%":""} · 처치 폭발 ${fmt(relicOdds(8)*100)}% · 회피 ${fmt(p.mods[10]*100)}%<br>가장자리 화살표의 숫자는 캐릭터부터 상자·요정·상인까지의 직선거리입니다. 스킬 사거리와 같은 단위입니다.<br>요정은 22초 동안 머무르며 공격에 닿으면 0.5초간 멈춥니다. 요정의 등불 · 특급 보상 후보 ${p.lampOffers}회 · ${hasRelic(6)?"보유 중":"미보유"}<br>${mapStage===1?'전방위 대공세 3분 / 8분 / 13분 · 특급 웨이브 5분 / 10분 · 상인과 지역 마법사 15분':'전방위 대공세 3분부터 5분 간격 · 마지막 28분 30초<br>특급 웨이브 5분 간격 · 20분은 중간보스와 수축 자기장 · 상인 15분 / 27분 등장 · 직접 접근 시 거래 · 지역 마법사 30분'}<br>보석은 가까이 접근하거나 수집의 요정으로 획득합니다. 남은 보석은 전투 종료 시 소멸합니다.</p></div>
 <div class=row><span class=tag>F 배속 변경　·　P / Esc 계속하기　·　M 효과음</span>${fuseButton()}</div></div>`)
 }
 function toggle(){if(state==='tasks'){exitTasks();return}if(state=='play')pausePanel();else if(state=='paused')play()}
