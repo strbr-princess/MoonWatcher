@@ -1943,7 +1943,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.38'
+const GAME_VERSION='1.0.39'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3624,31 +3624,22 @@ function abyssArt(f,age,front){
  }
 }
 function ambushArt(f,age){
- const approach=darkEase(age/.16),snap=darkEase((age-.135)/.065)
- const fade=darkEase((age-.21)/.21)
+ // One open contour. The leading edge crosses the target, then the tail catches up.
+ const lead=darkEase(age/.15)*.29+.71*darkEase((age-.13)/.075)
+ const tail=darkEase((age-.155)/.22)
+ if(tail>=1)return
  g.scale(f.side,1)
- g.translate(0,-5)
- g.globalAlpha*=darkEase((age+.01)/.1)*(1-fade)
- // Successive ink trails lag behind the strike, then taper into smoke.
- for(let j=3;j>=0;j--){
-  const u=darkEase((age-.135-j*.012)/.065)
-  const x=31-12*approach-23*u-6*fade
-  g.save()
-  g.translate(x+j*2,(j-1.5)*(2.4+3*fade)-2+3*u)
-  g.rotate(-.24+j*.13)
-  g.scale((.48+.55*u-.28*fade)*(1-j*.13),.88-.12*j)
-  g.globalAlpha*=1-.25*j
-  path('M-4 2 C8 -15 26 -3 44 -12 C28 2 13 -1 -4 2Z','#050415','#8362c955',.65)
-  path('M-4 2 Q4 -8 20 -6 Q6 -6 -4 2Z','#9564dc88')
-  path('M3 3 Q14 -2 30 -2 Q13 0 3 3Z','#51318c')
-  g.restore()
+ g.globalAlpha*=darkEase(age/.08)*(1-darkEase((age-.205)/.17))
+ const trace=new Path2D()
+ for(let j=0;j<=16;j++){
+  const u=tail+(lead-tail)*j/16
+  const x=37-46*u,y=-2-10*Math.sin(u*Math.PI*.92)
+  if(j)trace.lineTo(x,y)
+  else trace.moveTo(x,y)
  }
- if(snap>0&&age<.31){
-  g.globalAlpha*=snap*(1-darkEase((age-.2)/.11))
-  path('M-12 5 Q-1 -14 28 -11 Q4 -9 -12 5Z','#c5a2ff')
-  star(1,-1,12,'#fff4ff',.51)
-  star(1,-1,7,'#c38aff',-.25)
- }
+ g.strokeStyle='#040210';g.lineWidth=2;g.stroke(trace)
+ g.translate(0,-.9)
+ g.strokeStyle='#ad91ddaa';g.lineWidth=.62;g.stroke(trace)
 }
 function darkArt(f,front){
  if(f.dark===8&&!front)return
