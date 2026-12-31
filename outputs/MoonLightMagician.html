@@ -559,7 +559,7 @@ function atlas(selected=mapStage){
 if(!canVisit(selected))return
 let [name,mage,id,c,bg,spell,desc]=lands[selected-1],done=selected<=save.cleared
 panel('atlas',`<div class="sheet atlas"><div class=row><strong>지역 선택</strong><button class=ghost onclick="menu()">처음으로</button></div>
-<p>${bossTime(selected)/60}분을 버티고 지역의 마법사를 쓰러뜨리면 다음 지역과 전용 학파가 열립니다.</p>
+<p>${bossTime(selected)/60}분을 버티고 지역의 마법사를 쓰러뜨리면 지역을 클리어합니다.</p>
 <div class=landGrid><div class=places>${lands.slice(0,save.cleared+1).map(([n,,,,],i)=>`<button onclick="atlas(${i+1})" class="${selected==i+1?'chosen':'ghost'}">${i<save.cleared?'✓':'◇'}　${n}</button>`).join('')}</div>
 <article style="--sky:${c};--night:${bg}">
 <svg viewBox="0 0 500 158"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="${bg}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
@@ -570,7 +570,7 @@ ${Array.from({length:48},(_,k)=>`<circle fill="#fff4da" cx="${(k*103+selected*7)
 <path d="M0 120 L63 60 L102 94 L137 74 L205 121 L275 132 L348 90 L394 102 L450 51 L500 114 V158H0Z" fill="${bg}" opacity=".58"/>
 ${Array.from({length:65},(_,k)=>`<path d="M-12 0L0 -54L12 0Z" transform="translate(${k*8} 158) scale(1 ${.32+Math.abs(32-k)/44+(k*selected*17%13)/26})" fill="${bg}"/>`).join('')}</svg>
 <h2>${name}</h2>${selected>=4?"<div class=title44>Lv.10 시작 · 추가 선택 10회 · 중급 보석 10개</div>":""}<strong>${mage}　·　${spell}</strong><p>${desc}</p><div class=tag>${regionText(selected)}</div>
-<div class=tag>${done?'격파 완료 · '+nameOf(id)+' 해금':'첫 격파 보상　??? 학파'}　·　희귀 드롭 ${goldValue(selected)}골드</div>
+<div class=tag>${activeSchool(id)?(done?'격파 완료 · '+nameOf(id)+' 해금':'첫 격파 보상　??? 학파'):done?'격파 완료':selected===10?'마지막 지역':'첫 격파 시 다음 지역 해금'}　·　희귀 드롭 ${goldValue(selected)}골드</div>
 <button onclick="visit(${selected})">이 지역 출전 준비 ▶</button></article></div></div>`)
 }
 const autoStages=new Set()
@@ -583,7 +583,7 @@ function clearLand(){
 if(mapStage!==save.cleared+1||!canVisit(mapStage))return ''
 let id=land()[2]
 save.cleared=mapStage
-if(!openSchool(id)){save.unlocked.push(id);save.ranks[id]=Math.max(1,save.ranks[id]);p.newSchools.push(id);announceSchools([id])}
+if(activeSchool(id)&&!openSchool(id)){save.unlocked.push(id);save.ranks[id]=Math.max(1,save.ranks[id]);p.newSchools.push(id);announceSchools([id])}
 return mapStage==10?'모든 지역 정복':'새 지역 해금　'+lands[mapStage][0]
 }
 function bossArt(e){
@@ -730,7 +730,12 @@ g.restore()
 }
 }
 
-const openSchool=i=>save.unlocked.includes(i)
+// IDs remain stable for archived research, presets and previous saves.
+const activeSchools=[0,7,1,25,30,16,10,11,8,29,18,6,5]
+const activeSchool=i=>activeSchools.includes(i)
+const openSchool=i=>activeSchool(i)&&save.unlocked.includes(i)
+const knownSchools=()=>activeSchools.filter(openSchool)
+const schoolNumber=i=>String(activeSchools.indexOf(i)+1).padStart(2,'0')
 const allowed=openSchool
 const limit=()=>Math.min(7,save.unlocked.filter(allowed).length)
 const canMajor=i=>openSchool(i)&&(i===MISSILE||save.ranks[i]>=3)
@@ -778,12 +783,14 @@ const objectives=[
  ['유물 5개를 보유하고 지역 마법사 처치',['유물',5,()=>p.relics.length-(p.skip?.relics||0)],['보스 격파',1,()=>Number(!!boss&&boss.h<=0)]]
 ]
 const paths={8:[7,2],9:[4,3],10:[2,1],12:[5,2],13:[12,1],14:[22,2],15:[4,1],16:[4,2],17:[5,3],18:[6,1],19:[11,3],20:[9,1],21:[3,2],23:[2,3],24:[7,1],25:[1,2],26:[5,1],27:[4,3],29:[28,2]}
+// Replace prerequisites that currently belong to inactive schools.
+Object.assign(paths,{10:[1,1],16:[30,2],29:[8,2]})
 const MAX_UNLOCK=2
 function goalText(i){
 let k0=bossIndex(i);if(k0>=0)return canVisit(k0+1)?lands[k0][0]+' · '+lands[k0][1]+' 격파':'미발견 지역의 마법사 격파'
 if(!paths[i])return objectives[i][0]
 let [k,l]=paths[i]
-return (openSchool(k)?schools[k][1]:'도감 '+String(k+1).padStart(2,'0')+'번 스킬')+' '+l+'번 진화 · '+objectives[i][0]
+return (openSchool(k)?schools[k][1]:'도감 '+schoolNumber(k)+'번 스킬')+' '+l+'번 진화 · '+objectives[i][0]
 }
 function hasGoalBranch(i){
  const [k,branch]=paths[i]
@@ -803,7 +810,7 @@ function goalScore(goals,values){
  return goals.reduce((sum,[,target],k)=>sum+(values[k]||0)/target,0)/goals.length
 }
 function recordGoal(i){
- if(openSchool(i)||p.warp||p.warpRewards)return
+ if(!activeSchool(i)||openSchool(i)||p.warp||p.warpRewards)return
  const goals=schoolGoals(i),best=save.schoolBest??={}
  const values=goals.map(([,n,get])=>Math.min(n,Math.max(0,Math.floor(get()||0))))
  if(goalScore(goals,values)>goalScore(goals,best[i]||[]))best[i]=values
@@ -837,11 +844,12 @@ function announceSchools(ids){
    row.innerHTML=`<strong style="color:${color}">${school} 학파</strong><p>${skill}</p>`
    list.append(row)
  }
- const fresh=unlockedRoutes().filter(([i,j])=>ids.includes(i)||ids.includes(j))
+ const fresh=unlockedRoutes().filter(id=>ids.includes(primary(id))||ids.includes(recipes[id][0]))
  if(fresh.length){
   if(!list.querySelector('.routeNews'))list.insertAdjacentHTML('beforeend','<h2>✦ 공식조합 발견 ✦</h2>')
-  for(const [i,j,a,b] of fresh){
-   if(!list.querySelector('[data-route="'+i+'"]'))list.insertAdjacentHTML('beforeend',`<div class="routeNews" data-route="${i}">${recipes[i][3]}<small>주력 ${schools[i][0]} ${a}번 + 보조 ${schools[j][0]} ${b}번</small></div>`)
+  for(const id of fresh){
+   const [i,j,a,b]=routeData(id)
+   if(!list.querySelector('[data-route="'+id+'"]'))list.insertAdjacentHTML('beforeend',`<div class="routeNews" data-route="${id}">${recipes[id][3]}<small>주력 ${schools[i][0]} ${a}번 + 보조 ${schools[j][0]} ${b}번</small></div>`)
   }
  }
  keys={};stick=null
@@ -850,7 +858,7 @@ function announceSchools(ids){
 }
 function progress(){
 if(p.warp||p.warpRewards)return
-if(save.unlocked.length==schools.length)return
+if(activeSchools.every(openSchool))return
 while(p.recent.length&&p.recent[0]<t-5)p.recent.shift()
 if(p.recent.length&&!openSchool(17)){
  const branch=Number(hasGoalBranch(17)),count=Math.min(25,p.recent.length)
@@ -861,7 +869,7 @@ if(p.recent.length&&!openSchool(17)){
 if(p.newSchools.length>=MAX_UNLOCK)return
 let got=[]
 for(let i=0;i<MISSILE&&p.newSchools.length+got.length<MAX_UNLOCK;i++){
-if(openSchool(i)||bossIndex(i)>=0)continue
+if(!activeSchool(i)||openSchool(i)||bossIndex(i)>=0)continue
 if(paths[i]&&!hasGoalBranch(i))continue
 if(objectives[i].every((goal,k)=>!k||goal[2]()>=goal[1])){got.push(i);save.unlocked.push(i);save.ranks[i]=Math.max(1,save.ranks[i])}
 }
@@ -891,7 +899,7 @@ roster=[save.main,...roster.filter(i=>i!=save.main&&allowed(i))].slice(0,7)
 function setup(){normalizeRoster()
 let scroll=document.querySelector('.roster')?.scrollTop||0,n=limit()
 panel('setup',`<div class=sheet><div class=row><strong>출전 학파　<span style="color:#84ffdb">${roster.length} / ${n}</span></strong><div class=nav><button class=ghost onclick="prep()">학파 연구</button><button class=ghost onclick="presets()">프리셋</button><button class=ghost onclick="dex()">도감</button></div></div>
-<div class=row style="margin:7px 0"><button class=ghost onclick="atlas()">지역 변경 · ${land()[0]}</button><button class=ghost onclick="mages(false)"><img class=mageMini src="${magePortrait(save.mage)}" alt="">마법사 · ${mageName(save.mage)}</button></div><div id=synergy>${synergyText()}</div><div class="row startSkill"><label>전공　<select id="mainSelect" onchange="major(+this.value,true)">${[MISSILE,...save.unlocked.filter(i=>i!=MISSILE&&save.ranks[i]>=3)].map(i=>`<option value="${i}" ${i==save.main?'selected':''}>${schools[i][0]}</option>`).join('')}</select></label><span class=tag>${save.main==MISSILE?'견습 기본 학파 · 다른 학파는 연구 3단계부터 선택':'시작 스킬 '+schools[save.main][1]+' Lv.1 · 다른 출전 학파는 레벨업으로 습득'}</span></div><p>${n==7?'학파를 정확히 7개 선택하세요.':'편성 가능한 학파를 모두 선택하세요. 7개부터는 7개만 편성합니다.'} ★ 전공 스킬만 Lv.1로 시작합니다. 나머지는 레벨업 후보입니다.</p>
+<div class=row style="margin:7px 0"><button class=ghost onclick="atlas()">지역 변경 · ${land()[0]}</button><button class=ghost onclick="mages(false)"><img class=mageMini src="${magePortrait(save.mage)}" alt="">마법사 · ${mageName(save.mage)}</button></div><div id=synergy>${synergyText()}</div><div class="row startSkill"><label>전공　<select id="mainSelect" onchange="major(+this.value,true)">${[MISSILE,...knownSchools().filter(i=>i!=MISSILE&&save.ranks[i]>=3)].map(i=>`<option value="${i}" ${i==save.main?'selected':''}>${schools[i][0]}</option>`).join('')}</select></label><span class=tag>${save.main==MISSILE?'견습 기본 학파 · 다른 학파는 연구 3단계부터 선택':'시작 스킬 '+schools[save.main][1]+' Lv.1 · 다른 출전 학파는 레벨업으로 습득'}</span></div><p>${n==7?'학파를 정확히 7개 선택하세요.':'편성 가능한 학파를 모두 선택하세요. 7개부터는 7개만 편성합니다.'} ★ 전공 스킬만 Lv.1로 시작합니다. 나머지는 레벨업 후보입니다.</p>
 
 ${routeBanner()}<div class="grid roster">${schools.map(([name,skill,,,c],i)=>!openSchool(i)?'':`<button class="${roster.includes(i)?'sel':''} ${routeBranch(i)?'guidedRoute':''}" onclick="selectSchool(${i})" ${i==save.main||roster.length==n&&!roster.includes(i)?'disabled':''}><span style="color:${c}">${i==save.main?'★':roster.includes(i)?'✓':'◇'} ${name}</span><div class=tag>${skill}${routeBranch(i)?' · 진화 '+routeBranch(i)+'번':''}</div></button>`).join('')}</div>
 <article><div class=row><span class=tag>${roster.map(i=>schools[i][0]).join(' · ')||'학파를 선택하세요'}</span><button class=ghost onclick="clearTeam()">편성 초기화</button></div></article>
@@ -903,7 +911,7 @@ panel('presets',`<div class=sheet><div class=row><strong>학파 프리셋</stron
 <p>현재 편성　${roster.map(i=>schools[i][0]).join(' · ')||'선택한 학파가 없습니다'}</p>
 <form onsubmit="event.preventDefault();storeTeam(${edit})" class=row><input id=teamname maxlength=24 placeholder="프리셋 이름" autocomplete=off value="${edit<0?'':safeName(save.sets[edit].name)}"><button ${!roster.length&&edit<0?'disabled':''}>${edit<0?'현재 편성 저장':'변경 저장'}</button>${edit<0?'':'<button type=button class=ghost onclick="presets()">취소</button>'}</form>
 <p id=feedback class=tag>${warning||'저장하면 학파와 전공을 함께 기억합니다. 불러온 후 부족한 자리는 추가로 선택하세요.'}</p>
-<div class=books>${save.sets.map((set,j)=>`<article><strong>${safeName(set.name)}</strong><p>${set.ids.map(i=>openSchool(i)?(set.main==i?'★ ':'')+schools[i][0]:'???').join(' · ')}</p><div class=nav>${remove==j?`<button onclick="save.sets.splice(${j},1);persist();presets()">삭제 확정</button><button class=ghost onclick="presets()">취소</button>`:`<button onclick="loadTeam(${j})">불러오기</button><button class=ghost onclick="presets(${j})">이름 변경</button><button class=ghost onclick="presets(-1,${j})">삭제</button>`}</div></article>`).join('')||'<article>아직 저장한 프리셋이 없습니다.</article>'}</div></div>`)
+<div class=books>${save.sets.map((set,j)=>`<article><strong>${safeName(set.name)}</strong><p>${set.ids.filter(activeSchool).map(i=>openSchool(i)?(set.main==i?'★ ':'')+schools[i][0]:'???').join(' · ')}</p><div class=nav>${remove==j?`<button onclick="save.sets.splice(${j},1);persist();presets()">삭제 확정</button><button class=ghost onclick="presets()">취소</button>`:`<button onclick="loadTeam(${j})">불러오기</button><button class=ghost onclick="presets(${j})">이름 변경</button><button class=ghost onclick="presets(-1,${j})">삭제</button>`}</div></article>`).join('')||'<article>아직 저장한 프리셋이 없습니다.</article>'}</div></div>`)
 if(edit>=0)$('teamname').select()
 }
 function storeTeam(edit){
@@ -957,7 +965,7 @@ function tile(sheet,id,cls=''){
  return '<div aria-hidden="true" class="painting '+sheet+' '+cls+'" style="--tile-x:'+x+'%;--tile-y:'+y+'%"></div>'
 }
 function art(i,j,mode){
- if(mode===2)return '<div class="fusionPainting">'+evoArt(i,recipes[i][1]-1,'')+evoArt(j,recipes[i][2]-1,'')+'</div>'
+ if(mode===2)return '<div class="fusionPainting">'+evoArt(primary(i),recipes[i][1]-1,'')+evoArt(j,recipes[i][2]-1,'')+'</div>'
  return tile('spellArt',i)
 }
 function treasureArt(g,id){
@@ -971,14 +979,13 @@ function treasureArt(g,id){
  }
  return tile(sheet,index,'artifactArt grade'+g+(id<0?' undiscovered':''))
 }
-// Each primary school has one official recipe. Unlocking it does not count as crafting it.
 function unlockedRoutes(){
- return recipes.flatMap(([j,a,b],i)=>openSchool(i)&&openSchool(j)?[[i,j,a,b]]:[])
+ return activeRecipes.filter(id=>openSchool(primary(id))&&openSchool(recipes[id][0]))
 }
 function currentRoute(){
- const i=save.route
- if(!Number.isInteger(i)||!recipes[i]||!openSchool(i)||!openSchool(recipes[i][0]))return null
- return [i,...recipes[i].slice(0,3)]
+ const id=save.route
+ if(!activeRecipes.includes(id)||!openSchool(primary(id))||!openSchool(recipes[id][0]))return null
+ return routeData(id)
 }
 function routeBranch(i,battle=false){
  const route=currentRoute()
@@ -1032,10 +1039,10 @@ function autoCombine(){
 }
 function routeLabel(i){
  const [j,a,b]=recipes[i]
- return '주력 '+schools[i][1]+' '+a+'번 · '+evName(i,a)+'<br>보조 '+schools[j][1]+' '+b+'번 · '+evName(j,b)
+ return '주력 '+schools[primary(i)][1]+' '+a+'번 · '+evName(primary(i),a)+'<br>보조 '+schools[j][1]+' '+b+'번 · '+evName(j,b)
 }
 function chooseRoute(i){
- if(!unlockedRoutes().some(r=>r[0]===i))return
+ if(!unlockedRoutes().includes(i))return
  if(save.route===i)delete save.route
  else save.route=i
  persist()
@@ -1048,10 +1055,11 @@ function routeBanner(){
  const route=currentRoute()
  if(!route)return ''
  const [i,j,a,b]=route
- return `<div class="row routeBanner"><span>★ ${recipes[i][3]}　주력 ${schools[i][0]} ${a}번 → 보조 ${schools[j][0]} ${b}번　${[i,j].every(k=>roster.includes(k))?mapStage<=save.cleared?'자동 모드에서 스킬·아티팩트 우선 선택 및 자동 합성':'편성 완료':'두 학파를 편성하세요'}</span><button class=ghost onclick="chooseRoute(${i})">진로 해제</button></div>`
+ return `<div class="row routeBanner"><span>★ ${recipes[save.route][3]}　주력 ${schools[i][0]} ${a}번 → 보조 ${schools[j][0]} ${b}번　${[i,j].every(k=>roster.includes(k))?mapStage<=save.cleared?'자동 모드에서 스킬·아티팩트 우선 선택 및 자동 합성':'편성 완료':'두 학파를 편성하세요'}</span><button class=ghost onclick="chooseRoute(${save.route})">진로 해제</button></div>`
 }
-function routeCard(i,j,a,b){
- const selected=save.route===i,crafted=save.book[[i,j,a,b].join('-')]
+function routeCard(i){
+ const [j,a,b]=recipes[i]
+ const selected=save.route===i,crafted=save.book[routeData(i).join('-')]
  return `<section class="tcg recipeCard ${selected?'guidedRoute':''}" style="--accent:#ffda83">
  <header><span>${selected?'★ 진로':'✦ 공식 조합'}</span><span>${crafted?'합성 완료':'미합성'}</span></header>
  ${art(i,j,2)}<h3>${recipes[i][3]}</h3><p>${routeLabel(i)}</p><div class=bottom>${recipes[i][4]}<details><summary>전투 상세 · 기본 수치</summary>${recipes[i][5]}</details></div>
@@ -1059,44 +1067,47 @@ function routeCard(i,j,a,b){
  ${crafted?rewardButton(2,i):'<small>첫 합성 후 ◈ 30 골드</small>'}</section>`
 }
 function matchesRecipe(i,j){
- const [sub,a,b]=recipes[i]
- return j===sub&&p.skills[i]?.branch===a&&p.skills[j]?.branch===b
+ const id=recipeFor(i,j)
+ return id!==undefined&&p.skills[i]?.branch===recipes[id][1]&&p.skills[j]?.branch===recipes[id][2]
 }
 function readyRoutes(){
  const ready=new Set(available().map(s=>s.i))
- return [...ready].filter(i=>ready.has(recipes[i][0])&&matchesRecipe(i,recipes[i][0]))
+ return activeRecipes.filter(id=>{
+  const i=primary(id),j=recipes[id][0]
+  return ready.has(i)&&ready.has(j)&&matchesRecipe(i,j)
+ })
 }
 function selectRecipe(i){
  if(state!=='fusion'||!readyRoutes().includes(i))return
- pair=[i,recipes[i][0]]
+ pair=[primary(i),recipes[i][0]]
  fusionScreen()
 }
 function readyCards(){
  const ids=readyRoutes()
  if(!ids.length)return ''
  return '<p>지금 가능한 공식 조합 · 카드를 선택하면 주력과 보조가 채워집니다.</p><div class="readyRecipes">'+ids.map(i=>{
-  const j=recipes[i][0],selected=pair[0]===i&&pair[1]===j
+  const j=recipes[i][0],selected=pair[0]===primary(i)&&pair[1]===j
   return `<button class="readyCard ${selected?'guidedRoute':''}" aria-pressed="${selected}" onclick="selectRecipe(${i})">${art(i,j,2)}<div><strong>${save.route===i?'★ ':''}${recipes[i][3]}</strong><div class=tag>${routeLabel(i)}</div></div></button>`
  }).join('')+'</div>'
 }
 function dex(tab=0){
-let wins=unlockedRoutes(),used=save.used.filter(openSchool),items=tab==2?wins:schools.map((_,i)=>[i]).filter(([i])=>!tab||used.includes(i))
+let wins=unlockedRoutes(),used=save.used.filter(openSchool),items=tab==2?wins.map(id=>[id]):activeSchools.map(i=>[i]).filter(([i])=>!tab||used.includes(i))
 panel('dex',`<div class="sheet gallery"><div class=row><strong>달빛 도감 · ◈ ${save.gold}　<span class=tag>한 전투 기준 · 일반 해금 최대 2개 · 보스 보상 별도</span></strong><div class=nav><button class=ghost onclick="journal()">합성 기록</button><button class=ghost onclick="setup()">출전 준비</button><button class=ghost onclick="menu()">처음으로</button></div></div>
-<div class=nav style="margin:14px 0">${['학파 '+save.unlocked.length+' / 31','사용한 스킬 '+used.length+' / 31','공식 조합 '+wins.length+' / 31','아티팩트 '+save.artifacts.length+' / '+(catalog.length*3+relics.length+schools.length)].map((s,k)=>`<button class="${tab==k?'':'ghost'}" onclick="dex(${k})">${s}</button>`).join('')}</div>
+<div class=nav style="margin:14px 0">${['학파 '+knownSchools().length+' / 13','사용한 스킬 '+used.length+' / 13','공식 조합 '+wins.length+' / 16','아티팩트 '+save.artifacts.filter(k=>visibleItem(...k.split("-").map(Number))).length+' / '+(catalog.length*3+relics.length-1+activeSchools.length)].map((s,k)=>`<button class="${tab==k?'':'ghost'}" onclick="dex(${k})">${s}</button>`).join('')}</div>
 <div class=collection>${tab===3?artifactPages():items.map(([i,j,a,b])=>{
 if(tab===2)return routeCard(i,j,a,b)
-if(!openSchool(i))return `<section class="tcg secret"><div>✧</div><h3>???</h3><span>${String(i+1).padStart(2,'0')}　해금 조건</span><p>${goalText(i)}</p>${goalMeter(i)}</section>`
+if(!openSchool(i))return `<section class="tcg secret"><div>✧</div><h3>???</h3><span>${schoolNumber(i)}　해금 조건</span><p>${goalText(i)}</p>${goalMeter(i)}</section>`
 let s=schools[i]
-return `<section class=tcg style="--accent:${tab==2?'#ffd27d':s[4]}"><header><span>${['학파','스킬','✦ 초월'][tab]}</span><span>${tab==2?'★ ★ ★':String(i+1).padStart(2,'0')}</span></header>${art(i,j,tab)}<h3>${tab==0?nameOf(i):tab==1?s[1]:recipes[i][3]}</h3><p>${tab==0?lore[i]:tab==1?s[2]:s[1]+' '+a+'번 · '+evName(i,a)+'<br>'+schools[j][1]+' '+b+'번 · '+evName(j,b)}</p><div class=bottom>${tab==0?'연구 '+save.ranks[i]+' / 5 · 카드 '+save.cards[i]+'장':tab==1?nameOf(i):recipes[i][4]}</div>${rewardButton(tab,i)}</section>`
+return `<section class=tcg style="--accent:${tab==2?'#ffd27d':s[4]}"><header><span>${['학파','스킬','✦ 초월'][tab]}</span><span>${tab==2?'★ ★ ★':schoolNumber(i)}</span></header>${art(i,j,tab)}<h3>${tab==0?nameOf(i):tab==1?s[1]:recipes[i][3]}</h3><p>${tab==0?lore[i]:tab==1?s[2]:s[1]+' '+a+'번 · '+evName(i,a)+'<br>'+schools[j][1]+' '+b+'번 · '+evName(j,b)}</p><div class=bottom>${tab==0?'연구 '+save.ranks[i]+' / 5 · 카드 '+save.cards[i]+'장':tab==1?nameOf(i):recipes[i][4]}</div>${rewardButton(tab,i)}</section>`
 }).join('')}</div>${tab===3?"<small>전투에서 획득한 등급만 기록됩니다. 시간가속 보상은 제외됩니다.</small>":!items.length?'<article>'+(tab==1?'전투에서 실제로 발동한 학파 스킬이 이곳에 기록됩니다.':'주력과 보조 학파를 모두 해금하면 공식 조합이 공개됩니다.')+'</article>':''}</div>`)
 }
 
 
 const evName=(i,b)=>i?effects[variants[i][b-1]][0]:orbits[b-1][0]
-function previousBook(){let list=Object.entries(save.oldBook||{});panel("journal",`<div class=sheet><div class=row><strong>이전 규칙의 합성 기록</strong><button onclick="journal()">돌아가기</button></div><article style="overflow:auto;max-height:60vh">${list.map(([key,v])=>{let [a,b,x,y]=key.split("-").map(Number);return "<p>"+(v?"✦ 공식":"비공식")+" · "+schools[a][0]+" "+x+"번 + "+schools[b][0]+" "+y+"번</p>"}).join("")}</article></div>`)}
+function previousBook(){let list=Object.entries(save.oldBook||{}).filter(([k])=>k.split('-').slice(0,2).map(Number).every(openSchool));panel("journal",`<div class=sheet><div class=row><strong>이전 규칙의 합성 기록</strong><button onclick="journal()">돌아가기</button></div><article style="overflow:auto;max-height:60vh">${list.map(([key,v])=>{let [a,b,x,y]=key.split("-").map(Number);return "<p>"+(v?"✦ 공식":"비공식")+" · "+schools[a][0]+" "+x+"번 + "+schools[b][0]+" "+y+"번</p>"}).join("")}</article></div>`)}
 function journal(){
 let list=visibleRecipes().reverse()
-panel('journal',`<div class=sheet><div class=row><strong>합성 기록　공식 ${list.filter(a=>a[1]).length} / 31</strong>${Object.keys(save.oldBook||{}).length?'<button class=ghost onclick="previousBook()">구 기록</button>':''}<button onclick="dex(2)">도감으로</button></div><p>직접 시도한 진화 조합만 기록됩니다. 주력과 보조의 순서, 양쪽 진화에 따라 공식 판정이 달라집니다. 첫 스킬만 남으며 두 번째 스킬은 보조 특성으로 바뀝니다.</p><article style="max-height:55vh;overflow:auto">${list.map(([key,v])=>{let [a,b,i,j]=key.split('-').map(Number);return `<p><strong style="color:${v?'#ffd470':'#9db7e9'}">${v?'✦ 공식':'비공식'}</strong>　${schools[a][0]} 진화 ${i} ${evName(a,i)}　＋　${schools[b][0]} 진화 ${j} ${evName(b,j)}</p>`}).join('')||'<p>아직 시도한 합성이 없습니다.</p>'}</article></div>`)
+panel('journal',`<div class=sheet><div class=row><strong>합성 기록　공식 ${list.filter(a=>a[1]).length} / 16</strong>${Object.keys(save.oldBook||{}).length?'<button class=ghost onclick="previousBook()">구 기록</button>':''}<button onclick="dex(2)">도감으로</button></div><p>직접 시도한 진화 조합만 기록됩니다. 주력과 보조의 순서, 양쪽 진화에 따라 공식 판정이 달라집니다. 첫 스킬만 남으며 두 번째 스킬은 보조 특성으로 바뀝니다.</p><article style="max-height:55vh;overflow:auto">${list.map(([key,v])=>{let [a,b,i,j]=key.split('-').map(Number);return `<p><strong style="color:${v?'#ffd470':'#9db7e9'}">${v?'✦ 공식':'비공식'}</strong>　${schools[a][0]} 진화 ${i} ${evName(a,i)}　＋　${schools[b][0]} 진화 ${j} ${evName(b,j)}</p>`}).join('')||'<p>아직 시도한 합성이 없습니다.</p>'}</article></div>`)
 }
 const available=()=>Object.values(p.skills).filter(s=>s.l>=7&&s.ev&&!s.link)
 let fromFusion='',pair=[]
@@ -1117,7 +1128,7 @@ function fusionPreview(){
 if(pair.length!=2)return '첫 번째 스킬만 남습니다. 두 번째 스킬은 보조 특성으로 바뀌며 전공과 마법사 보너스를 잃습니다.'
 let [a,b]=pair
 let note=b==save.main?' · '+schools[b][0]+' 전공'+(synced(b)?' 및 시너지':'')+' 종료':a==save.main?' · 전공'+(synced(a)?' 및 시너지':'')+' 유지':''
-if(matchesRecipe(a,b))return recipes[a][3]+" · "+recipes[a][4]+note;return schools[a][1]+' 유지 + '+traits[b]+' 보조 발동<br>'+schools[b][1]+' 소멸'+note
+if(matchesRecipe(a,b)){const r=recipes[recipeFor(a,b)];return r[3]+" · "+r[4]+note}return schools[a][1]+' 유지 + '+traits[b]+' 보조 발동<br>'+schools[b][1]+' 소멸'+note
 }
 function fusionScreen(){
 let label=i=>schools[i][0]+' · '+evName(i,p.skills[i].branch)
@@ -1130,7 +1141,7 @@ ${readyCards()}<p>진화한 스킬 두 개를 순서대로 선택하세요. 한 
 }
 function choosePart(i){if(pair.includes(i))pair=pair.filter(x=>x!=i);else if(pair.length<2)pair.push(i);fusionScreen()}
 function returnFusion(){if(fromFusion=='up')showLevel();else if(fromFusion=='paused'){play();toggle()}else play()}
-function officialCode(a,b){let [sub,x,y]=recipes[a];return sub===b?(x-1)*3+y-1:-1}
+function officialCode(a,b){const r=recipes[recipeFor(a,b)];return r?(r[1]-1)*3+r[2]-1:-1}
 
 
 
@@ -1140,10 +1151,10 @@ if(state!='fusion'||!p.tokens||pair.length!=2||new Set(pair).size!=2||pair.some(
 applyFusion(p.skills[pair[0]],p.skills[pair[1]],false)
 }
 function applyFusion(a,b,automatic){
-let ok=matchesRecipe(a.i,b.i)
+let ok=matchesRecipe(a.i,b.i),recipe=recipeFor(a.i,b.i)
 let recipeKey=[a.i,b.i,a.branch,b.branch].join('-'),firstDay=ok&&!save.book[recipeKey]?dayData().date:null;save.book[recipeKey]=ok;persist();p.tokens--;protectChoice()
-let bond={a:a.i,b:b.i,firstDay,ok,next:0,title:ok?recipes[a.i][3]:schools[a.i][1]+' · '+traits[b.i]+(ok?' ✦':'')}
-let extra=ok?recipes[a.i][4]:fusionPreview()
+let bond={a:a.i,b:b.i,firstDay,ok,recipe,next:0,title:ok?recipes[recipe][3]:schools[a.i][1]+' · '+traits[b.i]+(ok?' ✦':'')}
+let extra=ok?recipes[recipe][4]:fusionPreview()
 if(ok){fields=fields.filter(f=>f.s!==a);shots=shots.filter(o=>o.s!==a);delay=delay.filter(o=>o.s!==a);a.cd=0;a.casting=false;a.units=[];a.chorus=[]}a.link=bond;p.bonds.push(bond);syncTasks(true)
 p.retired[b.i]={i:b.i,l:b.l,branch:b.branch,ev:b.ev}
 delete p.skills[b.i]
@@ -1184,7 +1195,7 @@ save.cards??=Array(31).fill(0);save.cards[MISSILE]??=0
 for(let id of save.unlocked)save.ranks[id]=Math.max(1,save.ranks[id])
 
 function goldValue(stage){return Math.min(1000,100*Math.max(1,stage))}
-function cardPool(){return save.unlocked.filter(i=>save.ranks[i]<5)}
+function cardPool(){return knownSchools().filter(i=>save.ranks[i]<5)}
 const mageNames='아스텔 볼트 이그니스 리리 네베 로카 제피르 시온 녹스 베나 솔 라니아 테라 실바 오르비스 템포 루체 피코 마레 세레나 루벨 모라 폴라 칼데라 미라 리온 코멧 유키 에다 니힐 견습마법사'.split(' ')
 const MAGE_PRICE=1000
 save.owned??=[];if(!save.owned.includes(MISSILE))save.owned.push(MISSILE);save.mage??=MISSILE
@@ -1203,7 +1214,7 @@ if(i<0)return '전공과 같은 학파의 마법사를 선택하면 시너지가
 return (synced(i)?'✦ 시너지 발동':'전공 불일치')+'　'+schools[i][0]+' · '+schools[i][1]+' 피해 +25% · '+mageEffect(i)
 }
 function mages(buy=true){
-let ids=save.unlocked.filter(i=>buy?i!=MISSILE&&save.ranks[i]==5:save.owned.includes(i))
+let ids=knownSchools().filter(i=>buy?i!=MISSILE&&save.ranks[i]==5:save.owned.includes(i))
 panel('mages',`<div class="sheet gallery"><div class=row><strong>${buy?'마법사 계약':'출전 마법사'}</strong><span style="color:#ffdb80">${save.gold} 골드</span><div class=nav><button class=ghost onclick="${buy?'shop()':'mages(true)'}">${buy?'카드 상점':'마법사 상점'}</button><button onclick="setup()">출전 준비</button></div></div>
 <p>학파를 5단계까지 연구하면 전용 마법사와 계약할 수 있습니다. 전공과 일치하면 전용 스킬의 피해가 25% 증가하고 명중 시 아래 추가 효과가 발동합니다.</p>
 <div class=nav><button class=ghost onclick="prep()">학파 연구</button>${buy?'':'<button class=ghost onclick="equip(-1)">견습마법사 선택</button>'}</div>
@@ -1541,7 +1552,7 @@ function researchCard(j,active){
 }
 function prep(i=focus,bonus=0){if(!openSchool(i))i=MISSILE;
 focus=i;let r=save.ranks[i],cost=priceGold[r],cards=priceCards[r],s=schools[i],prev=document.querySelector('.studyGrid')?.scrollTop
-panel('prep',`<div class="sheet academy"><div class=row><strong>마법 학회　<small>${save.unlocked.length} / 31</small></strong><span style="color:#ffd370">◈ ${save.gold} 골드</span><button class=ghost onclick="shop()">카드 상점</button><button class=ghost onclick="menu()">처음으로</button></div>
+panel('prep',`<div class="sheet academy"><div class=row><strong>마법 학회　<small>${knownSchools().length} / 13</small></strong><span style="color:#ffd370">◈ ${save.gold} 골드</span><button class=ghost onclick="shop()">카드 상점</button><button class=ghost onclick="menu()">처음으로</button></div>
 <p>${bonus?"<strong>업적 보상 +"+bonus+"골드</strong>　":""}7레벨 스킬마다 전투 종료 시 카드 1장 · 전공 조건 · 매직 미사일 1단계 / 그 외 3단계 ${warning} <button class=ghost onclick="dex()">도감</button></p>
 <div class="grid studyGrid">${schools.map((_,j)=>openSchool(j)?researchCard(j,j===i):'').join('')}</div>
 <article><div class=row><strong style="color:${s[4]}">${nameOf(i)}　${r} / 5</strong><span>${s[1]}</span></div>
@@ -1574,12 +1585,12 @@ function validSnapshot(data){
    !Array.isArray(s.sets)||!s.sets.every(o=>typeof o?.name==='string'&&ids(o.ids)&&school(o.main))||
    !flags(s.claimed)||!entries(s.book,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-[123]-[123]$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i))))return false
  if(!s.unlocked.includes(30)||!s.unlocked.includes(s.main)||!s.owned.includes(s.mage)||
-    (s.route!=null&&!school(s.route))||(s.warps!=null&&!n(s.warps))||
+    (s.route!=null&&!(n(s.route)&&s.route<37))||(s.warps!=null&&!n(s.warps))||
     (s.schoolBest!=null&&!entries(s.schoolBest,(row,k)=>school(+k)&&Array.isArray(row)&&row.length<=3&&row.every(n)))||
     !Array.isArray(s.artifacts)||!s.artifacts.every(k=>typeof k==='string'&&/^[0-4]-\d{1,2}$/.test(k))||
     (s.oldBook!=null&&!entries(s.oldBook,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-\d+-\d+$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i)))))return false
  const d=s.daily,f=s.feats
- return !!(date(d?.date)&&(!d.paid?.fusion||school(d.result))&&nums(d.goals)&&nums(d.values)&&flags(d.paid)&&
+ return !!(date(d?.date)&&(!d.paid?.fusion||n(d.result)&&d.result<37)&&nums(d.goals)&&nums(d.values)&&flags(d.paid)&&
    nums(f?.stats)&&entries(f.dates,date)&&flags(f.titlePaid)&&nums(f.repeatPaid)&&
    (f.title==null||n(f.title)&&f.title<milestones.length))
 }
@@ -1642,7 +1653,7 @@ function cloudMenu(mode){
  if(!CLOUD_API){status.textContent='클라우드 서버 연결 전입니다. 이 기기의 자동 저장은 계속됩니다.';field.disabled=send.disabled=true}
  box.showModal()
 }
-const GAME_VERSION='1.0.28'
+const GAME_VERSION='1.0.29'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -1944,7 +1955,7 @@ let e=chooseShot(p,targets,through)
 if(!e)break
 const guided=spec(s)
 shoot(s,p,aimAngle(p,e),missileDamage(s.l),{pierce:through,remaining:through?3:1,home:guided?e:null,
- ...(through&&guided?{chainMissile:true,l:2.4*reachScale(),trail:[]}:{}),tint:s.link?.ok?'#ff7832':'#ffdb79'})
+ ...(through&&guided?{chainMissile:true,l:2.4*reachScale(),trail:[]}:{}),tint:s.link?.ok?'#94fffa':'#ffdb79'})
 p.bolts++;fired++
 if(hasRelic(2)&&p.bolts%5==0){
 let list=targets.filter(needed)
@@ -1963,7 +1974,7 @@ let details=(skillCardText[schools[i][3]]||schools[i][2])+(ev?'<br><b>'+ev[0]+'<
 if(i===0&&s.link?.ok)details='배치 위성 '+satelliteTotal(s)+'개'
 if(i===7&&resonant(7))details=details.replace('35%','40%')
 if(i===2&&s.link?.ok)details="전방위 용의 숨결 · 지속 "+fmt(duration(s.l))+"초";else if(i===2)details+="<br>지속 시간 "+fmt(duration(s.l))+"초 · 시선 방향 추적";if(synced(s.i))details+='<br>✦ '+mageName(s.i)+' · 피해 +25% · '+mageEffect(s.i)
-if(s.link?.ok)details+="<br>✦ "+recipes[i][3]+" · "+recipes[i][4]+" "+recipes[i][5]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
+if(s.link?.ok)details+="<br>✦ "+s.link.title+" · "+recipes[s.link.recipe??i][4]+" "+recipes[s.link.recipe??i][5]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
 if(resonant(i))details+='<br><b style="color:#f1acff">✦ '+stone(i).name+'</b> · '+stone(i).desc
 let interval=i===24||i==0&&s.ev!=1?'상시 유지':cooldownLabel(s)+' '+fmt(skillInterval(i,s.ev))+'초'
 return ['<strong style="color:'+color(s)+'">'+(s.link?.ok?s.link.title:schools[i][1])+'</strong>',s.l+' / 7',rangeDescription(s)+'<br>'+interval,details]
@@ -2208,7 +2219,7 @@ bookHit(e,f.secondary?null:s,k==='breath'?v:v*(f.secondary?.6:.46),dt)
 }
 }
 function addZone(f){
-if(f.kind==='meteor'&&[5,6,19].includes(f.s.i)){
+if(f.kind==='meteor'&&[5,6,18,19].includes(f.s.i)){
 f.fall=f.l;f.seed=Math.abs(f.x*.073+f.y*.135+t*3+fields.length*2.4)
 }
 fields.push(f);planZone(f)}
@@ -2216,7 +2227,7 @@ function reserveShot(o,e,eta){
 if(o.bomb){bookBlast(offset(o,Math.atan2(o.vy,o.vx),280*eta),o.s,o.v,35*reachScale()*fieldFactor(26),eta);return}
 bookHit(e,o.s,o.v,eta)
 let s=o.s
-if(!s?.link?.ok||s.i!==MISSILE||p.flameTime>t+eta)return
+if(!s?.link?.ok||s.link.b!==2||s.i!==MISSILE||p.flameTime>t+eta)return
 p.flameTime=t+eta+.075
 bookBlast(atTime(e,eta),null,directPower(s,e,o.v)*.85,52*reachScale(),eta)
 }
@@ -2673,13 +2684,28 @@ if(s.link?.ok)ascCast(s)
 if(s.ev=='echo')delay.push({s,at:t+.25});if(hasRelic(7)&&((s.casts=(s.casts||0)+1)%4==0))delay.push({s,at:t+.45})}}
 delay=delay.filter(o=>{if(o.at>t)return true;cast(o.s,targets);return false})
 for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
-if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5)zone32(s,f,45,1.2,'vortex',36)}continue}
+if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5){
+ if(s.link.b===18){
+  const axis=f.r<26*reachScale()?Math.PI/2:0
+  for(const dir of [axis,axis+Math.PI])zone32(s,f,32,.9,'surf',50,dir)
+ }else zone32(s,f,45,1.2,'vortex',36)
+}}continue}
 if(k=='mine'){if(targets.some(e=>dist(f,e)<23*reachScale())||f.l<=0){if(spec(s))zone32(s,f,48,.55,"meteor",37);area(s,f,r,v*2);f.l=0}continue}
+if(k==='surf'&&s.link?.ok&&s.link.b===6){
+ f.whirl=(f.whirl??0)-d
+ if(f.whirl<=0){f.whirl+=.45;zone32(s,offset(f,f.dir,22),34,1.2,'vortex',32)}
+}
 if(k==='wind'&&s.link?.ok){
-if(f.l<=0)zone32(s,f,46,.36,'meteor',66)
+if(f.l<=0&&s.link.b===5)zone32(s,f,46,.36,'meteor',66)
 for(let e of targets)if(dist(f,e)<r*1.3&&!e.warden&&e.n!==4)Object.assign(e,offset(e,angle(e,f),Math.min(115*d,dist(e,f))))
 f.rain=(f.rain??0)-d
-if(f.rain<=0){f.rain+=.18;zone32(s,offset(f,f.dir,18),34,.22,'meteor',44)}
+if(s.link.b===18){
+ if(f.l<=0)for(let j=0;j<4;j++)zone32(s,f,38,1,'surf',58,f.dir+j*T/4)
+ else if(f.rain<=0){
+  f.rain+=.4
+  for(const side of [-1,1])zone32(s,f,38,1,'surf',42,f.dir+side*Math.PI/2)
+ }
+}else if(f.rain<=0){f.rain+=.18;zone32(s,offset(f,f.dir,18),34,.22,'meteor',44)}
 }
 if(k=='surf'||k=='wind')Object.assign(f,offset(f,f.dir,d*100))
 if((f.cd-=d)<=0){stunAt(f,r);f.cd=.35;for(let e of targets)if(dist(e,f)<r){if(k=='well'||k=='wind'&&!s.link?.ok&&spec(s))Object.assign(e,offset(e,angle(e,f),Math.min(15,dist(e,f))));hit(s,e,v*.46)}}}
@@ -2722,11 +2748,11 @@ if(p.skills[7]?.link?.ok)redirectBlades(p.skills[7],targets);finishCasts()
 
 function damage(e,v,fixed=false,src=null){v=finalPower(e,v,fixed)
 if(e.h>0&&v>0){
-let id=src?.i??src,key=typeof id==='number'?(src?.link?.ok||p.skills[id]?.link?.ok?recipes[id][3]:schools[id][1]):id||'기타'
+let id=src?.i??src,key=typeof id==='number'?(src?.link?.ok||p.skills[id]?.link?.ok?(src?.link?.title||p.skills[id]?.link?.title||recipes[id][3]):schools[id][1]):id||'기타'
 p.ledger[key]=(p.ledger[key]||0)+Math.min(v,e.h)
 if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
-if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;if(!p.warp&&!p.warpRewards)gainExperience(.15);fairyDrop(e);if(!openSchool(17))p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
+if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(e.warden)finishSiege(e);kills++;if(!p.warp&&!p.warpRewards)gainExperience(.15);fairyDrop(e);if(activeSchool(17)&&!openSchool(17))p.recent.push(t);if(e.raider)p.raiders++;if(e.n==3)p.armored++;if(e.elite){p.elites++;if(e.group&&--e.group.left===0){p.rewards.push(e.group.rank);p.quest.waves++}}dropTreasure(e);afterKill(e);
 for(let i=0;i<5;i++)fx.push({x:e.x,y:e.y,a:R()*T,l:.28})}}
 function protectChoice(){p.inv=Math.max(p.inv,1.5)}
 function hurt(v){if(p.inv<=0&&p.boost[2]<=t){
@@ -3096,6 +3122,10 @@ g.save();g.translate(x,y);g.rotate(t*.6)
 if(k=='mine'){g.scale(reachScale(),reachScale());arc(0,0,23,c+'55',.65);glow(0,0,12,c);arc(0,0,7,c);star(0,0,6,'#ffe7b2');g.restore();return}
 dot(0,0,r,c+'15');arc(0,0,r,c+'99',.58)
 if(k=='meteor'){arc(0,0,r*.8,c,.7);star(0,0,r,c+'99');g.restore();let sy=y-f.l*160;seg(x,sy,x+7,sy-30,c+'99',6);glow(x,sy,19,c);dot(x,sy,5,'#ffeaaa');return}
+if(k==='surf'&&s.link?.ok){
+ const dir=f.dir-t*.6
+ for(let j=0;j<3;j++)arc(0,0,r*(.55+.14*j),'#9fffffaa',1+j*.5,dir-.9,dir+.9)
+}
 if(k=='well')dot(0,0,r*.4,'#070920')
 if(s.link?.ok){
  if(s.i===14||s.i===15){
@@ -3135,13 +3165,19 @@ function shotArt(o){
 if(o.chainMissile)for(let i=1;i<o.trail.length;i++){
  let a=o.trail[i-1],b=o.trail[i];seg(a.x,a.y,b.x,b.y,'#ffde8088',.25*i*reachScale())
 }
-if(o.dragon){for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,"#ff74179c",.36*j*reachScale())}glow(o.x,o.y,13,"#ff580e");seg(o.x,o.y,o.x-o.vx*.058,o.y-o.vy*.058,"#ff7616aa",5*reachScale())}if(o.s?.link?.ok&&o.s.i===30){glow(o.x,o.y,13,"#ff611a");star(o.x,o.y,5,"#ffbc3d",t*8)}
+if(o.dragon){for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,"#ff74179c",.36*j*reachScale())}glow(o.x,o.y,13,"#ff580e");seg(o.x,o.y,o.x-o.vx*.058,o.y-o.vy*.058,"#ff7616aa",5*reachScale())}if(o.s?.link?.ok&&o.s.i===30&&o.s.link.b===2){glow(o.x,o.y,13,"#ff611a");star(o.x,o.y,5,"#ffbc3d",t*8)}
 let {x,y,s,bad,vx,vy}=o,c=bad?(o.tint||'#ff375b'):o.tint||(s?color(s):'#ffdb79')
 g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx));if(!bad)g.scale(reachScale(),reachScale());glow(0,0,bad?9:6,c)
 if(bad){dot(0,0,3.5,c);dot(0,0,1.9,'#fff3b5');arc(0,0,4.2,'#ff939d',.44)}
 else if(o.reflected){
  seg(-12,0,0,0,'#328aff99',3)
  dot(0,0,4,c);dot(0,0,1.7,'#dbfaff');arc(0,0,4.2,'#78dfff',.7)
+}
+else if(o.crystal||s?.link?.ok&&s.i===30&&s.link.b===16){
+ seg(-14,0,0,0,'#95cfff99',2)
+ path('M-7 0L-1 -3L6 0L-1 3Z','#68d9ff','#f8ffff')
+ path('M-7 0L-1 0L-1 3Z','#ad78fa')
+ if(o.home)arc(0,0,4.5,'#ffdf86',.9,t*8,t*8+4)
 }
 else if(o.satellite){path('M-10 0L-4 -1L-4 -4L-2 -1L5 -1L9 0L5 1L-2 1L-4 4L-4 1Z',c,'white')}
 else if(o.source===3){oval(-3,-3,5,2,c,-.6);oval(-3,3,5,2,c,.6);dot(0,0,2,'white')}
@@ -3313,7 +3349,7 @@ return save.claimed[tab+'-'+i]?'<small>✓ 수령 완료</small>':'<button class
 }
 function claimEntry(tab,i,node){
 let id=tab+'-'+i
-if(state!='dex'||save.claimed[id]||!openSchool(i)||![true,save.used.includes(i),visibleRecipes().some(([k,v])=>v&&+k.split('-')[0]===i)][tab])return
+if(state!='dex'||save.claimed[id]||!(tab===2?unlockedRoutes().includes(i)&&save.book[routeData(i).join('-')]:openSchool(i)&&(tab===0||tab===1&&save.used.includes(i))))return
 save.claimed[id]=true;save.gold+=30;persist();node.outerHTML='<small>✓ 수령 완료</small>';ui.querySelector('.gallery strong').firstChild.textContent='달빛 도감 · ◈ '+save.gold+'　';tone(925,.2)
 }
 const raidsByStage={
@@ -3376,13 +3412,13 @@ const stoneTraits=[
  '공전 거울 +2','연쇄 대상 +4','폭발 반경 +50%','둔화 +2초','십자 광선 길이 +50%','3배 피해 기준 50% → 65%','발사 수 +3'
 ]
 function resonant(i){return !!p?.stones?.has(i)}
-function stonePool(skip=[]){return p.roster.filter(i=>!p.retired[i]&&!resonant(i)&&!skip.includes(i))}
+function stonePool(skip=[]){return p.roster.filter(i=>activeSchool(i)&&!p.retired[i]&&!resonant(i)&&!skip.includes(i))}
 function stone(id){
  const extra=id===7?'':' · 피해 +35% · '+(id===0?'공전·돌진 속도 +30%':id===24?'공전 속도 +30%':'쿨타임 −20%')
  return {g:4,id,name:schools[id][0]+'의 공진석',desc:stoneTraits[id]+extra}
 }
 function grantStone(id){
- if(resonant(id)||p.retired[id]||!p.roster.includes(id))return
+ if(!activeSchool(id)||resonant(id)||p.retired[id]||!p.roster.includes(id))return
  const s=p.skills[id]
  p.stones.add(id)
  if(s&&![0,7,24].includes(id)){
@@ -3399,7 +3435,7 @@ function waveItem(key){
 }
 const grades=['하급','중급','상급','유물','공진석'],inks=['#b7cbdc','#65ebc0','#c59aff','#ffce65','#f1acff']
 const catalog=[['늑대 송곳니','마법 피해',.05,7],['확장의 렌즈','범위',.04,14],['자석 조각','획득 거리',12,22],['학자의 깃펜','경험치',.06,28],['태엽 장치','시전 속도',.04,15],['바람 신발','이동 속도',4,6],['흑요석 갑주','방어 계수',.08,16],['사신의 깃털','적중 시 일반 적 즉사 확률 (정예는 1/5, 특급·보스 제외)',.005,29],['불씨 부적','처치 시 폭발 확률',.02,17],['보석 씨앗','30초마다 주변에 중급 보석 생성',1,19],['안개 장막','피해 회피 확률',.02,8],['네잎 브로치','행운',.02,19]]
-function relicPool(ex=[]){return relics.map((_,i)=>i).filter(i=>!hasRelic(i)&&!ex.includes(i)&&(![1,2].includes(i)||p.skills[MISSILE])&&(i!=11||p.roster.includes(0)&&!p.retired[0])&&(i!=12||p.roster.includes(3)&&!p.retired[3])&&(i!=7||p.roster.some(k=>k!=0&&k!=3&&!p.retired[k])))}
+function relicPool(ex=[]){return relics.map((_,i)=>i).filter(i=>visibleItem(3,i)&&!hasRelic(i)&&!ex.includes(i)&&(![1,2].includes(i)||p.skills[MISSILE])&&(i!=11||p.roster.includes(0)&&!p.retired[0])&&(i!=12||p.roster.includes(3)&&!p.retired[3])&&(i!=7||p.roster.some(k=>k!=0&&k!=3&&!p.retired[k])))}
 function grantRelic(i){discover(3,i);protectChoice();let old=hasteFactor();p.relics.push(i);if(i===26)retimeSkills(old);if(i===0)p.cap=115;if(i===9)p.ward=t+12;if(i===19)p.starClock=t+20}
 function rollItem(ex=[],skip=[],stoneSkip=[]){
 let r=R(),g=itemGrade(r),pool=relicPool(ex)
@@ -3427,8 +3463,9 @@ function discover(g,id){
  const key=g+'-'+id
  if(!save.artifacts.includes(key)){save.artifacts.push(key);persist()}
 }
+function visibleItem(g,id){return g===4?activeSchool(id):g!==3||id!==12}
 function artifactPages(){
- return grades.map((grade,g)=>(g===4?schools:g===3?relics:catalog).map((row,id)=>g===4?stone(id):g===3?{id,name:row[1],desc:row[2]}:makeItem(g,id))
+ return grades.map((grade,g)=>(g===4?schools:g===3?relics:catalog).map((row,id)=>g===4?stone(id):g===3?{id,name:row[1],desc:row[2]}:makeItem(g,id)).filter(a=>visibleItem(g,a.id))
  .sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>{
   const known=save.artifacts.includes(g+'-'+a.id)
   return '<section class="tcg" style="--accent:'+inks[g]+'"><header>'+grade+'</header>'+treasureArt(g,known?a.id:-1)+'<h3>'+(known?a.name:'???')+'</h3><p>'+(known?a.desc:'미발견')+'</p></section>'
@@ -3692,6 +3729,19 @@ const recipes=[
 [8,3,3,'그림자 단두대','남은 체력이 가장 적은 적부터 중력장에 묶고 세 방향으로 그림자 칼날을 펼칩니다.','최대 7명을 노립니다. 체력 절반 미만이면 기본 위력의 3배로 심판합니다. 반경 39의 중력장이 1.3초간 유지되며 길이 86의 칼날이 각각 49 피해를 줍니다. 첫 심판으로 처치하면 사이사이에 칼날 세 개가 더 펼쳐집니다. 부가 효과 간격 0.14초.'],
 [2,1,2,'용왕의 탄막','이중 영창으로 날린 화염탄이 전방위 숨결을 터뜨리고 불씨를 남깁니다.','적중 시 반경 52에 직격의 85% 피해를 줍니다. 반경 40의 불씨는 1.8초간 남으며, 다음 숨결이 겹치면 불씨 하나를 소모해 36 피해로 재폭발합니다. 부가 효과 간격 0.075초.']
 ]
+
+// Additional directed recipes use IDs 31–36, preserving prior discovery keys.
+const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 각각 기본 피해 38로 적을 관통합니다. 다음 폭발은 30° 회전해 앞선 파편 사이를 메웁니다. 발동 간격 0.075초."],
+ [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "반경 110 안에서 최대 3명을 각각 추적합니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54, 발동 간격 0.14초."],
+ [18, 6, 1, 1, "소용돌이 해일", "네 갈래 해일이 지나간 자리에 적을 끌어당기는 소용돌이가 남습니다.", "파도마다 0.45초 간격으로 반경 34의 소용돌이를 남깁니다. 1.2초간 적을 모은 뒤 중심이 폭발합니다."],
+ [6, 18, 1, 1, "태풍의 눈", "전진하는 회오리가 적을 끌어모으며 양옆으로 파도를 내보냅니다.", "0.4초마다 반경 38의 파도 한 쌍이 회오리와 직각으로 1초간 전진합니다. 소멸할 때는 사방으로 마지막 파도가 퍼집니다."],
+ [18, 5, 1, 1, "유성 해류", "네 방향으로 갈라진 해일이 적을 덮치면 대상을 따라 운석이 떨어집니다.", "파도에 맞은 적의 0.35초 뒤 위치에 반경 40의 운석이 떨어집니다. 발동 간격 0.14초."],
+ [5, 18, 1, 1, "별의 범람", "쌍둥이 운석이 땅을 가르면 충돌 지점에서 파도가 갈라져 나갑니다.", "첫 운석은 가로로, 뒤따르는 운석은 세로로 파도를 보냅니다. 반경 32의 파도는 0.9초간 적을 관통합니다."]]
+for(const [, ...row] of extraRecipes)recipes.push(row)
+const activeRecipes=[0,7,1,25,31,32,10,11,8,29,33,34,35,36,6,5]
+const primary=id=>id<31?id:extraRecipes[id-31][0]
+const routeData=id=>[primary(id),...recipes[id].slice(0,3)]
+const recipeFor=(i,j)=>activeRecipes.find(id=>primary(id)===i&&recipes[id][0]===j)
 function fragmentHit(o,e){
  const i=o.source,v=o.v
  let power=v
@@ -3736,7 +3786,17 @@ case 5:break
 case 6:break
 case 8:zone32(s,e,42,1.45,'well',32);break
 case 10:fan32(s,e,2,63,a,1.6,true);break
-case 11:case 16:for(let j of [-1,1])ray32(s,e,a+j*Math.PI/2+(i===11&&s.returning?Math.PI/4:0),i==11?100:77,c,56);break
+case 16:if(b===30){
+ const nearby=en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<=110*reachScale()).sort((x,y)=>dist(x,e)-dist(y,e))
+ if(!nearby.length&&e.h>0)nearby.push(e)
+ for(const z of nearby.slice(0,3)){
+  const start=offset(e,angle(e,z)+Math.PI,8)
+  shoot(null,start,angle(start,z),54,{home:z,source:i,crystal:true,tint:'#a1ffef',seen:new Set(z===e?[]:[e]),l:130*reachScale()/280})
+ }
+ break
+}
+// Retain the archived mirror recipe for inactive builds.
+case 11:for(let j of [-1,1])ray32(s,e,a+j*Math.PI/2+(i===11&&s.returning?Math.PI/4:0),i==11?100:77,c,56);break
 case 12:{
  const clash=e.faultUntil>t
  e.faultUntil=t+.55
@@ -3747,7 +3807,10 @@ case 12:{
 case 13:zone32(s,e,41,2,'pool',43);break
 case 14:if(!s.singularity||s.singularity<t){zone32(s,e,62,.8,'meteor',85);s.singularity=t+1}break
 case 17:zone32(s,e,56,2.6,'trail',36);break
-case 18:line(e,p,c);recover(1);s.tide=((s.tide||0)+1)%4;if(!s.tide){ring(p,32,c);recover(2)}break
+case 18:
+ if(b===6)break
+ if(b===5){s.ascAt=t+.14;zone32(s,atTime(e,.35),40,.35,'meteor',58);break}
+ line(e,p,c);recover(1);s.tide=((s.tide||0)+1)%4;if(!s.tide){ring(p,32,c);recover(2)}break
 case 19:{
  const last=s.lastStar
  if(last&&last.until>t&&dist(last,e)>1)ray32(s,last,angle(last,e),dist(last,e)/reachScale(),c,24)
@@ -3767,6 +3830,12 @@ case 29:{
  break
 }
 case 30:{
+ if(b===16){
+  s.facet=((s.facet||0)+Math.PI/6)%T
+  for(let k=0;k<6;k++)shoot(null,e,s.facet+k*T/6,38,{pierce:true,source:i,crystal:true,tint:c,seen:new Set([e])})
+  ring(e,18*reachScale(),c)
+  break
+ }
  const ember=fields.find(f=>f.s===s&&f.secondary&&f.kind==='trail'&&f.l>0&&dist(f,e)<52*reachScale())
  if(ember){ember.l=0;splash32(s,ember,40,36,c)}
 }fx.push({x:e.x,y:e.y,cone:a,w:Math.PI,r:52*reachScale(),l:.35});splash32(s,e,52,h*.85,c);zone32(s,e,40,1.8,'trail',26)
@@ -3955,7 +4024,7 @@ return
 }
 if(k=='surf'){
  Object.assign(f,offset(f,f.dir,d*100))
- if(!f.collected&&dist(f,p)<r){recover(2);ring(p,18,c);f.collected=true}
+ if(s.i===20&&!f.collected&&dist(f,p)<r){recover(2);ring(p,18,c);f.collected=true}
 }
 if((f.cd-=d)>0)return
 f.cd+=.32;stunAt(f,r)
@@ -3974,13 +4043,13 @@ const milestones=[
 ['kills',500,'숲의 파수꾼','적 500마리 처치'],['kills',10000,'마물 사냥꾼','적 10,000마리 처치'],['kills',100000,'백전의 수호자','적 100,000마리 처치'],
 ['gems',3000,'보석 감정사','보석 3,000개 수집'],['elite',100,'정예 추격자','정예 또는 특급 100마리 처치'],['waves',10,'포위 돌파자','특급 웨이브 10회 격파'],
 ['fairies',20,'요정의 친구','특수 요정 20회 획득'],['items',50,'유물 탐험가','아티팩트 50개 획득'],['evo',20,'진화의 선구자','스킬 20회 진화'],
-['schools',7,'일곱 별의 학자','학파 7개 해금'],['schools',31,'대학장','모든 학파 해금'],['magic',1,'첫 초월자','공식 합성 1종 성공'],['magic',10,'별을 엮는 자','공식 합성 10종 성공'],['magic',31,'만상의 마법사','공식 합성 31종 성공'],
+['schools',7,'일곱 별의 학자','학파 7개 해금'],['schools',13,'대학장','모든 학파 해금'],['magic',1,'첫 초월자','공식 합성 1종 성공'],['magic',10,'별을 엮는 자','공식 합성 10종 성공'],['magic',16,'만상의 마법사','공식 합성 16종 성공'],
 ['maps',1,'새벽의 증인','첫 지역 정복'],['maps',10,'신화의 계승자','모든 지역 정복'],['bestLv',100,'한계를 넘은 자','한 전투에서 100레벨 달성'],['days',7,'성실한 파수꾼','일일 보너스 7회 획득'],
 ['research',1,'견습 연구원','학파 첫 승급'],
 ['majors',3,'융합 연구자','학파 3개를 연구 3단계 이상으로 승급'],
 ['masters',1,'학파의 대가','학파 1개를 최고 단계로 승급'],
 ['masters',7,'마법 학술원장','학파 7개를 최고 단계로 승급'],
-['masters',31,'마도학의 정점','모든 학파를 최고 단계로 승급']
+['masters',13,'마도학의 정점','모든 학파를 최고 단계로 승급']
 ]
 const questNames={kills:'적 처치',gems:'보석 수집',elite:'정예 또는 특급 처치',time:'생존 시간 누적',levels:'레벨 상승',evo:'스킬 진화',waves:'특급 웨이브 격파',items:'아티팩트 획득',fairies:'특수 요정 획득',fusion:'새로운 초월 마법 사용'}
 let taskTab=0,taskOrigin='menu'
@@ -3991,13 +4060,17 @@ let d=new Date()
 return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
 function newMagic(){
-return recipes.map((_,i)=>i).filter(i=>!save.book[[i,...recipes[i].slice(0,3)].join('-')])
+return activeRecipes.filter(i=>!save.book[routeData(i).join('-')])
 }
 function dayData(){
 let date=localDay()
+if(save.daily?.date===date&&save.daily.rules!==2){
+ save.daily.mastered=!newMagic().length
+ save.daily.rules=2
+}
 if(save.daily?.date!==date){
 let n=Date.parse(date)/86400000
-save.daily={date,goals:{kills:[200,300,400][n%3],gems:[100,150,200][(n+1)%3],time:[240,300,360][(n+2)%3],elite:2+n%3,[n%2?'levels':'evo']:n%2?12:1,[['items','waves','fairies'][n%3]]:1,fusion:1},values:{},paid:{},bonus:false,mastered:!newMagic().length}
+save.daily={date,rules:2,goals:{kills:[200,300,400][n%3],gems:[100,150,200][(n+1)%3],time:[240,300,360][(n+2)%3],elite:2+n%3,[n%2?'levels':'evo']:n%2?12:1,[['items','waves','fairies'][n%3]]:1,fusion:1},values:{},paid:{},bonus:false,mastered:!newMagic().length}
 persist()
 }
 return save.daily
@@ -4014,7 +4087,7 @@ const repeatDefs=[
 ['evo','스킬 진화',[1,2,5]],
 ['fairies','특수 요정 획득',[1,2,5]],
 ['items','아티팩트 획득',[1,2,5]],
-['research','학파 연구 · 누적 승급',[1,3,5,10,20,35,50,75,100,124]],
+['research','학파 연구 · 누적 승급',[1,3,5,10,20,35,50,52]],
 ['cardsFound','학파 카드 누적 획득',[5,10,20,50]]
 ]
 function repeatGoal(steps,index){
@@ -4052,11 +4125,12 @@ return taskLine(name,desc,v,n,'+20 골드',false,'')
 
 function checkFeats(day){
 let stats=feats.stats
-stats.research=save.ranks.reduce((v,n)=>v+Math.max(0,n-1),0)
-stats.majors=save.ranks.filter(n=>n>=3).length
-stats.masters=save.ranks.filter(n=>n>=5).length
-stats.cardsFound=save.ranks.reduce((v,n,i)=>v+(save.cards[i]||0)+priceCards.slice(1,n).reduce((a,b)=>a+b,0),0)
-stats.schools=save.unlocked.length;stats.magic=31-newMagic().length;stats.maps=save.cleared
+const ranks=save.ranks.map((v,i)=>activeSchool(i)?v:0)
+stats.research=ranks.reduce((v,n)=>v+Math.max(0,n-1),0)
+stats.majors=ranks.filter(n=>n>=3).length
+stats.masters=ranks.filter(n=>n>=5).length
+stats.cardsFound=ranks.reduce((v,n,i)=>v+(activeSchool(i)?save.cards[i]||0:0)+priceCards.slice(1,n).reduce((a,b)=>a+b,0),0)
+stats.schools=knownSchools().length;stats.magic=activeRecipes.length-newMagic().length;stats.maps=save.cleared
 let changed=false
 milestones.forEach(([key,n,title],i)=>{
 if(!feats.dates[i]&&stats[key]>=n){
@@ -4093,17 +4167,17 @@ function useTranscend(s){
 if(!s.link?.ok||s.link.dailyUsed||!p.quest)return
 let day=dayData()
 s.link.dailyUsed=true
-if(day.mastered||s.link.firstDay===day.date){if(!day.values.fusion){day.values.fusion=1;day.result=s.i;syncTasks(true)}}
+if(day.mastered||s.link.firstDay===day.date){if(!day.values.fusion){day.values.fusion=1;day.result=s.link.recipe??s.i;syncTasks(true)}}
 }
 function questHint(day){
-if(day.paid.fusion)return '사용 완료 · '+recipes[day.result][3]
+if(day.paid.fusion)return activeRecipes.includes(day.result)?'사용 완료 · '+recipes[day.result][3]:'오늘의 공식 조합 완료'
 if(day.mastered)return '모든 공식 조합을 발견했습니다. 오늘은 아무 초월 마법이나 사용하세요.'
-let pool=newMagic().filter(i=>openSchool(i)&&openSchool(recipes[i][0]))
+let pool=newMagic().filter(i=>openSchool(primary(i))&&openSchool(recipes[i][0]))
 let pending=p?.bonds?.find(b=>!p.settled&&b.firstDay===day.date&&!b.dailyUsed)
 if(pending)return pending.title+' 발동 대기 · 전투로 돌아가 사용하세요.'
 if(!pool.length)return '조합 가능한 새 학파를 해금하세요. 나머지 6개만 완료해도 보너스를 받습니다.'
 let i=pool[Math.floor(Date.parse(day.date)/86400000)%pool.length]
-return '추천　주력 '+schools[i][0]+' ＋ 보조 '+schools[recipes[i][0]][0]+' · 미발견 공식 조합이라면 어느 것이든 인정됩니다.'
+return '추천　주력 '+schools[primary(i)][0]+' ＋ 보조 '+schools[recipes[i][0]][0]+' · 미발견 공식 조합이라면 어느 것이든 인정됩니다.'
 }
 function taskName(k,day){return k==='fusion'&&day.mastered?'초월 마법 사용':questNames[k]}
 function tasks(tab=0){

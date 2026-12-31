@@ -90,8 +90,9 @@ if(!shots.some(o=>o.bad)||!!hazards.length!==[2,5,10].includes(k))throw Error('b
 draw()
 }
 mapStage=1;t=0;hazards=[];en=[];p.skills={}
-for(let i=0;i<31;i++){
-let s=p.skills[i]={i,cd:0,l:7,ev:i===0?1:variants[i][recipes[i][1]-1],link:{a:i,b:recipes[i][0],ok:true,title:recipes[i][3]}}
+for(const id of activeRecipes){
+let i=primary(id)
+let s=p.skills[i]={i,cd:0,l:7,ev:i===0?1:variants[i][recipes[id][1]-1],link:{recipe:id,a:i,b:recipes[id][0],ok:true,title:recipes[id][3]}}
 en=[];fields=[];delay=[];shots=[];fx=[]
 for(let j=0;j<10;j++)Object.assign(enemy(1,i===24?reachOf(s):j===0?12:45),{h:1e6,max:1e6})
 if(i===0){
@@ -134,14 +135,20 @@ if(i===0){
  magic(.01);magic(.01)
  if(shots.length!==2||shots.some(o=>!o.satellite)||u.cd<=t||v.cd<=t)throw Error('independent satellite fire')
 }
+const effectsSeen=new Set()
 for(let j=0;j<94;j++){
 t+=.016;magic(.016)
 if(j%22===0)draw()
-if(i===2&&j===9&&!shots.some(o=>o.dragon&&o.trail.length>0&&Math.abs(o.y)>1))throw Error('dragon')
+for(const f of fields)if(f.secondary)effectsSeen.add(f.kind)
+for(const o of shots)if(o.crystal)effectsSeen.add(o.home?'seeker':'shard')
 }
+const effect={5:'vortex',6:'meteor',31:'shard',32:'seeker',33:'vortex',34:'surf',35:'meteor',36:'surf'}[id]
+if(effect&&!effectsSeen.has(effect))throw Error('missing '+effect+' for '+id)
 delete p.skills[i]
 }
-if(recipes.some(r=>!p.ledger[r[3]]))throw Error('Missing fusion damage '+recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3]));return recipes.filter(r=>!p.ledger[r[3]]).map(r=>r[3])
+const missing=activeRecipes.filter(id=>!p.ledger[recipes[id][3]])
+if(missing.length)throw Error('Missing fusion damage '+missing)
+return missing
 }))
 
 await a.reload()
@@ -187,7 +194,7 @@ shots=[];bossAttackTick(e,2);check(shots.length===7&&Math.abs(shots[3].vy)<.01)
 draw();return 'ok'
 }))
 
-for(const stage of [1,2,10]){
+for(const stage of [1,2,4,7,9,10]){
  await a.evaluate(()=>localStorage.clear())
  await a.reload()
  console.log(await a.evaluate(stage=>{
@@ -208,7 +215,7 @@ for(const stage of [1,2,10]){
    tick(.06)
    if(!boss||raid?.elite)throw Error('boss missing or wave overlap')
    boss.h=0;tick(.01)
-   if(!unlockNotice.open||!unlockNotice.textContent.includes(schools[land()[2]][0]))throw Error('boss unlock')
+   if(save.unlocked.includes(land()[2])!==activeSchool(land()[2]))throw Error('boss unlock')
    if(save.cleared!==stage||state!=='end')throw Error('completion '+state)
    if(!validSnapshot({save,best,format:1}))throw Error('save after clear')
    return [stage,until,'cleared']
@@ -391,10 +398,10 @@ for(const automatic of [false,true]){
    }
    if(speedRun!==(auto?10:1))throw Error('start speed')
    en=[];spawn=999;p.inv=100
-   p.u[1]=4;p.bolts=450;p.u[0]=4;kills=1500
+   p.u[1]=4;p.bolts=450;p.elites=12;p.u[0]=4;kills=1500
    if(!auto)p.xp=p.need
    tick(.01)
-   if(!unlockNotice.open||p.newSchools.length!==2||!p.newSchools.every(i=>unlockNotice.textContent.includes(schools[i][0])))throw Error('unlock list')
+   if(save.unlocked.includes(2)||!unlockNotice.open||p.newSchools.length!==2||!p.newSchools.every(i=>unlockNotice.textContent.includes(schools[i][0])))throw Error('unlock list')
    return t
  },automatic)
  await a.waitForTimeout(400)
@@ -484,14 +491,14 @@ await ev(()=>{
  check(intercept({x:0,y:0,vx:280,vy:0},{x:0,y:9,r:4})===0,'scaled hitbox')
  dex(3)
  const cards=[...ui.querySelectorAll('.collection .tcg')]
- check(cards.length===94&&cards.filter(c=>c.querySelector('h3').textContent==='???').length===92,'artifact album')
+ check(cards.length===75&&cards.filter(c=>c.querySelector('h3').textContent==='???').length===73,'artifact album')
  check(JSON.parse(localStorage.moonAtlasSave1).artifacts.length===2,'artifact storage')
  check(ui.innerText.includes('유리 송곳')&&ui.innerText.includes('네잎 브로치'),'discovery')
  save.unlocked=schools.map((_,i)=>i);save.ranks.fill(1)
  prep(7)
- check(ui.querySelectorAll('.studyCard .painting').length===31&&ui.querySelector('.studyCard.sel').textContent.includes('비검학자'),'research art')
- ui.querySelectorAll('.studyCard')[24].click()
- check(focus===24&&ui.querySelector('.studyCard.sel').textContent.includes('거울학자'),'research switch')
+ check(ui.querySelectorAll('.studyCard .painting').length===13&&ui.querySelector('.studyCard.sel').textContent.includes('비검학자'),'research art')
+ ui.querySelectorAll('.studyCard')[0].click()
+ check(focus===0&&ui.querySelector('.studyCard.sel').textContent.includes('위성학자'),'research switch')
  p.xp=0;p.u[7]=0;p.mods[3]=0
  const gems=p.gems
  for(let j=0;j<20;j++){
@@ -505,7 +512,7 @@ await ev(()=>{
  takeDrop({xp:1,v:1})
  check(p.xp===4.265,'gem xp')
  check(itemGrade(.9999)===4&&itemGrade(.999)===3,'stone tier')
- p.roster=schools.map((_,i)=>i)
+ p.roster=activeSchools.slice()
  const blade={i:7,l:7,ev:'execute',cd:10},victim={h:38,max:100}
  const before=directPower(blade,victim,10)
  for(const id of p.roster){
@@ -516,9 +523,9 @@ await ev(()=>{
    check(p.arts.length===old+1&&resonant(id)&&!stonePool().includes(id),'unique '+id)
  }
  check(swordHitLimit()===10&&swordSpeed()===572&&Math.abs(directPower(blade,victim,10)-before*3)<1e-6,'sword stone')
- check(mirrorCount(7,'spec24')===6&&missileCount(7)===6&&stonePool().length===0,'stone traits')
+ check(missileCount(7)===6&&stonePool().length===0,'stone traits')
  dex(3)
- check(ui.querySelectorAll('.runeArt').length===31&&ui.innerText.includes('비검의 공진석'),'stone album')
+ check(ui.querySelectorAll('.runeArt').length===13&&ui.innerText.includes('비검의 공진석'),'stone album')
  for(const i of p.roster){
   shots=[];en=[];fx=[];fields=[];delay=[];p.skills={[i]:{i,l:7,ev:i?variants[i][0]:1,cd:0}}
   Object.assign(enemy(1,0),{x:p.x+32,y:p.y,h:1e6,max:1e6})
@@ -539,7 +546,7 @@ await ev(()=>{
  stoneCard.click();check(!resonant(7),'first stone tap')
  stoneCard.click();check(resonant(7)&&!p.rewards.length,'second stone tap')
 })
-console.log('31 resonance stones, research, kill XP, loot, homing, hitbox and extra sword hits passed')
+console.log('13 resonance stones, research, kill XP, loot, homing, hitbox and extra sword hits passed')
 const mobile=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
 await mobile.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 await mobile.evaluate(()=>{
@@ -606,32 +613,43 @@ await ev(()=>{
  const check=(v,k)=>{if(!v)throw Error('route '+k)}
  save.unlocked=[MISSILE];save.main=MISSILE;mapStage=1
  dex(2);check(!ui.querySelector('.recipeCard'),'locked')
- save.unlocked.push(2);save.ranks[2]=1;announceSchools([2])
+ save.unlocked.push(16);save.ranks[16]=1;announceSchools([16])
  check(unlockNotice.open&&unlockNotice.querySelectorAll('.routeNews').length===2,'both directions notified')
  unlockNotice.close()
  dex(2)
  check(ui.querySelectorAll('.recipeCard').length===2&&!ui.querySelector('.claim')&&!visibleRecipes().length,'preview only')
- ui.querySelector('.routePick').click()
- check(save.route===2&&JSON.parse(localStorage.moonAtlasSave1).route===2,'persist')
- roster=[MISSILE,2];setup()
+ ui.querySelector('[onclick="chooseRoute(32)"]').click()
+ check(save.route===32&&JSON.parse(localStorage.moonAtlasSave1).route===32,'persist')
+ roster=[MISSILE,16];setup()
  check(ui.querySelectorAll('.roster .guidedRoute').length===2,'roster')
  start()
- choice=[PASS,2,30];showLevel()
+ choice=[PASS,16,30];showLevel()
  check(ui.querySelectorAll('.cards .guidedRoute').length===2&&!ui.querySelector('.pass.guidedRoute'),'level')
- p.skills[2]={i:2,l:7,ev:'',cd:0}
- evolve(2)
+ p.skills[16]={i:16,l:7,ev:'',cd:0}
+ evolve(16)
  check(ui.querySelectorAll('.guidedRoute').length===1&&ui.querySelectorAll('.card')[1].classList.contains('guidedRoute'),'evolution')
- p.skills[2].branch=2;p.skills[2].ev=variants[2][1]
- Object.assign(p.skills[30],{l:7,branch:1,ev:variants[30][0]})
+ p.skills[16].branch=2;p.skills[16].ev=variants[16][1]
+ Object.assign(p.skills[30],{l:7,branch:3,ev:variants[30][2]})
  p.tokens=1;play();openFusion()
  check(ui.querySelectorAll('.readyCard').length===2,'ready')
- ui.querySelector('[onclick="selectRecipe(2)"]').click()
- check(pair.join()==='2,30'&&p.tokens===1&&fusionPreview().includes('화룡의 군세'),'select')
+ ui.querySelector('[onclick="selectRecipe(32)"]').click()
+ check(pair.join()==='16,30'&&p.tokens===1&&fusionPreview().includes('수정 추격대'),'select')
  combine()
  check(p.tokens===0&&p.bonds[0].ok&&p.retired[30]&&readyRoutes().length===0,'combine')
  dex(2);check(ui.querySelectorAll('.claim').length===1,'reward')
+ ui.querySelector('.claim').click()
+ check(save.claimed['2-32'],'direction reward')
  save.unlocked=schools.map((_,i)=>i)
- dex(2);check(ui.querySelectorAll('.recipeCard').length===31,'all recipes')
+ check(cardPool().every(activeSchool)&&!openSchool(2),'archived schools')
+ p.roster=[5,6,18];p.skills={};p.retired={};p.tokens=1
+ for(const i of p.roster)p.skills[i]={i,l:7,branch:1,ev:variants[i][0],cd:0}
+ play();openFusion()
+ check(ui.querySelectorAll('.readyCard').length===6,'all six directions')
+ for(const id of [5,6,33,34,35,36]){
+  selectRecipe(id)
+  check(pair.join()===routeData(id).slice(0,2).join()&&fusionPreview().includes(recipes[id][3]),'direction '+id)
+ }
+ dex(2);check(ui.querySelectorAll('.recipeCard').length===16,'all recipes')
  chooseRoute(0);check(routeBranch(0)===1&&routeBranch(7)===1,'zero id')
  chooseRoute(0);check(!currentRoute(),'clear')
 })
@@ -639,9 +657,9 @@ console.log('official recipe previews, guidance and fusion passed')
 await ev(()=>{
  const check=(v,k)=>{if(!v)throw Error('auto route '+k)}
  p.auto=true;p.warpRewards=false;play()
- for(let i=0;i<recipes.length;i++){
-  const [j,a,b]=recipes[i]
-  save.route=i;p.roster=[i,j];p.tokens=1;p.skills={};p.retired={};p.bonds=[]
+ for(const id of activeRecipes){
+  const [i,j,a,b]=routeData(id)
+  save.route=id;p.roster=[i,j];p.tokens=1;p.skills={};p.retired={};p.bonds=[]
   check(autoSkill([PASS,j,i])===i&&autoSkill([PASS,j])===j,'skill '+i)
   check(routeItems([makeItem(1,2),stone(j),stone(i)])[0].id===i,'stone '+i)
   for(const k of [i,j]){p.skills[k]={i:k,l:6,cd:0};learn(k)}
@@ -658,23 +676,38 @@ await ev(()=>{
  check(autoSkill([PASS,0])===PASS&&routeItems([waveItem(5),waveItem(11)])[0].id===5&&p.tokens===1,'invalid route')
  delete save.route
 })
-console.log('31 automatic routes, rewards and fallback passed')
+console.log('16 automatic routes, rewards and fallback passed')
 const codex=await b.newPage({viewport:{width:375,height:667}})
 await codex.goto(a.url())
 await codex.evaluate(()=>{
  setup();start();t=150;p.elites=6;p.bolts=100;p.u[1]=4
  p.recent=Array(15).fill(t);progress();t+=6;progress()
  end(false);dex()
- if(ui.querySelectorAll('.secret progress').length!==30||save.schoolBest[17][1]!==15)throw Error('locked schools and burst record')
+ if(ui.querySelectorAll('.secret progress').length!==12||save.schoolBest[17])throw Error('locked schools and burst record')
  if(!goalMeter(1).includes('61%')||!goalMeter(5).includes('50%'))throw Error('partial progress')
 })
 await codex.reload()
 await codex.evaluate(()=>{
- if(save.schoolBest[15][0]!==156||save.schoolBest[1].join()!=='4,100')throw Error('saved school records')
+ if(save.schoolBest[0][1]!==156||save.schoolBest[1].join()!=='4,100')throw Error('saved school records')
  setup();start();p.elites=6;p.bolts=450;end(false)
  if(openSchool(5)||openSchool(1)||save.schoolBest[1].join()!=='4,100')throw Error('cross-battle progress')
  setup();start();p.elites=12;progress()
  if(!openSchool(5))throw Error('actual unlock')
+})
+await codex.evaluate(()=>{
+ save.unlocked=schools.map((_,i)=>i);save.owned=[30,2];save.main=save.mage=2
+ save.route=2;save.ranks[2]=5;save.cards[2]=12;save.cleared=10;save.roster=[2,30,24]
+ save.book['2-30-2-1']=true;persist()
+})
+await codex.reload()
+await codex.evaluate(()=>{
+ if(save.main!==30||save.mage!==30||currentRoute()||roster.some(i=>!activeSchool(i)))throw Error('inactive loadout')
+ if(save.cards[2]!==12||save.ranks[2]!==5||!save.unlocked.includes(2)||!save.book['2-30-2-1'])throw Error('legacy data')
+ for(const i of activeSchools)if(paths[i]&&bossIndex(i)<0&&!activeSchool(paths[i][0]))throw Error('unreachable school')
+ setup()
+ if(ui.querySelectorAll('.roster button').length!==13||ui.innerText.includes('드래곤'))throw Error('inactive roster')
+ dex(2)
+ if(ui.querySelectorAll('.recipeCard').length!==16||ui.innerText.includes('화룡의 군세'))throw Error('inactive recipe')
 })
 await codex.close()
 console.log('locked school progress, reload, independent battles and unlock passed')

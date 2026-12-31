@@ -13,12 +13,12 @@ function validSnapshot(data){
    !Array.isArray(s.sets)||!s.sets.every(o=>typeof o?.name==='string'&&ids(o.ids)&&school(o.main))||
    !flags(s.claimed)||!entries(s.book,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-[123]-[123]$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i))))return false
  if(!s.unlocked.includes(30)||!s.unlocked.includes(s.main)||!s.owned.includes(s.mage)||
-    (s.route!=null&&!school(s.route))||(s.warps!=null&&!n(s.warps))||
+    (s.route!=null&&!(n(s.route)&&s.route<37))||(s.warps!=null&&!n(s.warps))||
     (s.schoolBest!=null&&!entries(s.schoolBest,(row,k)=>school(+k)&&Array.isArray(row)&&row.length<=3&&row.every(n)))||
     !Array.isArray(s.artifacts)||!s.artifacts.every(k=>typeof k==='string'&&/^[0-4]-\d{1,2}$/.test(k))||
     (s.oldBook!=null&&!entries(s.oldBook,(v,k)=>typeof v==='boolean'&&/^\d+-\d+-\d+-\d+$/.test(k)&&k.split('-').slice(0,2).every(i=>school(+i)))))return false
  const d=s.daily,f=s.feats
- return !!(date(d?.date)&&(!d.paid?.fusion||school(d.result))&&nums(d.goals)&&nums(d.values)&&flags(d.paid)&&
+ return !!(date(d?.date)&&(!d.paid?.fusion||n(d.result)&&d.result<37)&&nums(d.goals)&&nums(d.values)&&flags(d.paid)&&
    nums(f?.stats)&&entries(f.dates,date)&&flags(f.titlePaid)&&nums(f.repeatPaid)&&
    (f.title==null||n(f.title)&&f.title<100))
 }
