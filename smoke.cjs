@@ -5,6 +5,33 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(v,msg)=>{if(!v)throw Error(msg)}
+ const snapshot=JSON.stringify(save),disk=localStorage.moonAtlasSave1
+ enterLab()
+ labLevel(10)
+ check(p.lv===11,'lab level')
+ for(let i of [30,0,PASS]){
+  $('labSkill').value=i;$('labRank').value=7;labBranch();labGrant()
+ }
+ check(p.u[0]===7&&p.skills[0].branch===1&&p.skills[30].l===7,'lab skills')
+ $('labEnemy').value=4;labSpawn(1);labSpawn(0)
+ damage(en[1],999999,true)
+ check(en.length===2&&en[1].h===2000,'dummy survives')
+ raceStart()
+ for(let i=0;i<180;i++)tick(.016)
+ check(!en.length,'countdown')
+ for(let i=0;i<100;i++)tick(.016)
+ check(en.length===1&&en[0].dummy,'race puppet')
+ toggle()
+ check(ui.innerText.includes('중도 종료'),'race cancel')
+ raceStart()
+ for(let i=0;i<2100&&state==='play';i++)tick(.016)
+ check(ui.innerText.includes('30.00초')&&ui.querySelectorAll('tbody tr').length===2,'race results '+ui.innerText)
+ leaveLab()
+ check(JSON.stringify(save)===snapshot&&localStorage.moonAtlasSave1===disk,'lab save isolation')
+})
+console.log('lab, countdown, interruption, skill damage and save isolation passed')
+await ev(()=>{
  setup();start();p.auto=false
  const check=(v,k)=>{if(!v)throw Error(k)}
  const cells=new Set()
