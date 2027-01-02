@@ -5,6 +5,29 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ enterLab();en=[];p.skills={};labAcquire(2,32,7)
+ const s=p.skills[16]
+ if(!s?.link?.ok||s.link.b!==30)throw Error('pursuit setup')
+ s.cd=100
+ for(let i=0;i<4;i++){
+  const e=Object.assign(enemy(1,0),{x:p.x+(i%2?32:-32),y:p.y+(i<2?32:-32),h:1e6,max:1e6})
+  shoot(s,e,0,30,{pierce:true})
+ }
+ magic(.01)
+ const children=()=>shots.filter(o=>o.crystal&&o.source===16)
+ for(const e of en)if(children().filter(o=>dist(o.origin,e)<.01).length!==3)throw Error('missing simultaneous pursuit')
+ for(const e of en)ascendHit(s,e,1)
+ if(children().length!==12)throw Error('duplicate pursuit')
+ t+=.15
+ for(const e of en)ascendHit(s,e,1)
+ if(children().length!==24)throw Error('pursuit reset')
+ t+=.15
+ for(const e of en)hit(s,e,1e8)
+ if(children().length!==31)throw Error('lethal pursuit')
+})
+console.log('Four simultaneous pursuit impacts, per-enemy cooldown and lethal hits passed')
+await a.reload()
+await ev(()=>{
  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
  function reset(n,j){
   enterLab();en=[];p.skills={};labGrant(11,n,j);return p.skills[11]

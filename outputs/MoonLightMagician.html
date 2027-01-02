@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.50'
+const GAME_VERSION='1.0.51'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -4664,7 +4664,7 @@ const recipes=[
 
 // Additional directed recipes use IDs 31–36, preserving prior discovery keys.
 const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 기본 피해 38로 관통하며 비행 거리가 다할 때까지 현재 위치에서 다음 적을 계속 탐색하고 추적합니다. 적이 하나면 원래 표적으로 돌아옵니다. 다음 폭발은 30° 회전합니다. 발동 간격 0.075초."],
- [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "파편이 곡선을 그리며 반경 110 안의 적 최대 3명을 각각 추적하고, 표적을 잃으면 다른 적을 찾습니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54, 발동 간격 0.14초."],
+ [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "파편이 곡선을 그리며 반경 110 안의 적 최대 3명을 각각 추적하고, 표적을 잃으면 다른 적을 찾습니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54. 맞은 적마다 독립 발동하며 같은 적은 0.14초 후 다시 발동합니다."],
  [18, 6, 1, 1, "소용돌이 해일", "네 갈래 해일이 지나간 자리에 적을 끌어당기는 소용돌이가 남습니다.", "파도마다 0.45초 간격으로 반경 34의 소용돌이를 남깁니다. 1.2초간 적을 모은 뒤 중심이 폭발합니다."],
  [6, 18, 1, 1, "태풍의 눈", "전진하는 회오리가 적을 끌어모으며 양옆으로 파도를 내보냅니다.", "0.4초마다 반경 38의 파도 한 쌍이 회오리와 직각으로 1초간 전진합니다. 소멸할 때는 사방으로 마지막 파도가 퍼집니다."],
  [18, 5, 1, 1, "유성 해류", "네 방향으로 갈라진 해일이 적을 덮치면 대상을 따라 운석이 떨어집니다.", "파도에 맞은 적의 0.35초 뒤 위치에 반경 40의 운석이 떨어집니다. 발동 간격 0.14초."],
@@ -4705,6 +4705,17 @@ if(i==9){
 }
 if(i==14)e.lock=t+1.2
 if(i===8)return
+if(i===16&&b===30){
+ // Each struck enemy has an independent trigger, including lethal impacts.
+ const ready=s.pursuitReady??=new WeakMap()
+ if((ready.get(e)||0)>t)return
+ ready.set(e,t+.14)
+ const nearby=en.filter(z=>z!==e&&visibleEnemy(z)&&dist(z,e)<=110*reachScale())
+  .sort((x,y)=>Number(needed(y))-Number(needed(x))||dist(x,e)-dist(y,e)).slice(0,3)
+ if(!nearby.length)crystalShot(e,a+Math.PI/2,i,'#a1ffef',e.h>0?e:null)
+ else nearby.forEach((z,j)=>crystalShot(e,angle(e,z)+(j%2?-1:1)*Math.PI/2,i,'#a1ffef',z))
+ return
+}
 if((s.ascAt||0)>t)return
 s.ascAt=t+([10,11,16,24,19,3,21,27,29].includes(i)?.14:.075)
 switch(i){
@@ -4714,12 +4725,6 @@ case 5:break
 case 6:break
 
 case 10:fan32(s,e,2,63,a,1.6,true);break
-case 16:if(b===30){
- const nearby=en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<=110*reachScale()).sort((x,y)=>dist(x,e)-dist(y,e))
- if(!nearby.length&&e.h>0)nearby.push(e)
- nearby.slice(0,3).forEach((z,j)=>crystalShot(e,angle(e,z)+(j%2?-1:1)*Math.PI/2,i,'#a1ffef',z))
- break
-}
 case 11:
  splash32(s,e,28,h*.55)
  for(let j of [-1,1])ray32(s,e,(s.moonAngle??a)+j*Math.PI/2,100,c,56)
