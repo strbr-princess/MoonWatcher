@@ -5,6 +5,34 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ enterLab()
+ const original=g
+ for(const kind of ['normal','elite','boss','warden']){
+  const e=enemy(kind==='boss'?4:1,0)
+  e[kind]=true;e.h=e.max=10000;e.x=e.y=55
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=110
+  g=canvas.getContext('2d')
+  function brightness(){
+   g.clearRect(0,0,110,110);monster(e)
+   const pixels=g.getImageData(0,0,110,110).data
+   let sum=0
+   for(let j=0;j<pixels.length;j+=4)sum+=pixels[j]*pixels[j+3]
+   return sum
+  }
+  const base=brightness()
+  for(let j=0;j<2;j++){
+   damage(e,1,true,11);e.h=e.max
+   if(brightness()<=base)throw Error('missing flash '+kind)
+   e.flashAt-=90
+   if(brightness()!==base)throw Error('lingering flash '+kind)
+  }
+  g=original
+ }
+})
+console.log('Repeated enemy hit flashes and fade passed')
+await a.reload()
+await ev(()=>{
  enterLab();en=[];p.skills={};labAcquire(2,32,7)
  const s=p.skills[16]
  if(!s?.link?.ok||s.link.b!==30)throw Error('pursuit setup')

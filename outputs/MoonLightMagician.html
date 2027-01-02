@@ -397,19 +397,39 @@ path('M-5 -5 Q0 -6 5 -5 L6 -3.7 Q1 -4.7 -6 -3.7Z','#f39b61')
 path('M-9 -2 Q0 -5 9 -2',null,'#d6b9ff',.65);if(!back)star(2,-4.7,1.6,gold);star(4,-11,1.35,gold,z)
 g.restore()
 }
+// Tint only the painted silhouette. Keep health bars, auras and the arena untouched.
+const impactLayers=new Map()
+function impactBody(e,r,paint){
+ const age=performance.now()-e.flashAt
+ if(!(age>=0&&age<80)){paint();return}
+ let layer=impactLayers.get(r)
+ if(!layer){
+  const surface=document.createElement('canvas')
+  surface.width=surface.height=r*6
+  layer=surface.getContext('2d')
+  impactLayers.set(r,layer)
+ }
+ const main=g
+ layer.save()
+ try{
+  g=layer
+  g.clearRect(0,0,r*6,r*6)
+  g.scale(3,3);g.translate(r,r)
+  g.save();paint();g.restore()
+  g.globalCompositeOperation='source-atop'
+  g.globalAlpha=.44*(1-age/80)
+  g.fillStyle='#fff';g.fillRect(-r,-r,2*r,2*r)
+ }finally{layer.restore();g=main}
+ main.drawImage(layer.canvas,-r,-r,2*r,2*r)
+}
 function monster(e){if(e.dummy)return dummyArt(e);if(e.warden){wardenArt(e);return}if(e.n==4){bossArt(e);return}
 specialArt(e);let {x,y,n,r}=e,z=t*7+x*.02
 oval(x,y+r*.86,r,.32*r,'#050a1c99')
 g.save();g.translate(x,y+Math.sin(z)*.8);g.scale(r/7,r/7)
+impactBody(e,16,()=>{
 regionalBody(e,z)
-
-
-
-
-
-
-
-if(e.elite){path('M-6 -4 L-8 -9 L-3 -6 L0 -10 L3 -6 L8 -9 L6 -4Z','#f9b84e','#fff29a',.5);star(0,-6,2,'white')}if(e.hit>0)dot(0,0,6,'#fff9')
+if(e.elite){path('M-6 -4 L-8 -9 L-3 -6 L0 -10 L3 -6 L8 -9 L6 -4Z','#f9b84e','#fff29a',.5);star(0,-6,2,'white')}
+})
 if(e.lock>t||e.slow>t)arc(0,0,7,'#8ffaff',.8)
 g.restore()
 }
@@ -643,6 +663,7 @@ let col=land()[3],m=mapStage
 g.save();g.translate(e.x,e.y+Math.sin(t*3)*2)
 glow(0,0,42,col);arc(0,0,26,col+'88',.7)
 for(let j=0;j<m+3;j++){let u=offset({x:0,y:0},t+.5+j*T/(m+3),26);star(u.x,u.y,2.5,col,t)}
+impactBody(e,30,()=>{
 path('M-10 -5Q-16 0 -20 17L-10 13L-14 22L0 17L14 22L10 13L20 17Q16 0 10 -5Z',land()[4],col,1)
 path('M-10 -7Q-7 -17 0 -17Q7 -17 10 -7L7 2L0 6L-7 2Z','#101020',col,1)
 if([1,4,8,10].includes(m))path('M-7 -2L0 1L7 -2L5 7L0 13L-4 7Z',m==8?'#a36941':'#ddd8e7')
@@ -653,7 +674,7 @@ if(m!=10)oval(-3,-5,1.8,1.25,col)
 oval(3,-5,1.8,1.25,col)
 seg(16,-13,16,18,col,1.6);star(16,-14,7,col,t)
 g.save();g.translate(0,13);g.scale(.15,.15);path(icons[land()[2]],col,col,2);g.restore()
-if(e.hit>0)dot(0,0,17,'#ffffff48')
+})
 g.restore()
 }
 function bossAttackTick(e,d){
@@ -1951,7 +1972,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.51'
+const GAME_VERSION='1.0.52'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3424,6 +3445,11 @@ if(p.skills[7]?.link?.ok)redirectBlades(p.skills[7],targets);finishCasts()
 
 function damage(e,v,fixed=false,src=null,school=src?.i??src){v=finalPower(e,v,fixed)
 if(e.h>0&&v>0){
+ if(!e.dummy){
+  const now=performance.now()
+  // Merge simultaneous impacts and let a continuous damage stream pulse.
+  if(e.flashAt==null||now-e.flashAt>=60)e.flashAt=now
+ }
 let id=src?.i??src,key=typeof id==='number'?(src?.link?.ok||p.skills[id]?.link?.ok?(src?.link?.title||p.skills[id]?.link?.title||recipes[id][3]):schools[id][1]):id||'기타'
 if(e.dummy){
  e.total+=v;e.hit=.08
@@ -3435,7 +3461,7 @@ if(e.dummy){
 p.ledger[key]=(p.ledger[key]||0)+Math.min(v,e.h)
 if(typeof id==='number')impactSound(id);else if(id==='즉사')impactSound(29)
 }
-if(e.dummy)return;if(e.h<=0)return;e.h-=v;e.hit=.08;if(e.h<=0){if(school===29)engulf(e)
+if(e.dummy)return;if(e.h<=0)return;e.h-=v;if(e.h<=0){if(school===29)engulf(e)
 else if(school===8){
  const strike=fx.findLast(o=>o.dark===8&&o.enemy===e)
  if(strike)strike.fallen={...e}
@@ -3515,6 +3541,7 @@ oval(0,26,33,10,'#09071eb0');glow(0,0,54,c)
 arc(0,-1,32,c,1.2)
 for(let j=0;j<12;j++){let a=j*T/12+t*.45;arc(0,-1,35,gold,1.5,a,a+.2)}
 g.translate(0,Math.sin(t*3)*2)
+impactBody(e,44,()=>{
 path('M-20 -6L-30 29L-13 23L0 35L13 23L30 29L20 -6Z','#3d1e62',c,1.5)
 for(let k of [-1,1]){
 g.save();g.scale(k,1)
@@ -3529,7 +3556,7 @@ path('M-12 -17L0 -12L12 -17L9 -7L0 0L-9 -7Z','#08091d',c,1)
 path('M-10 -14L-2 -11L-4 -8ZM10 -14L2 -11L4 -8Z','#fffbd3')
 path('M0 -36L6 -23L0 -13L-6 -23Z',c,gold,1.2)
 glow(0,11,17,c);path('M0 1L9 11L0 25L-9 11Z',c,gold,1.4);star(0,11,8,'#fff',t)
-if(e.hit>0)arc(0,0,36,'#fff',2)
+})
 g.restore()
 }
 
@@ -3976,7 +4003,7 @@ function darkStrike(i,e,a,b,c,w){
 function engulf(e){
  let f=fx.findLast(o=>o.dark===29&&o.enemy===e&&!o.sunk)
  if(!f)f=darkStrike(29,e)
- f.sunk={...e,hit:0}
+ f.sunk={...e,hit:0,flashAt:undefined}
  f.x=e.x;f.y=e.y
  f.l=f.life=1.02
 }
