@@ -533,7 +533,7 @@ const schools=[
 ['그림자','그림자 습격','먼 적부터 연속 참격 +1회','slash','#c394ff'],
 ['맹독','독 안개','적의 발밑에 오래 남는 독 구름','pool','#98ee66'],
 ['태양','태양 광선','강한 적에게 고정해 0.25초마다 대상과 광선 경로의 적을 타격합니다. 대상 처치 시 해당 광선이 끊깁니다.','ray','#ffd546'],
-['달','초승달','돌아오는 달 조각 +1개','return','#91b9ff'],
+['달','초승달','크기와 속도, 개수가 무작위인 달 조각을 사방으로 발사합니다. 기본 관통 1회.','return','#91b9ff'],
 ['대지','지진','바라보는 방향으로 연쇄 지진 +1칸','quake','#ecb077'],
 ['가시','가시 덩굴','무작위 적을 묶는 덩굴 +1줄기','root','#59e395'],
 ['공간','블랙홀','적을 끌어당기는 중력장','well','#c18bff'],
@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.49'
+const GAME_VERSION='1.0.50'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2006,7 +2006,7 @@ g.restore()
 function skillInterval(i,ev=''){
 let base=i===0?.55:i===3?1.05:i===2&&ev==='circle'?3.2:periods[i]
 let factor=hasteFactor()*(resonant(i)&&![0,7,24].includes(i)?.8:1)
-return base*1.25*factor*(ev==='speed'?.5:penalty(ev)?1.3:1)*(p.skills?.[i]?.link?.ok&&i===30?.6:1)
+return base*1.25*factor*(ev==='speed'||ev==='fullMoon'?.5:penalty(ev)?1.3:1)*(p.skills?.[i]?.link?.ok&&i===30?.6:1)
 }
 const sustained=new Set(['ray','cone','wind','pool','quake','well','mine','surf','trail'])
 const projectile=new Set(['missile','fairy','blade','return','shard','nova','seek','bomb','snow','meteor'])
@@ -2029,6 +2029,10 @@ function finishCasts(){
 function fmt(n){return String(+n.toFixed(2))}
 function schoolPower(i){if(p.retired[i])return 1;return (resonant(i)&&i!==7?1.35:1)*(1+p.mods[0])*(1+.05*save.ranks[i]+(i===save.main?.25:0))*(synced(i)?1.25:1)}
 function damageStats(i,n){
+if(i===11){
+ const ev=n===7?p.skills[11]?.ev:''
+ return [['타격 피해',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['최소 발사',moonMin(n),'개'],['최대 발사',ev==='fullMoon'?moonMin(n):moonMax(n),'개'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i,ev),'초']]
+}
 if(i===10)return [['피해 / 0.25초',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 대상',solarCount(n),'명'],['사거리',rangeOf(i,n),''],['지속 시간',solarLife(n),'초'],['종료 후 쿨타임',skillInterval(i),'초']]
 if(i===24)return [['접촉 피해',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['거울 수',mirrorCount(n),'개'],['공전 반경',rangeOf(i,n),'']]
 if(i==MISSILE)return [['타격 피해',missileDamage(n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 발사 수',missileCount(n),'발'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i),'초']]
@@ -2183,7 +2187,7 @@ if(!choice.length){recover(3);if(![30,60,100].includes(p.lv)){if(p.lv>100){p.mes
 if(p.auto&&!p.warpRewards){if(choice.length)applyChoice(autoSkill(choice));return}
 showLevel()
 }
-const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하는 구체","bolt":"무작위 적에게 내리치는 낙뢰","cone":"마지막 이동 방향으로 뿜는 부채꼴 화염","fairy":"주위를 돌며 각자 마법탄을 쏘는 수호 요정","meteor":"낙하 지점에서 폭발하는 운석","blade":"가까운 적을 향해 날아가는 관통검","slash":"먼 적부터 차례로 베는 연속 참격","return":"날아갔다 되돌아오는 달 조각","quake":"바라보는 방향으로 이어지는 연쇄 지진","root":"무작위 적을 묶는 덩굴","shard":"가까운 적을 향해 흩뿌리는 수정 파편","nova":"사방으로 발사하는 별빛","seek":"적을 추적하는 영혼","chain":"가까운 적 사이를 튕겨 다니는 전류","bomb":"가장 먼 적을 노리는 폭발탄","snow":"무작위 적을 맞혀 둔화시키는 화살","judge":"체력이 낮은 적부터 공격 · 대상마다 즉사 5% (특급·보스 면역)","missile":"가까운 적을 향해 발사하는 마력탄"}
+const skillCardText={"orbit":"캐릭터 주위를 계속 돌며 적을 타격하는 구체","bolt":"무작위 적에게 내리치는 낙뢰","cone":"마지막 이동 방향으로 뿜는 부채꼴 화염","fairy":"주위를 돌며 각자 마법탄을 쏘는 수호 요정","meteor":"낙하 지점에서 폭발하는 운석","blade":"가까운 적을 향해 날아가는 관통검","slash":"먼 적부터 차례로 베는 연속 참격","return":"크기·속도·개수가 무작위인 달 조각을 사방으로 발사 · 관통 1회","quake":"바라보는 방향으로 이어지는 연쇄 지진","root":"무작위 적을 묶는 덩굴","shard":"가까운 적을 향해 흩뿌리는 수정 파편","nova":"사방으로 발사하는 별빛","seek":"적을 추적하는 영혼","chain":"가까운 적 사이를 튕겨 다니는 전류","bomb":"가장 먼 적을 노리는 폭발탄","snow":"무작위 적을 맞혀 둔화시키는 화살","judge":"체력이 낮은 적부터 공격 · 대상마다 즉사 5% (특급·보스 면역)","missile":"가까운 적을 향해 발사하는 마력탄"}
 function passiveArt(k){return tile('evoC',k===9?31:21+k,'skillPrint')}
 function evoArt(i,j,cls='skillPrint'){return tile(['evoA','evoB','evoC'][Math.floor(i/12)],i%12*3+j,cls)}
 function showLevel(){
@@ -2207,7 +2211,7 @@ function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mag
 const shotReach=[49,170,0,140,0,165,160,157,165,147,183,125,0,150,145,0,123,108,160,145,122,173,0,92,160,156,175,154,160,158,145]
 function reachScale(){return 1+p.mods[1]+bonus(8)/100}
 function rangeOf(i,n=1,ev=''){
-let z=i===10?123+12*n:i===24?34:i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1+extraCount(12)):shotReach[i]
+let z=i===11?110+15*n:i===10?123+12*n:i===24?34:i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1+extraCount(12)):shotReach[i]
 return z*reachScale()
 }
 const reachOf=s=>rangeOf(s.i,s.l,s.ev)
@@ -2504,7 +2508,7 @@ if(s.ev=='burst'){ring(e,24*reachScale(),color(s));for(let a of en)if(a!=e&&visi
 }
 function area(s,o,r,v){stunAt(o,r);ring(o,r,color(s));for(let e of en)if(visibleEnemy(e)&&dist(o,e)<r+e.r)hit(s,e,v)}
 function directPower(s,e,v){
-return s?v*(s.i!==10&&s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
+return s?v*(s.i!==10&&s.i!==11&&s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
@@ -2521,8 +2525,9 @@ function bookBlast(o,s,v,r,dt){
 for(let e of en)if(visibleEnemy(e)&&dist(o,atTime(e,dt))<r+e.r)bookHit(e,s,v,dt)
 }
 // Relative motion of a projectile and a moving circular target.
+const shotRadius=o=>(o.moon?6*o.size:4)*reachScale()
 function intercept(o,e){
-let x=e.x-o.x,y=e.y-o.y,u=o.vx-(e.dx||0),v=o.vy-(e.dy||0),r=e.r+4*reachScale()
+let x=e.x-o.x,y=e.y-o.y,u=o.vx-(e.dx||0),v=o.vy-(e.dy||0),r=e.r+shotRadius(o)
 let c=x*x+y*y-r*r;if(c<=0)return 0
 let b=x*u+y*v;if(b<=0)return Infinity
 let a=u*u+v*v,h=b*b-a*c
@@ -2572,7 +2577,7 @@ p.flameTime=t+eta+.075
 bookBlast(atTime(e,eta),null,directPower(s,e,o.v)*.85,52*reachScale(),eta)
 }
 function forecastShot(o){
-if(o.bad||o.l<=0||o.home===p||o.crystal&&!o.home)return
+if(o.wait>0||o.bad||o.l<=0||o.home===p||o.crystal&&!o.home)return
 if(o.dragon){
 let prev=o,seen=new Set()
 for(let dt=0;dt<o.l;dt+=.05){
@@ -2593,7 +2598,7 @@ return
 }
 let contacts=[],best=null,limit=o.back?o.l-1.1:o.l
 for(let e of en){
-if(!visibleEnemy(e)||o.seen.has(e)||o.s&&!o.satellite&&!isInRange(o.s,e))continue
+if(!visibleEnemy(e)||o.seen.has(e)||!shotInRange(o,e))continue
 let eta=intercept(o,e)
 if(eta>limit)continue
 if(o.remaining&&o.pierce)contacts.push({e,eta})
@@ -2606,7 +2611,7 @@ reserveShot(o,best,limit)
 }
 // A chained missile measures each subsequent leg from the last target.
 function shotInRange(o,e){
- if(!o.s||o.satellite)return true
+ if(!o.s||o.satellite||o.moon)return true
  return o.chainOrigin?visibleEnemy(e)&&dist(e,o.chainOrigin)<=reachOf(o.s):isInRange(o.s,e)
 }
 function nextHome(o,targets){
@@ -2618,13 +2623,13 @@ return best
 }
 function crystalShot(e,a,source,tint,home=null){
  const scale=reachScale(),pierce=source===30
- // Allow time to turn back from the initial spread without extending target acquisition.
+ // Kaleidoscope searches along its flight path. Crystal Pursuit stays near the original hit.
  shoot(null,e,a,pierce?38:54,{source,tint,crystal:true,guided:true,pierce,home,
   origin:{x:e.x,y:e.y},radius:110*scale,spreadTime:.055,
   l:110*scale/280+.32,seen:new Set(home===e?[]:[e])})
 }
 function guideCrystal(o,targets){
- const valid=e=>e&&e.h>0&&visibleEnemy(e)&&!o.seen.has(e)&&dist(o.origin,e)<=o.radius&&dist(o,e)<=o.speed*o.l+e.r
+ const valid=e=>e&&e.h>0&&visibleEnemy(e)&&!o.seen.has(e)&&(o.pierce||dist(o.origin,e)<=o.radius)&&dist(o,e)<=o.speed*o.l+e.r+shotRadius(o)
  if(!valid(o.home)||!needed(o.home)){
   let best=null,score=Infinity
   for(const e of targets)if(valid(e)){
@@ -2917,8 +2922,62 @@ function solarFireArt(f){
  }
  g.restore()
 }
+const moonMin=n=>n+2+extraCount(11)
+const moonMax=n=>2*n+4+extraCount(11)
+function moonVolley(s,targets){
+ const n=s.l,full=s.ev==='fullMoon',back=s.ev==='moonReturn',fall=s.ev==='eclipse'
+ const min=moonMin(n),count=full?min:min+Math.floor(R()*(moonMax(n)-min+1))
+ const turn=R()*T,r=reachOf(s),aim=fall?targets.filter(e=>isInRange(s,e)):[]
+ for(let j=0;j<count;j++){
+  const size=full?1.55:.65+.9*R(),speed=fall?440+R()*180:180+R()*160
+  let a=turn+T*(j+.55*(R()-.5))/count,from=p,life=r/speed,wait=0
+  if(fall){
+   // Stagger diagonal streaks across the sky, alternating aimed and scattered paths.
+   a=2.15+.35*R()
+   const dest=aim.length&&j%2===0?aim[(j/2)%aim.length]:offset(p,turn+j*2.4,r*Math.sqrt(R()))
+   const run=Math.min(r*1.3,(dest.y-p.y+Y+18)/Math.sin(a),(p.x+X+18-dest.x)/-Math.cos(a))
+   from=offset(dest,a+Math.PI,run)
+   life=(run+r*.85)/speed
+   wait=.85*(j+R())/count
+  }
+  shoot(s,from,a,14+4*n,{moon:true,size,full,fall,wait,speed,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
+   l:life+(back?1.1:0),pierce:true,remaining:back?0:full?5:2,back})
+ }
+ return true
+}
+function eclipseSky(){
+ const until=p.skills[11]?.nightUntil
+ if(!until||until<=t)return
+ const fade=Math.min(1,(until-t)*3,(t-(until-1.8))*6)
+ g.save();g.globalAlpha=Math.max(0,fade)
+ const sky=g.createLinearGradient(0,p.y-Y,0,p.y+Y)
+ sky.addColorStop(0,'#020116ef');sky.addColorStop(1,'#190f3c88')
+ g.fillStyle=sky;g.fillRect(p.x-X,p.y-Y,W,H)
+ for(let i=1;i<60;i++)dot(p.x-X+(i*137)%W,p.y-Y+(i*i*31)%H,.6+.3*Math.sin(i+t*4),'#d1dcffac')
+ g.restore()
+}
+function moonShardArt(o){
+ g.scale(o.size,o.size)
+ if(o.fall){
+  const tail=g.createLinearGradient(-82,0,0,0)
+  tail.addColorStop(0,'#8052ff00');tail.addColorStop(.6,'#987aff96');tail.addColorStop(1,'#cafaff')
+  path('M-82 0 L-3 -6 Q9 0 -3 6 Z',tail)
+  path('M-55 0 L0 -2 L0 2 Z','#f2feffcc')
+  for(let j=1;j<6;j++)dot(-((t*82+j*17)%65),Math.sin(j*3.7+t*6)*7,.8,'#e6deffbd')
+ }
+ glow(0,0,14,o.fall?'#917dff':'#78bfff')
+ if(o.full||o.fall){
+  moonTexture??=lunarSprite()
+  dot(0,0,6,'#dff4ff');g.drawImage(moonTexture,-12,-12,24,24)
+  if(o.fall){dot(0,0,4.7,'#211548');arc(0,0,5,'#fff9ff',1.1);star(4,-3,3,'white',t*6)}
+ }else path('M-3 -6 Q12 0 -3 6 Q4 0 -3 -6','#afd5ff','#f3ffff',.85)
+}
 function cast(s,targets){
 if(p.retired[s.i])return false
+if(s.i===11){
+ if(s.ev==='eclipse')s.nightUntil=t+1.8
+ return moonVolley(s,targets)
+}
 if(s.i===10)return startSolar(s,targets,14+4*s.l)
 let radius=reachOf(s),z=reachScale();let allTargets=targets.filter(e=>isInRange(s,e));targets=allTargets.filter(needed).sort((a,b)=>(a.incoming||0)-(b.incoming||0));if(!targets.length)return false
 let boosted=resonant(s.i),n=s.l,c=color(s),b=targets[0],a=angle(p,b),v=14+n*4,k=schools[s.i][3],far=targets.at(-1),q=sample(targets)
@@ -2938,14 +2997,14 @@ let e=randomOpen(targets);if(!e)break
 let pos=atTime(e,.55);if(dist(pos,p)>radius||Math.abs(pos.x-p.x)>X||Math.abs(pos.y-p.y)>Y)pos=e;if(spec(s))zone(offset(pos,face,32*z),23,.77,"meteor");zone(pos,29,.55)
 }break
 case 'wind':zone(p,32+n*2,radius/100);break
-case 'blade':case 'return':case 'shard':case 'nova':case 'seek':case 'bomb':case 'snow':{
+case 'blade':case 'shard':case 'nova':case 'seek':case 'bomb':case 'snow':{
 let count=(k=='shard'||k=='nova'?2*n+4:n)+extraCount(s.i)
 for(let j=0;j<count;j++){
 let fan=k=='nova'||k=='shard'||k=='blade'
-let e=fan?b:chooseShot(p,targets,k=='return'||k=='seek',k=='bomb'?'far':k=='snow'?'random':'near')
+let e=fan?b:chooseShot(p,targets,k=='seek',k=='bomb'?'far':k=='snow'?'random':'near')
 if(!e){if(!j)return false;break}
 let dir=k=='nova'?T*j/count+t:fan?a+(j-(count-1)/2)*.12:aimAngle(p,e)
-shoot(s,p,dir,v*(k=='shard'?.58:1),{pierce:spec(s)&&[16,19,21,27].includes(s.i)||k=='blade'||k=='return',back:k=='return'||k=='blade'&&spec(s),home:k=='seek'?e:null,bomb:k=='bomb'})}break}
+shoot(s,p,dir,v*(k=='shard'?.58:1),{pierce:spec(s)&&[16,19,21,27].includes(s.i)||k=='blade',back:k=='blade'&&spec(s),home:k=='seek'?e:null,bomb:k=='bomb'})}break}
 case 'slash':if(spec(s))return shadowVolley(s,targets)
 case 'root':case 'judge':{
 let list=k=='slash'?[...targets].reverse():k=='judge'?[...targets].sort((a,b)=>a.h-b.h):[...targets]
@@ -3272,7 +3331,7 @@ fam=[];shotArtCache=[]
 for(let s of Object.values(p.skills)){if(s.i===7&&s.link?.ok){recordUse(s);swordDance(s,d,targets);continue}
 if(s.i===24){recordUse(s);orbitMirrors(s,d,targets);continue}
 if(s.i==0||s.i==3){recordUse(s);companions(s,d,targets);continue}
-if(!s.casting&&(s.cd=Math.max(0,s.cd-d))===0&&targets.some(needed)){
+if(!s.casting&&(s.cd=Math.max(0,s.cd-d))===0&&(s.i===11||targets.some(needed))){
 const firstField=fields.length
 if(cast(s,targets)===false)continue
 recordUse(s)
@@ -3325,11 +3384,12 @@ fields=fields.filter(f=>f.l>0)
 
 for(let s of shots){
 if(s.l<=0)continue
+if(s.wait>0&&(s.wait-=d)>0)continue
 if(s.guided&&!s.crystal&&(!s.home||s.home.h<=0||s.seen.has(s.home))){
 s.home=nextHome(s,targets)
 if(s.home)forecastShot(s);else{s.l=0;continue}
 }
-if(s.back&&s.l<1.1){if(s.source===10&&s.home!==p){s.seen.clear();ring(s,9,s.tint)}s.home=p;if(dist(s,p)<6)s.l=0}
+if(s.back&&s.l<1.1){if((s.source===10||s.moon)&&s.home!==p){s.seen.clear();ring(s,9,s.tint||'#aad8ff');if(s.moon)s.speed=Math.max(340,s.speed,dist(s,p)+150)}s.home=p;if(dist(s,p)<6)s.l=0}
 if(s.track>t){let a=angle(s,p);s.vx=92*Math.cos(a);s.vy=92*Math.sin(a)}
 if(s.reverse&&t>=s.reverse){s.vx*=-1;s.vy*=-1;s.reverse=0}
 if(s.crystal)steerCrystal(s,d)
@@ -3345,10 +3405,13 @@ s.vx=(next.x-s.x)/d;s.vy=(next.y-s.y)/d;Object.assign(s,next)
 }else{s.x+=s.vx*d;s.y+=s.vy*d;}s.l-=d
 if(s.bad&&s.l>0&&p.skills[24]?.mirrors)reflectBullet(s,p.skills[24].mirrors)
 if(!s.bad)stunAt(s,10*reachScale())
-if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&!(s.crystal&&s.spreadTime>0&&s.home===e)&&shotInRange(s,e)&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.chainMissile)s.chainOrigin={x:e.x,y:e.y};if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
- if(s.s.i===11)s.s.returning=s.home===p
+if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&!(s.crystal&&s.spreadTime>0&&s.home===e)&&shotInRange(s,e)&&!s.seen.has(e)&&dist(s,e)<e.r+shotRadius(s)){s.seen.add(e);if(s.chainMissile)s.chainOrigin={x:e.x,y:e.y};if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
+ if(s.moon)s.s.moonAngle=Math.atan2(s.vy,s.vx)
  hit(s.s,e,s.v)
-}else fragmentHit(s,e);if(!s.pierce||s.remaining&&--s.remaining===0){s.l=0;break}}}
+}else fragmentHit(s,e)
+ if(!s.pierce||s.remaining&&--s.remaining===0){s.l=0;break}
+ if(s.crystal&&s.l>0)guideCrystal(s,targets)
+}}
 // Ordinary blades already pierce the entire line. Keep that pass before the five extra hits.
 for(const o of shots)if(o.empoweredBlade&&o.l<=0){
  Object.assign(o,{empoweredBlade:false,back:false,guided:true,remaining:5,l:4.5*reachScale()})
@@ -3842,6 +3905,7 @@ function drawMoons(){
  g.restore()
 }
 function shotArt(o){
+if(o.wait>0)return
 if(o.chainMissile)for(let i=1;i<o.trail.length;i++){
  let a=o.trail[i-1],b=o.trail[i];seg(a.x,a.y,b.x,b.y,'#ffde8088',.25*i*reachScale())
 }
@@ -3864,7 +3928,8 @@ else if(o.source===3){oval(-3,-3,5,2,c,-.6);oval(-3,3,5,2,c,.6);dot(0,0,2,'white
 else if(o.source===24){path('M-8 -3L6 0L-3 3Z',c,'white');seg(-3,3,-1,-1,'white')}
 else if(o.source===26||o.source===21){star(0,0,o.source===26?5:4,c,t*6);dot(0,0,1.5,'white')}
 else if(o.source===4){path('M-8 0L-3 -3L8 0L-3 3Z','#54bfff','white');seg(-5,0,6,0,'white')}
-else if(s?.i==11||o.source===10){path('M0 -6 Q10 0 0 6 Q5 0 0 -6',c,'white')}
+else if(o.moon)moonShardArt(o)
+else if(o.source===10){path('M0 -6 Q10 0 0 6 Q5 0 0 -6',c,'white')}
 else if([7,16,27].includes(s?.i)){path('M-10 0 L0 -2 L6 0 L0 2Z',c,'#fff',.5);seg(-6,0,4,0,'white')}
 else{let h=g.createLinearGradient(-15,0,1,0);h.addColorStop(0,c+'00');h.addColorStop(1,c);path('M-16 0 Q4 -5 3 0 Q4 5 -16 0',h);oval(0,0,2.5,1.1,'white');if(s?.i==19)star(0,0,4,'white')}
 g.restore()
@@ -4148,7 +4213,7 @@ function drawLabBossBars(){
  g.restore()
 }
 function draw(){
-ground();dangerArt()
+ground();eclipseSky();dangerArt()
 for(let f of fields)fieldArt(f)
 for(let f of fx)if(f.dark===29||f.step===3)darkArt(f,false)
 for(let e of en)if(Math.abs(p.x-e.x)<X+30&&Math.abs(p.y-e.y)<Y+30)monster(e)
@@ -4485,7 +4550,7 @@ null,null,null,null,
 ['잔상 베기','그림자 습격을 0.24초 간격으로 2회 연속 시전'],
 ['부식','독 안개에 맞은 적에게 3초간 지속 피해'],
 null,
-['만월','달 조각의 귀환 경로가 폭발'],
+null,
 ['단층','주 지진 양옆에 여진 발생'],
 ['씨앗 폭발','덩굴이 묶은 자리에서 가시가 퍼짐'],
 ['사건의 지평선','중력장이 사라질 때 폭발'],
@@ -4506,12 +4571,17 @@ null,
 ['심연의 손','처형 지점에 주변 적을 모으는 중력장 생성'],
 ['유도 탄두','마력탄이 표적을 따라 방향을 바꿈']]
 for(let i=1;i<31;i++){
+if(i===10||i===11)continue
 let index=variants[i].findIndex(k=>['freeze','blood'].includes(k))
 if(index<0&&specialties[i])index=i==30?2:0
 if(index>=0){variants[i][index]='spec'+i;effects['spec'+i]=specialties[i]}
 for(let j=0;j<3;j++)if(['freeze','blood'].includes(variants[i][j]))variants[i][j]='echo'
 }
 for(let [k,v] of Object.entries(effects))v[1]+=k==='power'||k==='execute'||k==='burst'?' · 쿨타임 +30%':' · 기본 타격 피해 −25%'
+variants[11]=['moonReturn','fullMoon','eclipse']
+effects.moonReturn=['돌아오는 달빛','사방으로 흩어진 달 조각이 마법사에게 돌아옵니다. 왕복 무한 관통으로 각 경로에서 한 번씩 타격']
+effects.fullMoon=['만월','쿨타임 절반, 관통 +3. 최대 크기의 보름달을 최소 발사 수만큼 쏩니다.']
+effects.eclipse=['월식','하늘이 어두워지고 긴 빛의 꼬리를 두른 달이 유성처럼 비스듬히 쏟아집니다.']
 variants[10]=['spreadSun','seekSun','blazeSun']
 effects.spreadSun=['퍼지는 빛','고정 대상마다 반경 80 안의 적 최대 3명에게 50% 피해의 광선을 연결합니다. 고정 대상이 쓰러지면 갈래도 사라집니다.']
 effects.seekSun=['섬멸하는 태양','고정 대상이 쓰러지면 남은 지속시간 동안 다른 강한 적에게 광선을 연결합니다.']
@@ -4570,7 +4640,7 @@ const recipes=[
 [29,3,1,'암살','그림자 습격 두 번 후 붉은 눈의 반투명한 분신이 적 뒤에서 목을 벱니다.','0.24초 간격으로 3회 타격합니다. 마지막 참격은 심연의 즉사 확률 5%에 4%p를 더해 대상마다 9% 확률로 즉사시킵니다. 특급과 보스는 즉사에 면역입니다.'],
 [13,1,2,'독가시 정원','독 안개에 붙잡힌 적의 발밑에서 가시가 점점 깊게 자랍니다.','반경 66의 독이 3초간 머물며 매 타격마다 0.7초간 묶습니다. 0.7초 안에 다시 맞으면 가시 피해가 6씩 올라 최대 30이 됩니다. 벗어나면 누적이 풀립니다. 부가 효과 간격 0.075초.'],
 [11,1,2,'일식의 수레','태양 광선이 갈라진 자리에서 초승달 두 개가 양쪽으로 벌어졌다 돌아옵니다.','고정 대상마다 주변 최대 3명에게 위력 50%의 광선이 이어집니다. 초승달은 각각 63 피해로 관통하며 돌아설 때 타격 기록이 초기화돼 같은 적을 한 번 더 벱니다. 부가 효과 간격 0.14초.'],
-[10,2,1,'월식의 칼날','적을 통과한 달 조각이 비행 궤도와 직각으로 빛을 쏩니다.','달 조각은 최대 7개가 왕복합니다. 적중하면 반경 28에 타격의 55% 피해를 주고, 양옆 길이 100의 광선으로 각각 56 피해를 줍니다. 귀환 중에는 광선이 45° 기울어집니다. 부가 효과 간격 0.14초.'],
+[10,2,1,'월식의 칼날','적을 통과한 달 조각이 비행 궤도와 직각으로 빛을 쏩니다.','최대 크기의 만월이 사방으로 발사되어 4회 관통합니다. 적중하면 반경 28에 타격의 55% 피해를 주고, 양옆 길이 100의 광선으로 각각 56 피해를 줍니다. 부가 효과 간격 0.14초.'],
 [22,2,3,'지축 역전','세 갈래로 벌어진 단층이 주변 적을 폭심으로 끌어당깁니다.','중앙 8회와 양옆 각 7회의 지진이 순서대로 터집니다. 적중 시 반경 57 안에 55 피해를 주고 최대 33만큼 끌어와 다음 지진에 겹칩니다. 0.55초 안에 폭심이 다시 되면 반경 23에 30 피해가 추가됩니다. 부가 효과 간격 0.075초.'],
 [9,2,1,'맹독의 뿌리','뿌리가 적을 묶고 그 자리에 피어난 독이 뒤따르는 적에게 번집니다.','최대 7명을 1초간 묶고 0.25초 뒤 재시전합니다. 반경 41의 독밭은 2초간 유지되며 묶인 적에게는 독밭 피해가 50% 증가합니다. 부가 효과 간격 0.075초.'],
 [15,1,2,'정지 특이점','시간이 멎은 블랙홀 한가운데로 폭발의 초점이 좁혀집니다.','반경 66의 블랙홀이 3초간 적을 당기고 타격마다 1.2초간 정지시킵니다. 최대 1초마다 0.8초 뒤 터지는 반경 62의 폭발을 예약하며 안쪽 절반은 50% 더 강합니다. 부가 효과 간격 0.075초.'],
@@ -4593,7 +4663,7 @@ const recipes=[
 ]
 
 // Additional directed recipes use IDs 31–36, preserving prior discovery keys.
-const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 반경 110 안의 적을 향해 선회하며 기본 피해 38로 관통한 뒤 다음 적을 추적합니다. 적이 하나면 원래 표적으로 돌아옵니다. 다음 폭발은 30° 회전합니다. 발동 간격 0.075초."],
+const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 기본 피해 38로 관통하며 비행 거리가 다할 때까지 현재 위치에서 다음 적을 계속 탐색하고 추적합니다. 적이 하나면 원래 표적으로 돌아옵니다. 다음 폭발은 30° 회전합니다. 발동 간격 0.075초."],
  [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "파편이 곡선을 그리며 반경 110 안의 적 최대 3명을 각각 추적하고, 표적을 잃으면 다른 적을 찾습니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54, 발동 간격 0.14초."],
  [18, 6, 1, 1, "소용돌이 해일", "네 갈래 해일이 지나간 자리에 적을 끌어당기는 소용돌이가 남습니다.", "파도마다 0.45초 간격으로 반경 34의 소용돌이를 남깁니다. 1.2초간 적을 모은 뒤 중심이 폭발합니다."],
  [6, 18, 1, 1, "태풍의 눈", "전진하는 회오리가 적을 끌어모으며 양옆으로 파도를 내보냅니다.", "0.4초마다 반경 38의 파도 한 쌍이 회오리와 직각으로 1초간 전진합니다. 소멸할 때는 사방으로 마지막 파도가 퍼집니다."],
@@ -4650,8 +4720,10 @@ case 16:if(b===30){
  nearby.slice(0,3).forEach((z,j)=>crystalShot(e,angle(e,z)+(j%2?-1:1)*Math.PI/2,i,'#a1ffef',z))
  break
 }
-// Retain the archived mirror recipe for inactive builds.
-case 11:for(let j of [-1,1])ray32(s,e,a+j*Math.PI/2+(i===11&&s.returning?Math.PI/4:0),i==11?100:77,c,56);break
+case 11:
+ splash32(s,e,28,h*.55)
+ for(let j of [-1,1])ray32(s,e,(s.moonAngle??a)+j*Math.PI/2,100,c,56)
+ break
 case 12:{
  const clash=e.faultUntil>t
  e.faultUntil=t+.55

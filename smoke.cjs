@@ -5,6 +5,44 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+ function reset(n,j){
+  enterLab();en=[];p.skills={};labGrant(11,n,j);return p.skills[11]
+ }
+ function steps(n){for(let k=0;k<n;k++){t+=.01;magic(.01)}}
+ function foe(x,y){return Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,r:3,h:1e6,max:1e6})}
+ for(const j of [-1,0,1,2]){
+  const s=reset(j<0?1:7,j)
+  steps(1)
+  check(shots.length>=moonMin(s.l)&&shots.length<=moonMax(s.l),'moon count')
+  if(j===2){
+   check(shots.every(o=>o.fall&&o.vx<0&&o.vy>0)&&s.nightUntil>t,'eclipse')
+   steps(45);draw();continue
+  }
+  if(j===1)check(shots.length===moonMin(7)&&shots.every(o=>o.size===1.55)&&s.cd===skillInterval(11)/2,'full moon')
+  else check(new Set(shots.map(o=>o.size)).size>1,'moon size')
+  const o=shots[0];shots=[o];s.cd=10
+  o.vx=o.speed;o.vy=0;o.x=p.x;o.y=p.y
+  for(let k=1;k<=6;k++)foe(18*k,0)
+  steps(175)
+  check(en.filter(e=>e.h<e.max).length===(j===1?5:j===0?6:2),'moon hits '+j)
+  if(j===0)check(Math.abs(en[0].max-en[0].h-2*finalPower(en[0],directPower(s,en[0],42)))<.001,'moon return')
+ }
+ enterLab();p.skills={};en=[]
+ const origin=foe(0,0),first=foe(44,0)
+ crystalShot(origin,0,30,'#a1ffef')
+ const o=shots[0]
+ steps(25)
+ check(o.seen.has(first)&&!o.home&&o.l>0,'search after piercing')
+ const next=foe(136,25)
+ steps(1)
+ check(o.home===next,'reacquire outside original radius')
+ steps(55)
+ check(o.seen.has(next)&&!shots.length,'hit and expire')
+})
+console.log('Moon volleys, eclipse, pierce limits, return hits and continued fragment seeking passed')
+await a.reload()
+await ev(()=>{
  const check=(ok,msg)=>{if(!ok)throw Error('solar '+msg)}
  const foe=(x,y,h=1e5)=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h,max:h,r:3})
  function reset(n,j){
