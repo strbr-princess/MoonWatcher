@@ -5,6 +5,50 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(v,label)=>{if(!v)throw Error(label)}
+ const step=n=>{for(let i=0;i<n;i++){t+=.01;magic(.01)}}
+ check(routeData(10).join()==='10,11,3,3'&&routeData(11).join()==='11,10,2,2','solar lunar routes')
+ enterLab();labAcquire(2,10,7)
+ const e=Object.assign(enemy(1,50),{h:1e7,max:1e7})
+ step(100);draw()
+ const ruin=fields.find(f=>f.kind==='ruin')
+ check(ruin?.beams.length&&e.h<e.max&&fields.some(f=>f.kind==='solarFire'),'vertical beams and flames')
+ step(201)
+ check(ruin.wave===15&&p.skills[10].cd>0&&!fields.includes(ruin),'ruin ends')
+ enterLab();labAcquire(2,11,7);step(1)
+ const m=p.skills[11]
+ check(shots.length===20&&shots.every(o=>o.chaser&&o.remaining===5),'twenty moons')
+ const first=shots.slice(0,3)
+ for(const o of first)Object.assign(o,{x:p.x+50,y:p.y,spreadTime:0})
+ moonCollisions(m)
+ check(first.every(o=>o.l===0)&&shots.filter(o=>o.l>0).length===20&&fx.some(o=>o.lunarBurst),'triple collision and replacement')
+ Object.assign(enemy(1,0),{x:p.x+115,y:p.y,h:1e6,max:1e6})
+ step(28);draw()
+ check(shots.length===20&&shots.some(o=>o.home),'moon homing')
+ step(300);check(shots.length===20,'moon replenishment')
+ enterLab();labAcquire(2,32,7)
+ const target=Object.assign(enemy(1,0),{x:p.x+32,y:p.y,h:1e6,max:1e6})
+ const skill=p.skills[16],counts=new Set()
+ for(let i=0;i<20;i++){
+  shots=[];target.incoming=0;cast(skill,[target]);counts.add(shots.length)
+  check(shots.length>=11&&shots.length<=25&&shots.every(o=>o.pellet&&o.pierce&&o.size>=.6&&o.size<=1.55&&o.l*o.speed>=shardNear(7)&&o.l*o.speed<=reachOf(skill)),'random scatter bounds')
+  check(new Set(shots.map(o=>o.size)).size>1&&new Set(shots.map(o=>o.l*o.speed)).size>1,'shard diversity')
+ }
+ check(counts.size>1,'volley variation')
+ step(18);check(shots.some(o=>o.crystal),'pursuit after scatter')
+ enterLab();play();speedRun=10
+ const victim=enemy(1,60)
+ damage(victim,1e6,true,16)
+ for(let i=0;i<10;i++)tick(.016)
+ check(!en.includes(victim)&&p.lastHits[0].flashPending,'lethal queued')
+ draw()
+ check(Number.isFinite(p.lastHits[0].flashAt),'lethal rendered')
+ p.lastHits[0].flashAt-=100;draw()
+ check(!p.lastHits.length,'lethal faded')
+})
+console.log('Both celestial fusions, scatter variation, lethal flashes at 10x passed')
+await a.reload()
+await ev(()=>{
  enterLab()
  const original=g
  for(const kind of ['normal','elite','boss','warden']){
