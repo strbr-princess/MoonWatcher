@@ -5,6 +5,31 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ for(const i of [30,16]){
+  enterLab();p.skills={};shots=[]
+  en=[[0,0],[85,0],[-60,32]].map(([x,y])=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h:5000,max:5000,r:4}))
+  ascendHit({i,link:{b:i===30?16:30}},en[0],1)
+  if(shots.length!==(i===30?6:2))throw Error('crystal count '+i)
+  const o=shots[0];shots=[o]
+  for(let j=0;j<8;j++)magic(.01)
+  const old=o.home,other=en.find(e=>e!==old&&e!==en[0])
+  if(!old)throw Error('crystal lock '+i)
+  old.h=0
+  const vx=o.vx,vy=o.vy
+  magic(.01)
+  if(o.home!==other||Math.hypot(vx-o.vx,vy-o.vy)<1)throw Error('crystal turn '+i)
+  for(let j=0;j<75;j++){other.y+=.1;magic(.01)}
+  if(!o.seen.has(other)||other.h>=5000)throw Error('crystal pursuit '+i)
+  en=[en[0]];shots=[]
+  ascendHit({i,link:{b:i===30?16:30}},en[0],1)
+  const solo=shots.slice()
+  for(let j=0;j<75;j++)magic(.01)
+  if(solo.length!==(i===30?6:1)||solo.some(q=>!q.seen.has(en[0])))throw Error('solo return '+i)
+ }
+})
+console.log('Both crystal fusions turned, reacquired and hit moving targets')
+await a.reload()
+await ev(()=>{
  const check=(v,msg)=>{if(!v)throw Error(msg)}
  const snapshot=JSON.stringify(save),disk=localStorage.moonAtlasSave1
  enterLab()

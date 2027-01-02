@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.47'
+const GAME_VERSION='1.0.48'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2570,7 +2570,7 @@ p.flameTime=t+eta+.075
 bookBlast(atTime(e,eta),null,directPower(s,e,o.v)*.85,52*reachScale(),eta)
 }
 function forecastShot(o){
-if(o.bad||o.l<=0||o.home===p)return
+if(o.bad||o.l<=0||o.home===p||o.crystal&&!o.home)return
 if(o.dragon){
 let prev=o,seen=new Set()
 for(let dt=0;dt<o.l;dt+=.05){
@@ -2614,11 +2614,40 @@ let r=dist(o,e),n=e.incoming||0;if(r<=(o.speed||280)*o.l&&(n<load||n===load&&r<r
 }
 return best
 }
+function crystalShot(e,a,source,tint,home=null){
+ const scale=reachScale(),pierce=source===30
+ // Allow time to turn back from the initial spread without extending target acquisition.
+ shoot(null,e,a,pierce?38:54,{source,tint,crystal:true,guided:true,pierce,home,
+  origin:{x:e.x,y:e.y},radius:110*scale,spreadTime:.055,
+  l:110*scale/280+.32,seen:new Set(home===e?[]:[e])})
+}
+function guideCrystal(o,targets){
+ const valid=e=>e&&e.h>0&&visibleEnemy(e)&&!o.seen.has(e)&&dist(o.origin,e)<=o.radius&&dist(o,e)<=o.speed*o.l+e.r
+ if(!valid(o.home)||!needed(o.home)){
+  let best=null,score=Infinity
+  for(const e of targets)if(valid(e)){
+   const cost=(needed(e)?0:1e6)+(e.incoming||0)+dist(o,e)
+   if(cost<score){score=cost;best=e}
+  }
+  o.home=best
+ }
+ if(o.home)forecastShot(o)
+}
+function steerCrystal(o,d){
+ if(o.spreadTime>0){o.spreadTime-=d;return}
+ if(!o.home||o.home.h<=0||o.seen.has(o.home))return
+ const a=Math.atan2(o.vy,o.vx),delta=angle(o,o.home)-a
+ const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+ const limit=d*Math.max(21,2*o.speed/Math.max(1,dist(o,o.home)))
+ const heading=a+Math.max(-limit,Math.min(limit,turn))
+ o.vx=o.speed*Math.cos(heading);o.vy=o.speed*Math.sin(heading)
+}
 function planDamage(targets){
 for(let e of en)e.incoming=0
 p.flameTime=p.skills[MISSILE]?.ascAt||0;for(let f of fields)planZone(f)
 for(let o of shots)if(!o.home&&!o.guided)forecastShot(o)
 for(let o of shots)if(o.guided){
+if(o.crystal){guideCrystal(o,targets);continue}
 if(!o.home||!needed(o.home)||!visibleEnemy(o.home)||!shotInRange(o,o.home)||o.seen.has(o.home)||dist(o,o.home)>(o.speed||280)*o.l)o.home=nextHome(o,targets)
 if(o.home)forecastShot(o);else o.l=0
 }
@@ -3206,14 +3235,15 @@ fields=fields.filter(f=>f.l>0)
 
 for(let s of shots){
 if(s.l<=0)continue
-if(s.guided&&(!s.home||s.home.h<=0||s.seen.has(s.home))){
+if(s.guided&&!s.crystal&&(!s.home||s.home.h<=0||s.seen.has(s.home))){
 s.home=nextHome(s,targets)
 if(s.home)forecastShot(s);else{s.l=0;continue}
 }
 if(s.back&&s.l<1.1){if(s.source===10&&s.home!==p){s.seen.clear();ring(s,9,s.tint)}s.home=p;if(dist(s,p)<6)s.l=0}
 if(s.track>t){let a=angle(s,p);s.vx=92*Math.cos(a);s.vy=92*Math.sin(a)}
 if(s.reverse&&t>=s.reverse){s.vx*=-1;s.vy*=-1;s.reverse=0}
-if(s.home){let a=angle(s,s.home);s.vx=(s.speed||280)*Math.cos(a);s.vy=(s.speed||280)*Math.sin(a)}
+if(s.crystal)steerCrystal(s,d)
+else if(s.home){let a=angle(s,s.home);s.vx=(s.speed||280)*Math.cos(a);s.vy=(s.speed||280)*Math.sin(a)}
 if(s.chainMissile){
  s.trail.push({x:s.x,y:s.y});if(s.trail.length>12)s.trail.shift()
 }
@@ -3225,7 +3255,7 @@ s.vx=(next.x-s.x)/d;s.vy=(next.y-s.y)/d;Object.assign(s,next)
 }else{s.x+=s.vx*d;s.y+=s.vy*d;}s.l-=d
 if(s.bad&&s.l>0&&p.skills[24]?.mirrors)reflectBullet(s,p.skills[24].mirrors)
 if(!s.bad)stunAt(s,10*reachScale())
-if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&shotInRange(s,e)&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.chainMissile)s.chainOrigin={x:e.x,y:e.y};if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
+if(s.bad){if(s.l>0&&dist(s,p)<10){hurt(s.tint?13+mapStage:13);s.l=0}}else for(let e of targets)if(e.h>0&&!(s.crystal&&s.spreadTime>0&&s.home===e)&&shotInRange(s,e)&&!s.seen.has(e)&&dist(s,e)<e.r+4*reachScale()){s.seen.add(e);if(s.chainMissile)s.chainOrigin={x:e.x,y:e.y};if(s.bomb){area(s.s,s,35*reachScale()*fieldFactor(26),s.v);if(spec(s.s))for(let j=0;j<8;j++)shoot(null,s,T*j/8,s.v*.6,{tint:color(s.s),source:26})}else if(s.s){
  if(s.s.i===11)s.s.returning=s.home===p
  hit(s.s,e,s.v)
 }else fragmentHit(s,e);if(!s.pierce||s.remaining&&--s.remaining===0){s.l=0;break}}}
@@ -4467,8 +4497,8 @@ const recipes=[
 ]
 
 // Additional directed recipes use IDs 31–36, preserving prior discovery keys.
-const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 각각 기본 피해 38로 적을 관통합니다. 다음 폭발은 30° 회전해 앞선 파편 사이를 메웁니다. 발동 간격 0.075초."],
- [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "반경 110 안에서 최대 3명을 각각 추적합니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54, 발동 간격 0.14초."],
+const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 반경 110 안의 적을 향해 선회하며 기본 피해 38로 관통한 뒤 다음 적을 추적합니다. 적이 하나면 원래 표적으로 돌아옵니다. 다음 폭발은 30° 회전합니다. 발동 간격 0.075초."],
+ [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "파편이 곡선을 그리며 반경 110 안의 적 최대 3명을 각각 추적하고, 표적을 잃으면 다른 적을 찾습니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54, 발동 간격 0.14초."],
  [18, 6, 1, 1, "소용돌이 해일", "네 갈래 해일이 지나간 자리에 적을 끌어당기는 소용돌이가 남습니다.", "파도마다 0.45초 간격으로 반경 34의 소용돌이를 남깁니다. 1.2초간 적을 모은 뒤 중심이 폭발합니다."],
  [6, 18, 1, 1, "태풍의 눈", "전진하는 회오리가 적을 끌어모으며 양옆으로 파도를 내보냅니다.", "0.4초마다 반경 38의 파도 한 쌍이 회오리와 직각으로 1초간 전진합니다. 소멸할 때는 사방으로 마지막 파도가 퍼집니다."],
  [18, 5, 1, 1, "유성 해류", "네 방향으로 갈라진 해일이 적을 덮치면 대상을 따라 운석이 떨어집니다.", "파도에 맞은 적의 0.35초 뒤 위치에 반경 40의 운석이 떨어집니다. 발동 간격 0.14초."],
@@ -4521,10 +4551,7 @@ case 10:fan32(s,e,2,63,a,1.6,true);break
 case 16:if(b===30){
  const nearby=en.filter(z=>z!==e&&visibleEnemy(z)&&needed(z)&&dist(z,e)<=110*reachScale()).sort((x,y)=>dist(x,e)-dist(y,e))
  if(!nearby.length&&e.h>0)nearby.push(e)
- for(const z of nearby.slice(0,3)){
-  const start=offset(e,angle(e,z)+Math.PI,8)
-  shoot(null,start,angle(start,z),54,{home:z,source:i,crystal:true,tint:'#a1ffef',seen:new Set(z===e?[]:[e]),l:130*reachScale()/280})
- }
+ nearby.slice(0,3).forEach((z,j)=>crystalShot(e,angle(e,z)+(j%2?-1:1)*Math.PI/2,i,'#a1ffef',z))
  break
 }
 // Retain the archived mirror recipe for inactive builds.
@@ -4558,7 +4585,8 @@ case 28:zone32(s,e,60,1.3,'sun',35);break
 case 30:{
  if(b===16){
   s.facet=((s.facet||0)+Math.PI/6)%T
-  for(let k=0;k<6;k++)shoot(null,e,s.facet+k*T/6,38,{pierce:true,source:i,crystal:true,tint:c,seen:new Set([e])})
+  const solo=e.h>0&&!en.some(z=>z!==e&&visibleEnemy(z)&&dist(z,e)<=110*reachScale())
+  for(let k=0;k<6;k++)crystalShot(e,s.facet+k*T/6,i,c,solo?e:null)
   ring(e,18*reachScale(),c)
   break
  }
