@@ -5,6 +5,27 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+ const step=n=>{for(let j=0;j<n;j++){t+=.01;magic(.01)}}
+ for(const stone of [false,true]){
+  enterLab();labGrant(5,7,2)
+  if(stone)grantStone(5)
+  const s=p.skills[5],e=Object.assign(enemy(1,40),{h:1e6,max:1e6})
+  const count=stone?4:1
+  step(1)
+  check(s.ev==='armageddon'&&fields.length===count&&fields.every(f=>f.r===87*reachScale()),'Armageddon count and radius')
+  const base=directPower({...s,ev:''},e,42*1.6)
+  const expected=2*count*finalPower(e,base)
+  step(54)
+  check(Math.abs(e.max-e.h-expected)<.001,'double impact')
+  check(fields.length===count&&fields.every(f=>f.kind==='scorch'),'scorched ground')
+  draw();step(200)
+  check(!fields.length&&Math.abs(e.max-e.h-expected*1.5)<.001,'five burn ticks')
+ }
+})
+console.log('Armageddon radius, damage, bonus meteors and burn passed')
+await a.reload()
+await ev(()=>{
  const check=(v,msg)=>{if(!v)throw Error(msg)}
  const foe=(x,y)=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h:1e7,max:1e7})
  const steps=n=>{for(let j=0;j<n;j++){t+=.01;magic(.01)}}
@@ -56,10 +77,9 @@ await ev(()=>{
  const wind=fields.find(f=>f.kind==='wind')
  check(Math.abs(wind.r-44*1.5*reachScale())<1e-6,'wind radius')
  draw()
- const seal=galeSeal(false).getContext('2d')
- check(!seal.getImageData(14,14,1,1).data[3]&&seal.getImageData(503,256,1,1).data[3]>0,'circular seal')
+
 })
-console.log('Portrait and landscape tides, edge damage and wind seal passed')
+console.log('Portrait and landscape tides, edge damage and wind radius passed')
 await a.reload()
 await ev(()=>{
  const check=(v,label)=>{if(!v)throw Error(label)}
@@ -566,7 +586,7 @@ shots=[]
 for(let j=0;j<100;j++)breathe(b,.01,[])
 ok(shots.length===6&&shots[0].vx===-shots[1].vx,'breath')
 shots=[];fields=[];let w={s:{i:6,l:7,link:{ok:true,b:5}},kind:'wind',v:40,r:45,dir:0,x:p.x,y:p.y,l:2,cd:0}
-addZone(w);Object.assign(e,offset(p,0,38))
+en=[e];addZone(w);Object.assign(e,offset(p,0,38))
 for(let j=0;j<20;j++){t+=.01;magic(.01)}
 ok(fields.length>=3&&dist(e,w)<5,'storm '+fields.length+' '+dist(e,w))
 p.mods[7]=1;hit(s,e,1);ok(fx.some(o=>o.reap)&&p.ledger['즉사'],'instant')

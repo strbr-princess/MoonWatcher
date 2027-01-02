@@ -1398,34 +1398,6 @@ n.connect(filter);envelope(filter,.093);n.start(now);n.stop(now+len)
 }
 }
 function dragonPoint(o,age){return offset(o.origin,o.heading+age*2.55,age*280)}
-const galeSeals=new Map()
-function galeSeal(fused){
- if(galeSeals.has(fused))return galeSeals.get(fused)
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=512
- const ctx=canvas.getContext('2d'),ink=fused?'#c7afff':'#85eadf'
- ctx.translate(256,256);ctx.scale(2.5,2.5)
- ctx.lineJoin=ctx.lineCap='round'
- function stroke(d,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke(new Path2D(d))}
- function circle(r,w,col){
-  ctx.beginPath();ctx.arc(0,0,r,0,T);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()
- }
- const wash=ctx.createRadialGradient(0,0,20,0,0,100)
- wash.addColorStop(0,ink+'00');wash.addColorStop(.82,ink+'07');wash.addColorStop(1,ink+'27')
- ctx.beginPath();ctx.arc(0,0,100,0,T);ctx.fillStyle=wash;ctx.fill()
- circle(99,2,ink+'cd');circle(95,.7,ink+'ac');circle(79,1,ink+'99')
- const runes=['M-4 -83L0 -91L4 -83M-3 -86H3','M-3 -91L3 -87L-3 -83ZM3 -91V-83','M0 -92V-82M-4 -90L0 -86L4 -90','M-3 -83V-91L3 -83V-91','M-4 -87L0 -92L4 -87L0 -82Z']
- for(let j=0;j<36;j++){
-  if(j%6===0){
-   stroke('M0 -98L6 -87L0 -74L-6 -87Z M-8 -87H8',1.6,'#f9ebbfcc')
-   stroke('M0 -73C-31 -44 -29 -7 0 -20C18 -29 -1 -46 -7 -33C-9 -28 -4 -26 -1 -29M0 -73Q13 -50 37 -42',1.45,ink+'83')
-   stroke('M0 -64Q-14 -45 -14 -32M-5 -72Q-26 -62 -40 -64',.85,ink+'af')
-  }else stroke(runes[j%5],1.45,ink+'b5')
-  ctx.rotate(T/36)
- }
- galeSeals.set(fused,canvas)
- return canvas
-}
 function typhoon(s){return s?.i===6&&s.link?.ok&&s.link.b===18}
 function eyeRadius(){return 72*reachScale()*fieldFactor(6)}
 function repelContact(e){
@@ -1479,82 +1451,84 @@ function nebulaMove(f,targets,d){
  }
 }
 function cyclone(f){
- const {x,y,r}=f,fused=!!f.s.link?.ok,ink=fused?'#ceb6ff':'#8affef'
- g.save();g.translate(x,y)
- g.save();g.rotate(-t*.34)
- if(f.kind==='wind'&&fused){
-  g.setLineDash([2,4]);arc(0,0,1.3*r,ink+'65',.72);g.setLineDash([])
+let r=f.r,m=f.s.link?.ok
+g.save();g.translate(f.x,f.y+r*.56)
+oval(0,0,r*.66,r*.19,'#0b143d66')
+let fog=g.createLinearGradient(-r,0,r,0)
+fog.addColorStop(0,'#7effff22');fog.addColorStop(.33,m?'#9550f694':'#65f9d581');fog.addColorStop(.6,'#32619c55');fog.addColorStop(1,'#d7ffff7a')
+g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-r*.12,-r,-r,-r*1.36);g.quadraticCurveTo(0,-r*1.8,r*.86,-r*1.52);g.quadraticCurveTo(-r*.22,-r*.38,0,0);g.fillStyle=fog;g.fill()
+for(let j=0;j<16;j++){
+let u=j/15,a=t*9-j*.58,b=r*(.12+.82*u),x=r*(.13*Math.sin(4*t-u*5)*u-.15*u),y=-r*1.42*u
+g.beginPath();g.ellipse(x,y,b,b*.25,-.13,0,T);g.fillStyle=m?'#815aff22':'#41dedd21';g.fill()
+for(let k=0;k<2;k++){
+g.beginPath();g.ellipse(x,y,b,b*.25,-.13,a+k*Math.PI,a+k*Math.PI+2.35)
+g.strokeStyle=k?'#ffffffaf':m?'#cbadffca':'#98fff4c9';g.lineWidth=.6+u*1.55;g.stroke()
+}
+let q=t*6+j*4.8;dot(x+b*1.13*Math.cos(q),y+b*.32*Math.sin(q),1+u,m?'#ffba75':'#c3faff')
+}
+g.restore()
+}
+// Pixel surf sprites are shared by all waves and never consume gameplay randomness.
+const tideFrames=[]
+function buildTideFrame(frame){
+ const surface=document.createElement('canvas')
+ surface.width=68;surface.height=100
+ const ctx=surface.getContext('2d'),phase=T*frame/24
+ const hash=(a,b)=>{const v=Math.sin(a*173.17+b*73.31)*41758.91;return v-Math.floor(v)}
+ const mix=(a,b,u)=>a+(b-a)*u
+ function noise(x,y){
+  const i=Math.floor(x),j=Math.floor(y)
+  const v=x-i,w=y-j
+  return mix(mix(hash(i,j),hash(i+1,j),v),mix(hash(i,j+1),hash(i+1,j+1),v),w)
  }
- const edge=r*1.024
- g.drawImage(galeSeal(fused),-edge,-edge,edge*2,edge*2)
- g.restore()
- // Soft, tapered spiral ribbons leave the centre transparent.
- g.scale(r,r*1.22)
- const veil=g.createLinearGradient(0,0,0,-1.14)
- veil.addColorStop(0,ink+'32');veil.addColorStop(.75,ink+'13');veil.addColorStop(1,ink+'00')
- path('M0 0 Q-.09 -.62 -.75 -1.14 L.74 -1.14 Q.17 -.65 0 0',veil)
- for(let j=0;j<3;j++){
-  const pts=[]
-  for(let k=0;k<=52;k++){
-   const u=k/52,a=t*5.5-u*12+j*T/3,b=.055+.68*u*u
-   const xx=.08*Math.sin(t*3-4*u)*u+b*Math.cos(a),yy=-1.06*u+b*.22*Math.sin(a)
-   pts.push([xx,yy,.06*Math.sin(Math.PI*u)*(.65+.35*Math.sin(a))])
+ const colors=['#258fb3','#2aaacb','#32c5eb','#5bdbf6','#94ecff','#c5f8ff','#e6ffff','#ffffff']
+ for(let x=1;x<67;x++){
+  const side=(x-33.5)/30,roll=Math.cos(phase+x*.21)
+  const froth=noise(x*.36,4+Math.sin(phase))
+  const high=6+5*side**4+roll*1.4+froth*4
+  const base=78+noise(x*.45,12+Math.cos(phase))*19-15*side**6
+  for(let y=1;y<100;y++){
+   const depth=(y-high)/(base-high),drift=x+.9*Math.sin(y*.15+phase)+.5*Math.sin(y*.28-phase*2)
+   const grain=noise(drift*.47,Math.sin(phase)*2+y*.16)
+   const edge=Math.abs(side)+.07*grain-.065
+   if(edge>1||depth>1||depth<-.065)continue
+   const cap=depth<.17?Math.sqrt(Math.max(0,1-((depth-.17)/.18)**2)):1
+   const border=1-Math.pow(edge,8)*.12
+   if(depth<.17&&edge>cap+grain*.13)continue
+   const flow=phase-y*.135+x*.04
+   const column=noise(drift*.36+.25*Math.cos(flow),8+Math.sin(flow))
+   const strip=noise(drift*.71,20+Math.sin(flow+.8)*1.7)
+   const ripple=column*.5+strip*.28+grain*.22
+   if(depth>border-.14*strip&&grain<.68)continue
+   let tone=3.95+4.2*(ripple-.5)-depth*2.6-1.3*side**4
+   if(depth<.09+.22*(froth-.3)+.09*(grain-.5))tone=7-(grain<.25?1:0)
+   else if(depth<.58&&ripple>.56)tone+=1.1+(ripple-.57)*7
+   if(depth>.14&&depth<.69&&strip>.7&&column>.46)tone+=2.4
+   if(depth>.66&&ripple<.28)continue
+   ctx.fillStyle=colors[Math.max(0,Math.min(7,Math.round(tone)))]
+   ctx.globalAlpha=depth>.72?Math.max(.18,1-(depth-.72)*2.4):1
+   ctx.fillRect(x,y,1,1)
   }
-  g.beginPath()
-  for(const [xx,yy] of pts)g.lineTo(xx,yy)
-  for(let k=52;k>=0;k--){const [xx,yy,w]=pts[k];g.lineTo(xx,yy+w)}
-  g.fillStyle=ink+'60';g.fill()
-  g.beginPath()
-  for(const [xx,yy] of pts)g.lineTo(xx,yy)
-  g.strokeStyle=j?'#caffff69':ink+'af';g.lineWidth=.014;g.stroke()
  }
- g.restore()
+ ctx.globalAlpha=1
+ for(let i=0;i<95;i++){
+  const u=(frame/24+hash(i,82))%1,x=6+hash(i,29)*56
+  const y=9+9*((x-34)/30)**4-4*u*(1-u)*(3+hash(i,33)*7)
+  ctx.fillStyle=i%3?'#fff':'#c8f7ff'
+  ctx.fillRect(Math.floor(x+Math.sin(u*T+i)*2),Math.floor(y),i%4?1:2,i%5?1:2)
+ }
+ return surface
 }
 function tidalArt(f){
- const {x,y,r,dir}=f,phase=t*5+dir
+ const {x,y,r,dir}=f
+ const frame=Math.floor((t*18+dir*5+48)%24)
+ const img=tideFrames[frame]??=buildTideFrame(frame)
  g.save();g.translate(x,y)
- const vertical=Math.abs(Math.sin(dir))>.7
- if(vertical)g.rotate(dir)
- else if(Math.cos(dir)<0)g.scale(-1,1)
- g.scale(r/100,r/100)
- const sea=g.createLinearGradient(0,-88,0,80)
- for(const [u,c] of [[0,'#c3ffffe8'],[.22,'#41e6f5e0'],[.5,'#137edab9'],[.82,'#123f9b83'],[1,'#0588be00']])sea.addColorStop(u,c)
- const swell=5*Math.sin(phase)
- g.translate(0,swell)
- g.scale(1,1+.035*Math.sin(phase*.83))
- path('M-108 48C-63 33 -66 -65 -3 -82C58 -98 99 -47 71 -13C71 -42 42 -55 21 -34C-11 -4 19 48 102 48L78 84L-98 78Z',sea)
- path('M-86 50Q-34 12 -37 -31Q-17 -63 15 -60C-60 -27 -17 64 89 45Q22 88 -86 50','#055ba873')
- for(let j=0;j<9;j++){
-  const u=j/9,q=Math.sin(phase+j)*4
-  g.beginPath();g.moveTo(-99+u*57,51+q)
-  g.bezierCurveTo(-57+u*39,22,-61+u*32,-66+u*45,4+q,-76+u*34)
-  g.strokeStyle=j%3?'#79efff70':'#b3fff88f';g.lineWidth=j%3?1.1:2.4;g.stroke()
- }
- path('M-78 -3C-62 -51 -31 -98 21 -88Q61 -87 75 -55L88 -42L78 -44Q88 -22 65 -6Q77 -29 51 -42L58 -33Q21 -57 11 -22Q9 -44 29 -55Q45 -61 57 -53C23 -93 -32 -62 -49 -36L-46 -49Z','#b6faffd9')
- path('M-62 -39Q-19 -119 50 -80L39 -80Q70 -69 79 -44Q55 -73 36 -67Q-2 -89 -40 -51L-35 -65Z','#f3ffffeb')
- for(let j=0;j<18;j++){
-  const u=j/18,a=u*2.95-2.66,z=(t*1.8+j*.618)%1
-  const xx=9+64*Math.cos(a),yy=-28+53*Math.sin(a)
-  oval(xx,yy,5+3*z,2+z,'#d8ffffbe',a+Math.PI/2)
-  dot(xx+z*10,yy+z*17,1.9*(1-z),'#efffff')
- }
- for(let j=0;j<46;j++){
-  const u=j/46,a=u*3.35-2.72,z=(t*1.65+j*.618)%1
-  const xx=8+69*Math.cos(a)+z*18,yy=-28+58*Math.sin(a)-Math.sin(z*Math.PI)*(6+j%17)+z*14
-  dot(xx,yy,(1+j%4)*(1-z)+.45,'#efffffcd')
- }
- for(let j=0;j<4;j++){
-  g.beginPath()
-  for(let k=0;k<=40;k++){
-   const x=k*4.5-90
-   g.lineTo(x,47+j*6+Math.sin(phase+x*.09+j)*4+Math.cos(x*.24-phase)*2)
-  }
-  g.lineWidth=j===0?3:1.6;g.strokeStyle=j===0?'#e3ffffd8':'#65e7ff93';g.stroke()
-  for(let k=0;k<12;k++){
-   const u=(k*.618+t*.23+j*.17)%1
-   oval(170*u-85,49+j*6+4*Math.sin(k*13+phase),2+k%5,1,'#d2ffff92')
-  }
- }
+ // The foam rises vertically while the wall travels along the spell's path.
+ g.scale(Math.cos(dir)<0?-1:1,1)
+ g.imageSmoothingEnabled=false
+ g.globalAlpha=f.secondary?.78:.91
+ g.drawImage(img,-1.09*r,-1.65*r,2.18*r,2.94*r)
  g.restore()
 }
 const tideDuration=1.6
@@ -2137,7 +2111,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.58'
+const GAME_VERSION='1.0.59'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2416,6 +2390,7 @@ function visibleEnemy(e){return e.h>0&&Math.abs(e.x-p.x)<=X-e.r-2&&Math.abs(e.y-
 function isInRange(s,e){return visibleEnemy(e)&&dist(e,p)<=reachOf(s)}
 function bladeOrbitRadius(){return 56*reachScale()}
 function rangeDescription(s){
+if(s.ev==='armageddon')return '운석 '+(1+extraCount(5))+'개 · 폭발 반경 '+fmt(87*reachScale())
 if(s.i===18)return '화면 횡단 · 반경 '+fmt((35+s.l*4)*reachScale()*fieldFactor(18))
 if(chasingMoons(s))return '달 20개 · 폭발 반경 '+fmt(46*reachScale())
 if(typhoon(s))return '피해 반경 '+fmt(eyeRadius())+' · 흡인 반경 '+fmt(eyeRadius()*1.3)
@@ -2715,7 +2690,7 @@ if(s.ev=='burst'){ring(e,24*reachScale(),color(s));for(let a of en)if(a!=e&&visi
 }
 function area(s,o,r,v){stunAt(o,r);ring(o,r,color(s));for(let e of en)if(visibleEnemy(e)&&dist(o,e)<r+e.r)hit(s,e,v)}
 function directPower(s,e,v){
-return s?v*(s.i!==10&&s.i!==11&&s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
+return s?v*(s.i!==10&&s.i!==11&&s.ev!=='armageddon'&&s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
@@ -2748,7 +2723,7 @@ return Math.atan2(y+v*eta,x+u*eta)
 }
 // Reserve only the next predictable damage tick. Rebuild after movement or expiry.
 function planZone(f){
-if(f.contacts||f.kind==='solar'||f.kind==='ruin')return
+if(f.kind==='scorch'||f.contacts||f.kind==='solar'||f.kind==='ruin')return
 let {s,kind:k,v,r}=f
 if(k==='meteor'){bookBlast(f,f.secondary?null:s,v*1.6,r,f.l);return}
 if(k==='mine'){
@@ -3322,10 +3297,22 @@ case 'missile':return missiles(s,targets)
 case 'bolt':for(let j=0;j<(n+extraCount(1))*(s.ev=='storm'?2:1);j++){let e=randomOpen(targets);if(!e)break;let u=offset(e,-1.57,100),m=offset(e,-1.57+R()*.5-.25,45);line(u,e,c);hit(s,e,28+3*n);if(s.ev=='fork')for(let other of targets.filter(o=>o!=e&&needed(o)&&dist(e,o)<80*z).slice(0,3)){line(e,other,c);hit(s,other,14+1.5*n)}}break
 case 'cone':addZone({s,kind:'breath',x:p.x,y:p.y,w:s.ev=='circle'?Math.PI:.52+n*.07,r:radius,cone:face,cd:0,v:v*.75,l:duration(n)});break
 case 'ice':case 'stop':case 'push':{let r=radius;stunAt(p,r);ring(p,r,c);for(let e of allTargets)if(e.h>0&&dist(e,p)<r){if(k=='ice')e.slow=t+(boosted?4:2);if(k=='stop')e.lock=t+1+n*.15+(boosted?1:0);if(k=='push')Object.assign(e,offset(e,angle(p,e),boosted?60:30));hit(s,e,v)}break}
-case 'meteor':for(let j=0;j<n+extraCount(5);j++){
-let e=randomOpen(targets);if(!e)break
-let pos=atTime(e,.55);if(dist(pos,p)>radius||Math.abs(pos.x-p.x)>X||Math.abs(pos.y-p.y)>Y)pos=e;if(spec(s))zone(offset(pos,face,32*z),23,.77,"meteor");zone(pos,29,.55)
-}break
+case 'meteor':{
+ const giant=s.ev==='armageddon'
+ for(let j=0;j<(giant?1:n)+extraCount(5);j++){
+  const e=randomOpen(targets)||(giant?sample(allTargets):null)
+  if(!e)break
+  let pos=atTime(e,.55)
+  if(dist(pos,p)>radius||Math.abs(pos.x-p.x)>X||Math.abs(pos.y-p.y)>Y)pos=e
+  if(giant){
+   addZone({s,kind:k,x:pos.x,y:pos.y,r:87*z,l:.55,cd:0,v:v*2,armageddon:true})
+  }else{
+   if(spec(s))zone(offset(pos,face,32*z),23,.77,'meteor')
+   zone(pos,29,.55)
+  }
+ }
+ break
+}
 case 'wind':
  if(typhoon(s))addZone({s,kind:k,x:p.x,y:p.y,eye:true,r:eyeRadius(),l:radius/100,cd:.25,v})
  else zone(p,32+n*2,radius/100)
@@ -3701,7 +3688,9 @@ if(delay.length){
  }
 }
 for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k==="ruin"){ruinTick(f,d,targets);continue}if(k==="solar"){solarTick(f,d,targets);continue}if(k==="king"){kingTick(f,targets,d);continue}if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
-if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5){
+if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6)
+ if(f.armageddon)addZone({s,secondary:true,kind:'scorch',x:f.x,y:f.y,r,l:2+d,cd:.4+d,v:v*.16})
+ if(s.link?.ok&&s.i===5){
  if(s.link.b===18){
   const axis=f.r<26*reachScale()?Math.PI/2:0
   for(const dir of [axis,axis+Math.PI])zone32(s,f,32,.9,'surf',50,dir)
@@ -4167,7 +4156,7 @@ function fieldArt(f){
 if(f.kind==='surf')return tidalArt(f)
 if(f.kind==='ruin')return ruinArt(f)
 if(f.kind==='solar')return solarArt(f)
-if(f.kind==='solarFire')return solarFireArt(f)
+if(f.kind==='solarFire'||f.kind==='scorch')return solarFireArt(f)
 if(f.kind==='king')return kingArt(f,false)
 if(f.fall){meteorMark(f);return}
 if(f.kind==="wind"||f.kind==="vortex"){cyclone(f);return}if(f.kind==="breath"){flame({...f,l:.35*(1-(t*2%1))});return}let {x,y,s,r,kind:k}=f,c=f.secondary&&s.link?.ok?schools[s.link.b][4]:color(s)
@@ -4970,6 +4959,8 @@ if(index>=0){variants[i][index]='spec'+i;effects['spec'+i]=specialties[i]}
 for(let j=0;j<3;j++)if(['freeze','blood'].includes(variants[i][j]))variants[i][j]='echo'
 }
 for(let [k,v] of Object.entries(effects))v[1]+=k==='power'||k==='execute'||k==='burst'?' · 쿨타임 +30%':' · 기본 타격 피해 −25%'
+variants[5][2]='armageddon'
+effects.armageddon=['아마겟돈','기본 운석 1개, 추가 발사 수 유지. 폭발 반경 3배, 피해 2배. 2초 동안 0.4초마다 폭발 피해의 10%로 지면을 불태웁니다.']
 variants[11]=['moonReturn','fullMoon','eclipse']
 effects.moonReturn=['돌아오는 달빛','사방으로 흩어진 달 조각이 마법사에게 돌아옵니다. 왕복 무한 관통으로 각 경로에서 한 번씩 타격']
 effects.fullMoon=['만월','쿨타임 절반, 관통 +3. 최대 크기의 보름달을 최소 발사 수만큼 쏩니다.']
@@ -5328,6 +5319,15 @@ for(let i of [b.a,b.b]){let o=offset(p,a+(i===b.a?0:Math.PI),r);glow(o.x,o.y,11,
 
 function secondaryTick(f,d,targets){
 let {s,r,kind:k,v}=f,c=s.link?.ok?schools[s.link.b][4]:color(s)
+if(k==='scorch'){
+ f.cd-=d
+ if(f.cd<=1e-8){
+  f.cd+=.4
+  for(const e of targets)if(e.h>0&&dist(e,f)<r+e.r)damage(e,directPower(s,e,v),false,s)
+ }
+ if(f.l<1e-8)f.l=0
+ return
+}
 if(s.i===30&&f.l<=0)return
 if(k==='vortex'&&f.l<=0)splash32(s,f,24,48,c)
 if(k==='meteor'||k==='mine'){
