@@ -1426,6 +1426,58 @@ function galeSeal(fused){
  galeSeals.set(fused,canvas)
  return canvas
 }
+function typhoon(s){return s?.i===6&&s.link?.ok&&s.link.b===18}
+function eyeRadius(){return 72*reachScale()*fieldFactor(6)}
+function repelContact(e){
+ if(!typhoon(p.skills[6])||!fields.some(f=>f.eye&&f.l>0))return false
+ Object.assign(e,offset(p,angle(p,e),e.r+16))
+ return true
+}
+function eyeTick(f,d,targets){
+ f.x=p.x;f.y=p.y
+ for(const e of targets){
+  const gap=dist(p,e),safe=e.r+16
+  if(e.dummy||gap>f.r*1.3)continue
+  Object.assign(e,offset(p,angle(p,e),Math.max(safe,gap-115*d)))
+ }
+ f.cd-=d
+ while(f.cd<=1e-8&&f.l-f.cd>=-1e-8){
+  f.cd+=.25
+  stunAt(p,f.r)
+  for(const e of targets)if(e.h>0&&dist(p,e)<f.r)hit(f.s,e,f.v*.23)
+ }
+ if(f.l>1e-8)return
+ f.l=0
+ for(const e of targets)if(e.h>0&&!e.dummy&&dist(e,p)<=f.r)Object.assign(e,offset(e,angle(p,e),22))
+ for(let j=0;j<4;j++)zone32(f.s,p,38,1,'surf',29,j*T/4)
+}
+function nebulaMove(f,targets,d){
+ // Captured enemies keep drifting toward the moving core, but no longer steer it.
+ const held=f.held??=new Set()
+ for(const e of held)if(e.h<=0||!targets.includes(e))held.delete(e)
+ for(const e of targets)if(e.h>0&&dist(f,e)<f.r)held.add(e)
+ if(!f.seek||held.has(f.seek)||!targets.includes(f.seek)||f.seek.h<=0){
+  f.seek=null
+  let best=Infinity
+  for(const e of targets)if(e.h>0&&!held.has(e)){
+   const gap=dist(f,e)
+   if(gap<best){best=gap;f.seek=e}
+  }
+ }
+ const aim=f.seek||held.values().next().value
+ if(aim){
+  const gap=dist(f,aim)
+  if(gap>.01)f.dir=angle(f,aim)
+  Object.assign(f,offset(f,f.dir,Math.min(gap,100*d)))
+ }
+ for(const e of targets){
+  if(e.h<=0||e.warden||e.n===4||e.dummy)continue
+  const gap=dist(f,e)
+  if(!held.has(e)&&gap>=f.r*1.3)continue
+  Object.assign(e,offset(e,angle(e,f),Math.min(115*d,gap)))
+  if(dist(e,f)<f.r)held.add(e)
+ }
+}
 function cyclone(f){
  const {x,y,r}=f,fused=!!f.s.link?.ok,ink=fused?'#ceb6ff':'#8affef'
  g.save();g.translate(x,y)
@@ -2085,7 +2137,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.57'
+const GAME_VERSION='1.0.58'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2366,6 +2418,7 @@ function bladeOrbitRadius(){return 56*reachScale()}
 function rangeDescription(s){
 if(s.i===18)return '화면 횡단 · 반경 '+fmt((35+s.l*4)*reachScale()*fieldFactor(18))
 if(chasingMoons(s))return '달 20개 · 폭발 반경 '+fmt(46*reachScale())
+if(typhoon(s))return '피해 반경 '+fmt(eyeRadius())+' · 흡인 반경 '+fmt(eyeRadius()*1.3)
 if(s.i===16)return '사거리 '+fmt(shardNear(s.l))+'~'+fmt(reachOf(s))
 if(s.i===0&&s.link?.ok)return '위성별 감지 반경 '+satelliteRadius
 if(s.i===7&&s.link?.ok)return '공전 반경 '+fmt(bladeOrbitRadius())+' · 추적 거리 '+fmt(reachOf(s))
@@ -2390,6 +2443,7 @@ else if(s.i===18){
 const w=(35+4*n)*z*fieldFactor(18)
 g.beginPath();g.rect(-X,-w,W,2*w);finish()
 if(spec(s)){g.beginPath();g.rect(-w,-Y,2*w,H);finish()}
+}else if(typhoon(s)){circle(0,0,eyeRadius());circle(0,0,eyeRadius()*1.3)
 }else if(s.i==12||s.i==6){
 g.save();g.rotate(face)
 if(s.i==12){n+=extraCount(12);for(let i=1;i<=n+1;i++){circle(30*i*z,0,29*z);if(spec(s)&&i<=n)for(let a of [-.34,.34])circle(Math.cos(a)*30*i*z,Math.sin(a)*30*i*z,19*z)}}
@@ -2432,7 +2486,7 @@ let details=(skillCardText[schools[i][3]]||schools[i][2])+(ev?'<br><b>'+ev[0]+'<
 if(i===0&&s.link?.ok)details='배치 위성 '+satelliteTotal(s)+'개'
 if(i===7&&resonant(7))details=details.replace('35%','40%')
 if(i===2&&s.link?.ok)details="전방위 용의 숨결 · 지속 "+fmt(duration(s.l))+"초";else if(i===2)details+="<br>지속 시간 "+fmt(duration(s.l))+"초 · 시선 방향 추적";if(synced(s.i))details+='<br>✦ '+mageName(s.i)+' · 피해 +25% · '+mageEffect(s.i)
-if(s.link?.ok&&[10,11].includes(i))details=''
+if(typhoon(s)||s.link?.ok&&[10,11].includes(i))details=''
 if(s.link?.ok)details+="<br>✦ "+s.link.title+" · "+recipes[s.link.recipe??i][4]+" "+recipes[s.link.recipe??i][5]+" · 주력 피해 +80%";else if(s.link)details+='<br><b>'+schools[s.link.b][0]+' 보조</b> · '+traits[s.link.b]+(s.link.ok?' / 0.55초 · 피해 +80%':' / 1.1초 · 피해 +50%')
 if(resonant(i))details+='<br><b style="color:#f1acff">✦ '+stone(i).name+'</b> · '+stone(i).desc
 let interval=chasingMoons(s)||i===24||i==0&&s.ev!=1?'상시 유지':cooldownLabel(s)+' '+fmt(skillInterval(i,s.ev))+'초'
@@ -2707,13 +2761,13 @@ if(k==='king'){
  for(const e of en)if(visibleEnemy(e)&&dist(f,atTime(e,dt))<=r+e.r)bookHit(e,s,v*1.6,dt)
  return
 }
-let o=k==='wind'||k==='surf'?offset(f,f.dir,100*dt):f
+let o=f.eye?p:k==='wind'||k==='surf'?offset(f,f.dir,100*dt):f
 for(let e of en){
 if(!visibleEnemy(e))continue
 let pos=atTime(e,dt)
 if(dist(o,pos)>=r)continue
 if(k==='breath'&&f.w<Math.PI&&Math.cos(angle(p,pos)-face)<Math.cos(f.w))continue
-bookHit(e,f.secondary?null:s,k==='breath'?v:v*(f.secondary?.6:.46),dt)
+bookHit(e,f.secondary?null:s,k==='breath'?v:v*(f.eye?.23:f.secondary?.6:.46),dt)
 }
 }
 function addZone(f){
@@ -3272,7 +3326,10 @@ case 'meteor':for(let j=0;j<n+extraCount(5);j++){
 let e=randomOpen(targets);if(!e)break
 let pos=atTime(e,.55);if(dist(pos,p)>radius||Math.abs(pos.x-p.x)>X||Math.abs(pos.y-p.y)>Y)pos=e;if(spec(s))zone(offset(pos,face,32*z),23,.77,"meteor");zone(pos,29,.55)
 }break
-case 'wind':zone(p,32+n*2,radius/100);break
+case 'wind':
+ if(typhoon(s))addZone({s,kind:k,x:p.x,y:p.y,eye:true,r:eyeRadius(),l:radius/100,cd:.25,v})
+ else zone(p,32+n*2,radius/100)
+ break
 case 'shard':{
  const min=shardMin(n),count=min+Math.floor(R()*(shardMax(n)-min+1))
  const near=shardNear(n)
@@ -3656,20 +3713,15 @@ if(k==='surf'&&s.link?.ok&&s.link.b===6){
  f.whirl=(f.whirl??0)-d
  if(f.whirl<=0){f.whirl+=.45;zone32(s,offset(f,f.dir,22),34,1.2,'vortex',32)}
 }
-if(k==='wind'&&s.link?.ok){
-if(f.l<=0&&s.link.b===5)zone32(s,f,46,.36,'meteor',66)
-for(let e of targets)if(dist(f,e)<r*1.3&&!e.warden&&e.n!==4)Object.assign(e,offset(e,angle(e,f),Math.min(115*d,dist(e,f))))
-f.rain=(f.rain??0)-d
-if(s.link.b===18){
- if(f.l<=0)for(let j=0;j<4;j++)zone32(s,f,38,1,'surf',58,f.dir+j*T/4)
- else if(f.rain<=0){
-  f.rain+=.4
-  for(const side of [-1,1])zone32(s,f,38,1,'surf',42,f.dir+side*Math.PI/2)
- }
-}else if(f.rain<=0){f.rain+=.18;zone32(s,offset(f,f.dir,18),34,.22,'meteor',44)}
+if(f.eye){eyeTick(f,d,targets);continue}
+if(k==='wind'&&s.link?.ok&&s.link.b===5){
+ nebulaMove(f,targets,d)
+ if(f.l<=0)zone32(s,f,46,.36,'meteor',66)
+ f.rain=(f.rain??0)-d
+ if(f.rain<=0){f.rain+=.18;zone32(s,offset(f,f.dir,18),34,.22,'meteor',44)}
 }
 if(f.contacts){tideContact(f,targets);continue}
-if(k=='wind')Object.assign(f,offset(f,f.dir,d*100))
+if(k=='wind'&&!s.link?.ok)Object.assign(f,offset(f,f.dir,d*100))
 if((f.cd-=d)<=0){stunAt(f,r);f.cd=.35;for(let e of targets)if(dist(e,f)<r){if(k=='well'||k=='wind'&&!s.link?.ok&&spec(s))Object.assign(e,offset(e,angle(e,f),Math.min(15,dist(e,f))));hit(s,e,v*.46)}}}
 fields=fields.filter(f=>f.l>0)
 
@@ -3790,7 +3842,7 @@ if(!ar||e.h<=0)return
 let fury=e.h<e.max*.5,a=angle(e,p)
 if(r>40)Object.assign(e,offset(e,a,d*(fury?39:29)*(e.lock>t||e.slow>t?.55:1)))
 confine(e,ar.core,ar.r-32)
-if(dist(p,e)<e.r+6)hurt(contactDamage(e))
+if(dist(p,e)<e.r+6&&!repelContact(e))hurt(contactDamage(e))
 }
 function finishSiege(e){
 p.siege=null;ring(e,88,'#b3faff');ring(e,52,'#ffa3eb')
@@ -3953,7 +4005,7 @@ let speed=e.lock>t?0:e.slow>t?.4:1
 if(e.rush){
 let step=d*e.speed*speed
 e.x+=step*Math.cos(e.dir);e.y+=step*Math.sin(e.dir);e.remaining-=step
-if(dist(p,e)<e.r+6)hurt(contactDamage(e))
+if(dist(p,e)<e.r+6&&!repelContact(e))hurt(contactDamage(e))
 if(e.remaining<=0){e.rush=false;e.speed=55}
 return true
 }
@@ -4022,7 +4074,7 @@ let vx=(p.x-e.x)*v,vy=(p.y-e.y)*v
 e.x+=vx-vy*sway;e.y+=vy+vx*sway
 
 if(e.h<=0)continue
-if(r<e.r+6)hurt(contactDamage(e))
+if(r<e.r+6&&!repelContact(e))hurt(contactDamage(e))
 if(e.n==4)bossAttackTick(e,d)
 
 }
@@ -4975,7 +5027,7 @@ const recipes=[
 [21,2,2,'영혼의 숲','요정의 추적탄이 적을 맞히면 원혼이 깨어나 다른 적을 찾아 옮겨 갑니다.','원혼은 처음 맞은 적을 기억해 되돌아가지 않습니다. 최대 3명을 더 추격하며 기본 피해가 50 → 40 → 32로 줄어듭니다. 부가 효과 간격 0.14초.'],
 [27,1,1,'극지의 왕관','냉기 고리가 적을 늦추고 왕관의 열두 빙창이 얼음을 깨뜨립니다.','빙창은 사방으로 뻗어 적을 관통합니다. 기본 피해 60. 이미 둔화된 대상을 맞히면 반경 22에 파편 피해 24를 줍니다.'],
 [6,1,1,'천재지변','쌍둥이 운석이 떨어질 때마다 파편이 회오리를 이루고 중심으로 무너집니다.','첫 낙하는 0.55초, 두 번째는 0.77초 뒤입니다. 반경 45의 폭풍이 1.2초간 적을 모은 뒤 반경 24 안에 48 피해를 줍니다.'],
-[5,1,1,'성운의 눈','이동하는 회오리가 적을 끌어모으며 진행 방향에 운석을 부릅니다.','중심 반경의 1.3배 안에서 일반 적을 초당 115만큼 당깁니다. 0.18초마다 전방 18에 낙하를 예고하고 0.22초 뒤 반경 34를 타격합니다. 회오리가 소멸하면 0.36초 뒤 반경 46에 마지막 대형 운석이 떨어집니다.'],
+[5,1,1,'성운의 눈','회오리가 적을 가두면 즉시 다음 적을 추적하며 진행 방향에 운석을 부릅니다.','중심 반경의 1.3배 안에서 일반 적을 초당 115만큼 당깁니다. 0.18초마다 전방 18에 낙하를 예고하고 0.22초 뒤 반경 34를 타격합니다. 회오리가 소멸하면 0.36초 뒤 반경 46에 마지막 대형 운석이 떨어집니다.'],
 [0,1,1,'칠성검진','일곱 비검이 공전하다 적을 추적하고, 돌아온 검부터 다시 벼려집니다.','각 검은 5회까지 관통하며 공진석 장착 시 10회입니다. 추적과 접촉의 기본 피해는 27, 같은 검의 공전 재타격 간격은 0.32초입니다. 다른 적을 우선 추적하되 홀로 남은 적에게는 선회해 돌아갑니다. 귀환 후 검마다 따로 충전되며 꼬리 → 몸통 → 칼끝 순으로 빛납니다.'],
 [29,3,1,'암살','그림자 습격 두 번 후 붉은 눈의 반투명한 분신이 적 뒤에서 목을 벱니다.','0.24초 간격으로 3회 타격합니다. 마지막 참격은 심연의 즉사 확률 5%에 4%p를 더해 대상마다 9% 확률로 즉사시킵니다. 특급과 보스는 즉사에 면역입니다.'],
 [13,1,2,'독가시 정원','독 안개에 붙잡힌 적의 발밑에서 가시가 점점 깊게 자랍니다.','반경 66의 독이 3초간 머물며 매 타격마다 0.7초간 묶습니다. 0.7초 안에 다시 맞으면 가시 피해가 6씩 올라 최대 30이 됩니다. 벗어나면 누적이 풀립니다. 부가 효과 간격 0.075초.'],
@@ -5006,7 +5058,7 @@ const recipes=[
 const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중하면 수정 파편 여섯 개가 꽃잎처럼 펼쳐집니다.", "파편은 기본 피해 38로 관통하며 비행 거리가 다할 때까지 현재 위치에서 다음 적을 계속 탐색하고 추적합니다. 적이 하나면 원래 표적으로 돌아옵니다. 다음 폭발은 30° 회전합니다. 발동 간격 0.075초."],
  [16, 30, 2, 3, "수정 추격대", "수정 산탄이 적을 꿰뚫으면 파편이 유도탄으로 변해 주변 적을 추격합니다.", "파편이 곡선을 그리며 반경 110 안의 적 최대 3명을 각각 추적하고, 표적을 잃으면 다른 적을 찾습니다. 다른 적이 없으면 원래 표적을 다시 공격합니다. 유도탄 기본 피해 54. 맞은 적마다 독립 발동하며 같은 적은 0.14초 후 다시 발동합니다."],
  [18, 6, 1, 1, "소용돌이 해일", "네 갈래 해일이 지나간 자리에 적을 끌어당기는 소용돌이가 남습니다.", "파도마다 0.45초 간격으로 반경 34의 소용돌이를 남깁니다. 1.2초간 적을 모은 뒤 중심이 폭발합니다."],
- [6, 18, 1, 1, "태풍의 눈", "전진하는 회오리가 적을 끌어모으며 양옆으로 파도를 내보냅니다.", "0.4초마다 반경 38의 파도 한 쌍이 회오리와 직각으로 1초간 전진합니다. 소멸할 때는 사방으로 마지막 파도가 퍼집니다."],
+ [6, 18, 1, 1, "태풍의 눈", "마법사를 따라다니는 대형 회오리가 적을 안쪽으로 끌어당기면서 접촉을 막습니다.", "반경 72 안의 적을 0.25초마다 타격합니다. 종료 시 주변 적을 22만큼 밀어내고 사방으로 파도 4줄을 보냅니다. 회오리와 파도의 타격당 피해가 기존의 50%입니다."],
  [18, 5, 1, 1, "유성 해류", "네 방향으로 갈라진 해일이 적을 덮치면 대상을 따라 운석이 떨어집니다.", "파도에 맞은 적의 0.35초 뒤 위치에 반경 40의 운석이 떨어집니다. 발동 간격 0.14초."],
  [5, 18, 1, 1, "별의 범람", "쌍둥이 운석이 땅을 가르면 충돌 지점에서 파도가 갈라져 나갑니다.", "첫 운석은 가로로, 뒤따르는 운석은 세로로 파도를 보냅니다. 반경 32의 파도는 0.9초간 적을 관통합니다."]]
 for(const [, ...row] of extraRecipes)recipes.push(row)

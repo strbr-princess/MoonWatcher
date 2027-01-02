@@ -5,6 +5,37 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(v,msg)=>{if(!v)throw Error(msg)}
+ const foe=(x,y)=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h:1e7,max:1e7})
+ const steps=n=>{for(let j=0;j<n;j++){t+=.01;magic(.01)}}
+ enterLab();labAcquire(2,34,7)
+ const s=p.skills[6],a=foe(0,0),b=foe(88,0)
+ steps(24)
+ const eye=fields.find(f=>f.eye)
+ check(eye.r===72&&a.h===a.max&&dist(p,a)>=a.r+16&&dist(p,b)<88,'eye pulls safely')
+ const half=finalPower(a,directPower(s,a,42*.46))*.5
+ steps(1)
+ check(Math.abs(a.max-a.h-half)<.0001,'quarter-second half damage')
+ p.x+=12;steps(134)
+ check(eye.x===p.x&&eye.y===p.y&&dist(p,a)>=a.r+16&&!fields.some(f=>f.kind==='surf'),'following and no early waves')
+ check(Math.abs(a.max-a.h-6*half)<.0001,'six pulses')
+ const old=dist(a,p);steps(1)
+ const waves=fields.filter(f=>f.kind==='surf')
+ check(waves.length===4&&waves.every(f=>f.v===29)&&s.cd>0&&dist(a,p)>old+20,'knockback and four half-power waves')
+ enterLab();labAcquire(2,6,7)
+ const first=foe(68,0),next=foe(0,119)
+ steps(1)
+ const w=fields.find(f=>f.kind==='wind')
+ check(w.seek===first&&w.x>p.x,'nebula initial pursuit')
+ steps(29)
+ check(first.h>0&&w.held.has(first)&&w.seek===next&&w.y>p.y,'switch on capture')
+ steps(36)
+ check(dist(first,w)<w.r&&fields.some(f=>f.kind==='meteor'),'carry and meteors')
+ draw()
+})
+console.log('Typhoon damage, safety and release, Nebula capture and retargeting passed')
+await a.reload()
+await ev(()=>{
  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
  for(const portrait of [false,true]){
   enterLab()
@@ -616,7 +647,7 @@ if(i===0){
  if(shots.length!==2||shots.some(o=>!o.satellite)||u.cd<=t||v.cd<=t)throw Error('independent satellite fire')
 }
 const effectsSeen=new Set()
-for(let j=0;j<94;j++){
+for(let j=0;j<(id===34?112:94);j++){
 t+=.016;magic(.016)
 if(j%22===0)draw()
 for(const f of fields)if(f.secondary)effectsSeen.add(f.kind)
