@@ -30,10 +30,14 @@ await ev(()=>{
  check(skillInterval(10,p.skills[10].ev)===2.25,'base solar unchanged')
  enterLab();labAcquire(2,11,7);step(1)
  const m=p.skills[11]
- check(shots.length===20&&shots.every(o=>o.chaser&&o.remaining===5),'twenty moons')
+ check(shots.length===20&&shots.every(o=>o.chaser&&o.remaining===5&&o.v===21),'twenty moons')
  const first=shots.slice(0,3)
  for(const o of first)Object.assign(o,{x:p.x+50,y:p.y,spreadTime:0})
+ const blastTarget=Object.assign(enemy(1,0),{x:p.x+50,y:p.y,h:10000,max:10000})
+ const expected=finalPower(blastTarget,directPower(m,blastTarget,84))*.5
  moonCollisions(m)
+ check(Math.abs(10000-blastTarget.h-expected)<.001,'half lunar explosion')
+ en=[]
  check(first.every(o=>o.l===0)&&shots.filter(o=>o.l>0).length===20&&fx.some(o=>o.lunarBurst),'triple collision and replacement')
  Object.assign(enemy(1,0),{x:p.x+115,y:p.y,h:1e6,max:1e6})
  step(28);draw()
@@ -137,7 +141,7 @@ await ev(()=>{
    const hp=center.h;steps(10);check(center.h===hp,'single explosion')
    continue
   }
-  if(j===1)check(shots.length===moonMin(7)&&shots.every(o=>o.size===1.55)&&s.cd===skillInterval(11)/2,'full moon')
+  if(j===1)check(shots.every(o=>o.v===42)&&shots.length===moonMin(7)&&shots.every(o=>o.size===1.55)&&s.cd===skillInterval(11)/2,'full moon')
   else check(new Set(shots.map(o=>o.size)).size>1,'moon size')
   const o=shots[0];shots=[o];s.cd=10
   o.vx=o.speed;o.vy=0;o.x=p.x;o.y=p.y

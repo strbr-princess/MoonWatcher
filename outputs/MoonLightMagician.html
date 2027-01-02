@@ -1977,7 +1977,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.55'
+const GAME_VERSION='1.0.56'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3050,7 +3050,7 @@ function replenishMoons(s){
  s.launchAngle??=R()*T
  for(let i=count;i<20;i++){
   const a=s.launchAngle+=T*.38196601125,speed=205+R()*35
-  shoot(s,p,a,42,{chaser:true,moon:true,full:true,size:1.12,pierce:true,remaining:5,
+  shoot(s,p,a,21,{chaser:true,moon:true,full:true,size:1.12,pierce:true,remaining:5,
    speed,vx:speed*Math.cos(a),vy:speed*Math.sin(a),spreadTime:.23,l:2.6*reachScale()})
  }
 }
@@ -3076,7 +3076,7 @@ function moonCollisions(s){
   const pos={x:0,y:0}
   for(const o of group){o.l=0;pos.x+=o.x/group.length;pos.y+=o.y/group.length}
   const r=46*reachScale()
-  area(s,pos,r,84)
+  area(s,pos,r,42)
   fx.push({...pos,r,l:.38,lunarBurst:true})
  }
  replenishMoons(s)
@@ -4867,7 +4867,7 @@ const recipes=[
 [29,3,1,'암살','그림자 습격 두 번 후 붉은 눈의 반투명한 분신이 적 뒤에서 목을 벱니다.','0.24초 간격으로 3회 타격합니다. 마지막 참격은 심연의 즉사 확률 5%에 4%p를 더해 대상마다 9% 확률로 즉사시킵니다. 특급과 보스는 즉사에 면역입니다.'],
 [13,1,2,'독가시 정원','독 안개에 붙잡힌 적의 발밑에서 가시가 점점 깊게 자랍니다.','반경 66의 독이 3초간 머물며 매 타격마다 0.7초간 묶습니다. 0.7초 안에 다시 맞으면 가시 피해가 6씩 올라 최대 30이 됩니다. 벗어나면 누적이 풀립니다. 부가 효과 간격 0.075초.'],
 [11,3,3,'멸망의 빛','금환일식 아래 수직으로 쏟아지는 태양 광선이 지면을 불태웁니다.','3초 동안 광선 60줄이 적과 주변 지면을 타격합니다. 광선 경로의 적에게 피해를 주고 착탄 지점에 1.2초간 불길을 남깁니다.'],
-[10,2,2,'추적하는 달','적을 향해 선회하는 달 20개를 유지합니다. 달 3개 이상이 겹치면 폭발합니다.','각 달은 4회 관통하며 서로 다른 적 최대 5명을 타격합니다. 겹친 달은 반경 46에 기본 피해 84를 주고 사라지며, 사라진 수만큼 즉시 재발사합니다.'],
+[10,2,2,'추적하는 달','적을 향해 선회하는 달 20개를 유지합니다. 달 3개 이상이 겹치면 폭발합니다.','각 달은 기본 피해 21로 4회 관통하며 서로 다른 적 최대 5명을 타격합니다. 겹친 달은 반경 46에 기본 피해 42를 주고 사라지며, 사라진 수만큼 즉시 재발사합니다.'],
 [22,2,3,'지축 역전','세 갈래로 벌어진 단층이 주변 적을 폭심으로 끌어당깁니다.','중앙 8회와 양옆 각 7회의 지진이 순서대로 터집니다. 적중 시 반경 57 안에 55 피해를 주고 최대 33만큼 끌어와 다음 지진에 겹칩니다. 0.55초 안에 폭심이 다시 되면 반경 23에 30 피해가 추가됩니다. 부가 효과 간격 0.075초.'],
 [9,2,1,'맹독의 뿌리','뿌리가 적을 묶고 그 자리에 피어난 독이 뒤따르는 적에게 번집니다.','최대 7명을 1초간 묶고 0.25초 뒤 재시전합니다. 반경 41의 독밭은 2초간 유지되며 묶인 적에게는 독밭 피해가 50% 증가합니다. 부가 효과 간격 0.075초.'],
 [15,1,2,'정지 특이점','시간이 멎은 블랙홀 한가운데로 폭발의 초점이 좁혀집니다.','반경 66의 블랙홀이 3초간 적을 당기고 타격마다 1.2초간 정지시킵니다. 최대 1초마다 0.8초 뒤 터지는 반경 62의 폭발을 예약하며 안쪽 절반은 50% 더 강합니다. 부가 효과 간격 0.075초.'],
