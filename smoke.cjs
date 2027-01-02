@@ -68,7 +68,17 @@ await ev(()=>{
   check(shots.length>=moonMin(s.l)&&shots.length<=moonMax(s.l),'moon count')
   if(j===2){
    check(shots.every(o=>o.fall&&o.vx<0&&o.vy>0)&&s.nightUntil>t,'eclipse')
-   steps(45);draw();continue
+   const o=shots[0],spot=o.landing
+   shots=[o];s.cd=10
+   const x=spot.x-p.x,y=spot.y-p.y,sign=x>0?-1:1
+   const center=foe(x,y),near=foe(x+sign*spot.r*.8,y),far=foe(x+sign*(spot.r+10),y)
+   steps(Math.max(0,Math.floor((o.wait+o.l)*100)-1));draw()
+   check(center.h===center.max&&near.h===near.max,'no airborne eclipse damage')
+   steps(3);draw()
+   check(!shots.length&&dist(o,spot)<.001&&fx.some(f=>f.lunarBurst),'ground impact')
+   check(center.h<center.max&&near.h<near.max&&far.h===far.max,'eclipse area')
+   const hp=center.h;steps(10);check(center.h===hp,'single explosion')
+   continue
   }
   if(j===1)check(shots.length===moonMin(7)&&shots.every(o=>o.size===1.55)&&s.cd===skillInterval(11)/2,'full moon')
   else check(new Set(shots.map(o=>o.size)).size>1,'moon size')

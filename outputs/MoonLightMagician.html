@@ -1972,7 +1972,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.52'
+const GAME_VERSION='1.0.53'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2598,6 +2598,10 @@ p.flameTime=t+eta+.075
 bookBlast(atTime(e,eta),null,directPower(s,e,o.v)*.85,52*reachScale(),eta)
 }
 function forecastShot(o){
+if(o.landing){
+ if(o.l>0&&o.wait+o.l<=.14)bookBlast(o.landing,o.s,o.v,o.landing.r,o.wait+o.l)
+ return
+}
 if(o.wait>0||o.bad||o.l<=0||o.home===p||o.crystal&&!o.home)return
 if(o.dragon){
 let prev=o,seen=new Set()
@@ -2951,20 +2955,48 @@ function moonVolley(s,targets){
  const turn=R()*T,r=reachOf(s),aim=fall?targets.filter(e=>isInRange(s,e)):[]
  for(let j=0;j<count;j++){
   const size=full?1.55:.65+.9*R(),speed=fall?440+R()*180:180+R()*160
-  let a=turn+T*(j+.55*(R()-.5))/count,from=p,life=r/speed,wait=0
+  let a=turn+T*(j+.55*(R()-.5))/count,from=p,life=r/speed,wait=0,landing=null
   if(fall){
    // Stagger diagonal streaks across the sky, alternating aimed and scattered paths.
    a=2.15+.35*R()
    const dest=aim.length&&j%2===0?aim[(j/2)%aim.length]:offset(p,turn+j*2.4,r*Math.sqrt(R()))
-   const run=Math.min(r*1.3,(dest.y-p.y+Y+18)/Math.sin(a),(p.x+X+18-dest.x)/-Math.cos(a))
-   from=offset(dest,a+Math.PI,run)
-   life=(run+r*.85)/speed
+   landing={x:p.x+Math.max(-X+8,Math.min(X-8,dest.x-p.x)),y:p.y+Math.max(-Y+8,Math.min(Y-8,dest.y-p.y)),r:(21+12*size)*reachScale(),seed:a+j}
+   const run=Math.min(r*1.3,(landing.y-p.y+Y+18)/Math.sin(a),(p.x+X+18-landing.x)/-Math.cos(a))
+   from=offset(landing,a+Math.PI,run)
+   life=run/speed
    wait=.85*(j+R())/count
   }
-  shoot(s,from,a,14+4*n,{moon:true,size,full,fall,wait,speed,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
+  shoot(s,from,a,14+4*n,{moon:true,size,full,fall,landing,wait,speed,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
    l:life+(back?1.1:0),pierce:true,remaining:back?0:full?5:2,back})
  }
  return true
+}
+function lunarLanding(o,d){
+ if(o.wait>0){
+  const delay=Math.min(o.wait,d)
+  o.wait-=delay;d-=delay
+ }
+ o.l=Math.max(0,o.l-d)
+ const spot=o.landing
+ o.x=spot.x-o.vx*o.l;o.y=spot.y-o.vy*o.l
+ if(o.l>0)return
+ area(o.s,spot,spot.r,o.v)
+ fx.push({...spot,l:.38,lunarBurst:true})
+}
+function lunarBurst(f){
+ const u=1-f.l/.38,r=f.r
+ g.save();g.translate(f.x,f.y);g.globalAlpha=1-u
+ glow(0,0,r*1.3,'#8273ff')
+ oval(0,0,r*.74,r*.29,'#24154da8')
+ arc(0,0,r*.72,'#abbeff',1.2,.15,2.8)
+ for(let j=0;j<9;j++){
+  const a=j*T/9+f.seed,b=r*(.52+.05*(j%5))*Math.sqrt(u)
+  const x=b*Math.cos(a),y=b*Math.sin(a)-r*.35*Math.sin(u*Math.PI)
+  seg(x*.65,y*.65,x,y,'#a888ff',1.3)
+  star(x,y,2.6*(1-u),'#e3faff',a+u*4)
+ }
+ star(0,0,r*.59*(1-u),'#defaff',f.seed)
+ g.restore()
 }
 function eclipseSky(){
  const until=p.skills[11]?.nightUntil
@@ -3405,7 +3437,7 @@ fields=fields.filter(f=>f.l>0)
 
 for(let s of shots){
 if(s.l<=0)continue
-if(s.wait>0&&(s.wait-=d)>0)continue
+if(s.landing){lunarLanding(s,d);continue}
 if(s.guided&&!s.crystal&&(!s.home||s.home.h<=0||s.seen.has(s.home))){
 s.home=nextHome(s,targets)
 if(s.home)forecastShot(s);else{s.l=0;continue}
@@ -4135,6 +4167,7 @@ path('M-14 6Q-10 -18 13 -8Q-7 -8 -14 6Z','#ffcaff','#ad38fc')
 seg(9,-12,-6,12,'#f3dcff',1.3)
 g.textAlign='center';g.font='bold 9px sans-serif';g.strokeStyle='#1d0a25';g.lineWidth=2;g.strokeText('즉사',0,-13);g.fillStyle='#ffd6fc';g.fillText('즉사',0,-13)
 }
+else if(f.lunarBurst)lunarBurst(f)
 else if(f.impact)meteorBurst(f)
 else if(f.to){g.globalAlpha=Math.min(1,f.l*11);flash(f)}
 else if(f.cone!=null)flame(f)
@@ -4240,7 +4273,13 @@ function drawLabBossBars(){
  g.restore()
 }
 function draw(){
-ground();eclipseSky();dangerArt()
+ground();eclipseSky()
+for(const o of shots)if(o.landing&&o.wait<=0){
+ const {x,y,r}=o.landing
+ dot(x,y,r,'#9381ff12');arc(x,y,r,'#c4baff66',.65)
+ oval(x,y,8,3,'#130d3da6')
+}
+dangerArt()
 for(let f of fields)fieldArt(f)
 for(let f of fx)if(f.dark===29||f.step===3)darkArt(f,false)
 for(let e of en)if(Math.abs(p.x-e.x)<X+30&&Math.abs(p.y-e.y)<Y+30)monster(e)
@@ -4608,7 +4647,7 @@ for(let [k,v] of Object.entries(effects))v[1]+=k==='power'||k==='execute'||k==='
 variants[11]=['moonReturn','fullMoon','eclipse']
 effects.moonReturn=['돌아오는 달빛','사방으로 흩어진 달 조각이 마법사에게 돌아옵니다. 왕복 무한 관통으로 각 경로에서 한 번씩 타격']
 effects.fullMoon=['만월','쿨타임 절반, 관통 +3. 최대 크기의 보름달을 최소 발사 수만큼 쏩니다.']
-effects.eclipse=['월식','하늘이 어두워지고 긴 빛의 꼬리를 두른 달이 유성처럼 비스듬히 쏟아집니다.']
+effects.eclipse=['월식','밤하늘에서 유성처럼 쏟아진 달이 지면에 폭발합니다. 큰 달일수록 더 넓은 범위에 피해를 줍니다.']
 variants[10]=['spreadSun','seekSun','blazeSun']
 effects.spreadSun=['퍼지는 빛','고정 대상마다 반경 80 안의 적 최대 3명에게 50% 피해의 광선을 연결합니다. 고정 대상이 쓰러지면 갈래도 사라집니다.']
 effects.seekSun=['섬멸하는 태양','고정 대상이 쓰러지면 남은 지속시간 동안 다른 강한 적에게 광선을 연결합니다.']
