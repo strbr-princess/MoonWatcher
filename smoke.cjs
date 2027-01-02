@@ -14,7 +14,20 @@ await ev(()=>{
  const ruin=fields.find(f=>f.kind==='ruin')
  check(ruin?.beams.length&&e.h<e.max&&fields.some(f=>f.kind==='solarFire'),'vertical beams and flames')
  step(201)
- check(ruin.wave===15&&p.skills[10].cd>0&&!fields.includes(ruin),'ruin ends')
+ check(ruin.wave===15&&p.skills[10].cd===5&&!fields.includes(ruin),'ruin cooldown')
+ step(499)
+ check(!fields.some(f=>f.kind==='ruin'),'no early recast')
+ step(2)
+ check(fields.some(f=>f.kind==='ruin'),'ruin recasts after five seconds')
+ for(const [id,seconds] of [[5,5],[7,2.75],[10,5],[31,.9],[32,2],[36,4.5]]){
+  enterLab();labAcquire(2,id,7)
+  const s=p.skills[primary(id)]
+  check(skillInterval(s.i,s.ev)===seconds,'fusion cooldown '+id)
+  p.mods[4]=.25
+  check(Math.abs(skillInterval(s.i,s.ev)-seconds*.8)<1e-8,'fusion haste '+id)
+ }
+ enterLab();labGrant(10,7,2)
+ check(skillInterval(10,p.skills[10].ev)===2.25,'base solar unchanged')
  enterLab();labAcquire(2,11,7);step(1)
  const m=p.skills[11]
  check(shots.length===20&&shots.every(o=>o.chaser&&o.remaining===5),'twenty moons')
@@ -337,7 +350,7 @@ await ev(()=>{
   draw()
   for(const o of fam){
    const x=Math.round((X+o.x-p.x)*c.width/W),y=Math.round((Y+o.y-p.y)*c.height/H)
-   check(g.getImageData(x,y,1,1).data[2]>155,'visible moon '+branch)
+   check(Math.min(...g.getImageData(x,y,1,1).data.slice(0,3))>230,'white satellite core '+branch)
   }
  }
  enterLab()

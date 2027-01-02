@@ -1977,7 +1977,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.54'
+const GAME_VERSION='1.0.55'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2029,10 +2029,17 @@ star(0,1,5,'#fff');dot(0,-4,1.6,'#fff')
 g.restore()
 }
 
+// Final base seconds per official recipe, before haste and resonance.
+const fusionCooldown={5:5,7:2.75,10:5,31:.9,32:2,36:4.5}
 function skillInterval(i,ev=''){
 let base=i===0?.55:i===3?1.05:i===2&&ev==='circle'?3.2:periods[i]
 let factor=hasteFactor()*(resonant(i)&&![0,7,24].includes(i)?.8:1)
-return base*1.25*factor*(ev==='speed'||ev==='fullMoon'?.5:penalty(ev)?1.3:1)*(p.skills?.[i]?.link?.ok&&i===30?.6:1)
+const link=p.skills?.[i]?.link
+if(link?.ok){
+ const seconds=fusionCooldown[link.recipe??recipeFor(i,link.b)]
+ if(seconds!=null)return seconds*factor
+}
+return base*1.25*factor*(ev==='speed'||ev==='fullMoon'?.5:penalty(ev)?1.3:1)
 }
 const sustained=new Set(['ray','cone','wind','pool','quake','well','mine','surf','trail'])
 const projectile=new Set(['missile','fairy','blade','return','shard','nova','seek','bomb','snow','meteor'])
@@ -4072,19 +4079,29 @@ function orbArt(o){
  for(let j of [-1,1]){oval(x+j*3.8,y-2,4.2,1.8,'#ffe6fc',-j*(.6+w));oval(x+j*3,y+1.7,2.8,1.25,'#ff99e2',j*(.53+w))}
  star(x,y+2,5,'#ff65ac');dot(x,y-1,2.1,'#fff4be');star(x,y-5,1.8,'white')
 }
-// Keep the physical moons above translucent spell effects and the vignette.
-function drawMoons(){
+// Keep the satellite cores above translucent spell effects and the vignette.
+function drawSatelliteOrbs(){
  if(!p.skills[0]||!fam.length)return
  g.save()
  g.globalAlpha=1
  g.globalCompositeOperation='source-over'
  g.translate(X-p.x,Y-p.y)
  const r=6*reachScale()
- moonTexture??=lunarSprite()
  for(const o of fam){
   if(o.fairy)continue
-  dot(o.x,o.y,r,'#b3d6ff')
-  g.drawImage(moonTexture,o.x-2*r,o.y-2*r,4*r,4*r)
+  const {x,y}=o,pulse=Math.sin(t*4+x*.014+y*.012)
+  glow(x,y,r*(o.flash>t?3.4:2.6+.16*pulse),'#97ecff')
+  const core=g.createRadialGradient(x,y,0,x,y,r)
+  core.addColorStop(0,'#ffffff')
+  core.addColorStop(.55,'#ffffff')
+  core.addColorStop(.86,'#dcfbff')
+  core.addColorStop(1,'#90dfff')
+  dot(x,y,r,core)
+  for(let j=0;j<3;j++){
+   const a=t*(j===1?-1.8:1.5)+j*2.1+x*.006
+   const d=r*(1.14+.16*Math.cos(3*a))
+   dot(x+d*Math.cos(a),y+d*Math.sin(a),r*.105,'#ecffffdf')
+  }
  }
  g.restore()
 }
@@ -4432,7 +4449,7 @@ visuals();lastHitArt();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(t
 
 if(p.skills[2]||p.skills[6]||p.skills[12]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
-let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);drawMoons();waveArt();if(lab&&state==='play')drawLabBossBars();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
+let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);drawSatelliteOrbs();waveArt();if(lab&&state==='play')drawLabBossBars();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
 const fuse=$('liveFuse')
 fuse.hidden=!!lab?.race||state!=='play'||!p.tokens
@@ -4880,6 +4897,10 @@ const extraRecipes=[[30, 16, 3, 2, "만화경 미사일", "유도탄이 명중�
  [18, 5, 1, 1, "유성 해류", "네 방향으로 갈라진 해일이 적을 덮치면 대상을 따라 운석이 떨어집니다.", "파도에 맞은 적의 0.35초 뒤 위치에 반경 40의 운석이 떨어집니다. 발동 간격 0.14초."],
  [5, 18, 1, 1, "별의 범람", "쌍둥이 운석이 땅을 가르면 충돌 지점에서 파도가 갈라져 나갑니다.", "첫 운석은 가로로, 뒤따르는 운석은 세로로 파도를 보냅니다. 반경 32의 파도는 0.9초간 적을 관통합니다."]]
 for(const [, ...row] of extraRecipes)recipes.push(row)
+for(const [id,seconds] of Object.entries(fusionCooldown)){
+ const start=id==='10'?'지속 종료 후':id==='7'?'검별 발사 후':'발사 후'
+ recipes[id][5]+=' '+start+' 기본 쿨타임 '+seconds+'초.'
+}
 const activeRecipes=[0,7,1,25,31,32,10,11,8,29,33,34,35,36,6,5]
 const primary=id=>id<31?id:extraRecipes[id-31][0]
 const routeData=id=>[primary(id),...recipes[id].slice(0,3)]
