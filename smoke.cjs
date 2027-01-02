@@ -5,6 +5,32 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+ for(const portrait of [false,true]){
+  enterLab()
+  W=portrait?448:850;H=portrait?850:448;X=W/2;Y=H/2
+  labGrant(18,portrait?7:1,0)
+  const s=p.skills[18],e=Object.assign(enemy(1,0),{x:p.x-X*.91,y:p.y,h:1e6,max:1e6})
+  magic(.01)
+  const waves=fields.filter(f=>f.contacts)
+  check(waves.length===(portrait?4:2)&&waves[0].x<p.x-X*.98&&waves[1].x>p.x+X*.98,'tide starts')
+  for(let j=0;j<159;j++){p.x+=.25;t+=.01;magic(.01)}
+  check(waves[0].x>=p.x+X-.01&&waves[1].x<=p.x-X+.01&&e.h<e.max,'crossing and edge damage')
+  if(portrait)check(waves[2].y>=p.y+Y-.01&&waves[3].y<=p.y-Y+.01,'reverse tide')
+  check(!s.casting&&s.cd>0,'tide cooldown')
+ }
+ resize();enterLab();labGrant(6,6);grantStone(6);p.mods[1]=.2
+ const foe=Object.assign(enemy(1,0),{x:p.x+30,y:p.y,h:1e6,max:1e6})
+ magic(.01)
+ const wind=fields.find(f=>f.kind==='wind')
+ check(Math.abs(wind.r-44*1.5*reachScale())<1e-6,'wind radius')
+ draw()
+ const seal=galeSeal(false).getContext('2d')
+ check(!seal.getImageData(14,14,1,1).data[3]&&seal.getImageData(503,256,1,1).data[3]>0,'circular seal')
+})
+console.log('Portrait and landscape tides, edge damage and wind seal passed')
+await a.reload()
+await ev(()=>{
  const check=(v,label)=>{if(!v)throw Error(label)}
  const step=n=>{for(let i=0;i<n;i++){t+=.01;magic(.01)}}
  check(routeData(10).join()==='10,11,3,3'&&routeData(11).join()==='11,10,2,2','solar lunar routes')
