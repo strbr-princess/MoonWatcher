@@ -115,6 +115,22 @@ await ev(()=>{
   check(!fx.includes(bolt)&&total===en[0].total,'fade without extra hits')
  }
  enterLab()
+ for(const branch of [-1,0,1,2,3]){
+  enterLab()
+  if(branch===3)labAcquire(2,0,7)
+  else labGrant(0,branch<0?1:7,branch)
+  play();tick(.016)
+  const before=fam.length
+  grantStone(0)
+  for(let j=0;j<40;j++)tick(.016)
+  check(fam.length===before+2,'resonant satellite count')
+  draw()
+  for(const o of fam){
+   const x=Math.round((X+o.x-p.x)*c.width/W),y=Math.round((Y+o.y-p.y)*c.height/H)
+   check(g.getImageData(x,y,1,1).data[2]>155,'visible moon '+branch)
+  }
+ }
+ enterLab()
  const discovered=JSON.stringify(save.artifacts)
  for(let g=0;g<grades.length;g++){
   labArtifacts(g)

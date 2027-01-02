@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.45'
+const GAME_VERSION='1.0.46'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -3035,7 +3035,8 @@ if(o.phase){o.x??=base.x;o.y??=base.y;let goal=o.phase==1?o.goal:base
 if(dist(o,goal)<=d*390*(resonant(0)?1.3:1)){Object.assign(o,goal);if(o.phase==1){o.phase=2;o.last.clear()}else{o.phase=0}}else Object.assign(o,offset(o,angle(o,goal),d*390*(resonant(0)?1.3:1)))}
 else Object.assign(o,base)
 }else Object.assign(o,base)
-o.trail??=[];if(!o.trail.length||t-o.trail.at(-1).t>.012)o.trail.push({x:o.x,y:o.y,t});if(o.trail.length>13)o.trail.shift();fam.push({x:o.x,y:o.y,fairy,idx:j,trail:o.trail})
+if(fairy){o.trail??=[];if(!o.trail.length||t-o.trail.at(-1).t>.012)o.trail.push({x:o.x,y:o.y,t});if(o.trail.length>13)o.trail.shift()}
+fam.push({x:o.x,y:o.y,fairy,idx:j,trail:o.trail})
 if(fairy){
 if(t>=o.cd){let e=chooseShot(o,targets,s.ev=='hunt')
 if(e){shoot(s,o,aimAngle(o,e),14,s.ev=='hunt'?{home:e,pierce:true}:{});o.cd=t+skillInterval(3,s.ev)}}
@@ -3681,21 +3682,36 @@ function lunarSprite(){
 }
 let moonTexture
 function orbArt(o){
-if(o.dx!=null){
- arc(o.x,o.y,satelliteRadius,o.flash>t?'#91ecff66':'#80daff20',.65)
- if(o.flash>t)glow(o.x,o.y,16,'#92dfff')
+ if(!o.fairy){
+  if(o.dx!=null){
+   arc(o.x,o.y,satelliteRadius,o.flash>t?'#91ecff66':'#80daff20',.65)
+   if(o.flash>t)glow(o.x,o.y,16,'#92dfff')
+  }
+  return
+ }
+ const {x,y}=o
+ if(o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,'#ff98dc55',j*.24)}
+ g.translate(x,y);g.scale(reachScale(),reachScale());g.translate(-x,-y)
+ glow(x,y,13,'#ff70cb');let w=Math.sin(t*18+o.idx)*.32
+ for(let j of [-1,1]){oval(x+j*3.8,y-2,4.2,1.8,'#ffe6fc',-j*(.6+w));oval(x+j*3,y+1.7,2.8,1.25,'#ff99e2',j*(.53+w))}
+ star(x,y+2,5,'#ff65ac');dot(x,y-1,2.1,'#fff4be');star(x,y-5,1.8,'white')
 }
-let {x,y,fairy}=o
-if(fairy&&o.trail)for(let j=1;j<o.trail.length;j++){let a=o.trail[j-1],b=o.trail[j];seg(a.x,a.y,b.x,b.y,'#ff98dc55',j*.24)}
-g.translate(x,y);g.scale(reachScale(),reachScale());g.translate(-x,-y)
-if(fairy){
-glow(x,y,13,'#ff70cb');let w=Math.sin(t*18+o.idx)*.32
-for(let j of [-1,1]){oval(x+j*3.8,y-2,4.2,1.8,'#ffe6fc',-j*(.6+w));oval(x+j*3,y+1.7,2.8,1.25,'#ff99e2',j*(.53+w))}
-star(x,y+2,5,'#ff65ac');dot(x,y-1,2.1,'#fff4be');star(x,y-5,1.8,'white')
-}else{
-moonTexture??=lunarSprite()
-g.drawImage(moonTexture,x-12,y-12,24,24)
-}}
+// Keep the physical moons above translucent spell effects and the vignette.
+function drawMoons(){
+ if(!p.skills[0]||!fam.length)return
+ g.save()
+ g.globalAlpha=1
+ g.globalCompositeOperation='source-over'
+ g.translate(X-p.x,Y-p.y)
+ const r=6*reachScale()
+ moonTexture??=lunarSprite()
+ for(const o of fam){
+  if(o.fairy)continue
+  dot(o.x,o.y,r,'#b3d6ff')
+  g.drawImage(moonTexture,o.x-2*r,o.y-2*r,4*r,4*r)
+ }
+ g.restore()
+}
 function shotArt(o){
 if(o.chainMissile)for(let i=1;i<o.trail.length;i++){
  let a=o.trail[i-1],b=o.trail[i];seg(a.x,a.y,b.x,b.y,'#ffde8088',.25*i*reachScale())
@@ -4012,7 +4028,7 @@ visuals();for(let f of fields)if(f.fall)meteorFlight(f);dangerArt(true);siegeArt
 
 if(p.skills[2]||p.skills[6]||p.skills[12]){g.beginPath();for(let [a,r] of [[face-.21,17],[face,23],[face+.21,17]]){let o=offset(p,a,r);g.lineTo(o.x,o.y)}g.fillStyle='#ffd38b';g.fill()}sunrise();if(p.inv<=0||Math.floor(t*15)%2)wizard(p.x,p.y+Math.sin(t*6),1.38,t,(Math.round(face*4/Math.PI)+8)%8);g.restore()
 if(stick){let s=W/innerWidth,r=Math.max(1,Math.hypot(stick.a,stick.b)*s/17);dot(stick.x*s,stick.y*s,22,'#fff3');dot((stick.x+stick.a/r)*s,(stick.y+stick.b/r)*s,8,'#fff8')}
-let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);waveArt();if(lab&&state==='play')drawLabBossBars();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
+let shade=g.createRadialGradient(X,Y,Math.min(X,Y)*.64,X,Y,Math.hypot(X,Y));shade.addColorStop(0,"#03061c00");shade.addColorStop(1,"#03061c99");g.fillStyle=shade;g.fillRect(0,0,W,H);drawMoons();waveArt();if(lab&&state==='play')drawLabBossBars();if(state==='play')edgeLoot();updateRack();let html=buffLabels()+(t<p.until?'<div style="position:fixed;bottom:14%;left:50%;transform:translateX(-50%);background:#112137e6;border:1px solid #75b6bb;border-radius:6px;padding:8px;color:#91ffdd;text-align:center">'+p.message+'</div>':'')+waveLabel()+'♥ '+fmt(Math.max(0,p.hp))+' / '+p.max+'<i><b style="background:#ff5475;width:'+Math.max(0,100*p.hp/p.max)+'%"></b></i>LV '+p.lv+'　'+(p.lv>=p.cap?"MAX":fmt(p.xp)+" / "+p.need)+'<i><b style="background:#50e6d4;width:'+(p.lv>=p.cap?100:Math.min(100,100*p.xp/p.need))+'%"></b></i>'+treasureBar()+'<center>'+clock()+'<br><span style="font-size:12px">처치 '+kills+'</span></center>'
 
 const fuse=$('liveFuse')
 fuse.hidden=!!lab?.race||state!=='play'||!p.tokens
