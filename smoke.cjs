@@ -5,6 +5,48 @@ a.on('pageerror',e=>{console.error(e);process.exit(1)});a.setDefaultTimeout(2500
 await a.goto(process.env.GAME_URL||require('url').pathToFileURL(process.cwd()+'/outputs/MoonLightMagician.html').href)
 let ev=f=>a.evaluate(f),btn=s=>a.locator(s).first().click()
 await ev(()=>{
+ const check=(ok,msg)=>{if(!ok)throw Error('solar '+msg)}
+ const foe=(x,y,h=1e5)=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h,max:h,r:3})
+ function reset(n,j){
+  enterLab();en=[];p.skills={};labGrant(10,n,j);return p.skills[10]
+ }
+ function step(n){for(let i=0;i<n;i++){t+=.01;magic(.01)}}
+ const s=reset(1),cross=foe(40,0),strong=foe(90,0,2e5),off=foe(40,7)
+ step(24)
+ check(strong.h===strong.max&&fields[0].beams[0].root===strong,'priority and interval')
+ step(1)
+ check(strong.h<strong.max&&cross.h<cross.max&&off.h===off.max,'segment')
+ grantStone(10);step(25)
+ check(off.h<off.max,'stone width')
+ strong.h=0;step(1)
+ check(!s.casting&&s.cd>0&&!fields.length,'no replacement')
+ reset(7,0)
+ const root=foe(80,0,2e5)
+ for(let i=0;i<4;i++)foe(-80,35*i-55,2e5)
+ const side=foe(80,40);foe(110,40);foe(100,-50);foe(100,60)
+ step(25);draw()
+ check(fields[0].beams.length===5&&fields[0].beams[0].branches.length===3,'split count')
+ check(Math.abs(root.max-root.h-2*(side.max-side.h))<.001,'split damage')
+ const hp=side.h;root.h=0;step(25)
+ check(side.h===hp,'split disconnected')
+ const seek=reset(7,1),first=foe(90,0)
+ step(25);first.h=0;step(30)
+ const next=foe(40,40)
+ step(20)
+ check(next.h<next.max,'replacement after gap')
+ step(225)
+ check(!seek.casting&&seek.cd>0,'original expiry')
+ const blaze=reset(7,2)
+ foe(60,0);step(99)
+ check(fields.length===1,'no early fire')
+ step(1);draw()
+ check(fields.some(f=>f.kind==='solarFire'),'fire')
+ step(200)
+ check(!blaze.casting&&blaze.cd>0&&fields.some(f=>f.kind==='solarFire'),'independent cooldown')
+})
+console.log('Solar beam targeting, damage, branches, replacement and burns passed')
+await a.reload()
+await ev(()=>{
  for(const i of [30,16]){
   enterLab();p.skills={};shots=[]
   en=[[0,0],[85,0],[-60,32]].map(([x,y])=>Object.assign(enemy(1,0),{x:p.x+x,y:p.y+y,h:5000,max:5000,r:4}))
@@ -580,7 +622,7 @@ console.log(await ev(()=>{
    }
    if(i===0){if(!s.units.length||s.cd)throw Error('orbit');continue}
    if(i===3){if(!shots.length||s.units[0].cd<=t)throw Error('fairy');continue}
-   if([2,6,9,12,14,17,18,23].includes(i)){
+   if([2,6,9,10,12,14,17,18,23].includes(i)){
      if(!s.casting||s.cd||!fields.length)throw Error('early cooldown '+i)
      en=[]
      for(let n=0;n<1300&&s.casting;n++){t+=.01;magic(.01)}

@@ -532,7 +532,7 @@ const schools=[
 ['비검','검의 장막','가까운 적 방향으로 관통검 +1자루','blade','#e6eaff'],
 ['그림자','그림자 습격','먼 적부터 연속 참격 +1회','slash','#c394ff'],
 ['맹독','독 안개','적의 발밑에 오래 남는 독 구름','pool','#98ee66'],
-['태양','태양 광선','가장 강한 적을 향한 관통 광선','ray','#ffd546'],
+['태양','태양 광선','강한 적에게 고정해 0.25초마다 대상과 광선 경로의 적을 타격합니다. 대상 처치 시 해당 광선이 끊깁니다.','ray','#ffd546'],
 ['달','초승달','돌아오는 달 조각 +1개','return','#91b9ff'],
 ['대지','지진','바라보는 방향으로 연쇄 지진 +1칸','quake','#ecb077'],
 ['가시','가시 덩굴','무작위 적을 묶는 덩굴 +1줄기','root','#59e395'],
@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.48'
+const GAME_VERSION='1.0.49'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2008,7 +2008,7 @@ let base=i===0?.55:i===3?1.05:i===2&&ev==='circle'?3.2:periods[i]
 let factor=hasteFactor()*(resonant(i)&&![0,7,24].includes(i)?.8:1)
 return base*1.25*factor*(ev==='speed'?.5:penalty(ev)?1.3:1)*(p.skills?.[i]?.link?.ok&&i===30?.6:1)
 }
-const sustained=new Set(['cone','wind','pool','quake','well','mine','surf','trail'])
+const sustained=new Set(['ray','cone','wind','pool','quake','well','mine','surf','trail'])
 const projectile=new Set(['missile','fairy','blade','return','shard','nova','seek','bomb','snow','meteor'])
 function cooldownLabel(s){
  if(kingFusion(s))return '왕 퇴장 후'
@@ -2029,6 +2029,7 @@ function finishCasts(){
 function fmt(n){return String(+n.toFixed(2))}
 function schoolPower(i){if(p.retired[i])return 1;return (resonant(i)&&i!==7?1.35:1)*(1+p.mods[0])*(1+.05*save.ranks[i]+(i===save.main?.25:0))*(synced(i)?1.25:1)}
 function damageStats(i,n){
+if(i===10)return [['피해 / 0.25초',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 대상',solarCount(n),'명'],['사거리',rangeOf(i,n),''],['지속 시간',solarLife(n),'초'],['종료 후 쿨타임',skillInterval(i),'초']]
 if(i===24)return [['접촉 피해',(14+4*n)*schoolPower(i)*(1+bonus(0)/100),''],['거울 수',mirrorCount(n),'개'],['공전 반경',rangeOf(i,n),'']]
 if(i==MISSILE)return [['타격 피해',missileDamage(n)*schoolPower(i)*(1+bonus(0)/100),''],['최대 발사 수',missileCount(n),'발'],['사거리',rangeOf(i,n),''],['쿨타임',skillInterval(i),'초']]
 let v=14+n*4
@@ -2206,7 +2207,7 @@ function loadout(){return '<p style="max-width:700px">'+land()[0]+'　·　'+mag
 const shotReach=[49,170,0,140,0,165,160,157,165,147,183,125,0,150,145,0,123,108,160,145,122,173,0,92,160,156,175,154,160,158,145]
 function reachScale(){return 1+p.mods[1]+bonus(8)/100}
 function rangeOf(i,n=1,ev=''){
-let z=i===24?34:i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1+extraCount(12)):shotReach[i]
+let z=i===10?123+12*n:i===24?34:i==0&&ev==1?150:i==2?105+7*n:[4,15,22].includes(i)?78+10*n:i==12?30*(n+1+extraCount(12)):shotReach[i]
 return z*reachScale()
 }
 const reachOf=s=>rangeOf(s.i,s.l,s.ev)
@@ -2503,7 +2504,7 @@ if(s.ev=='burst'){ring(e,24*reachScale(),color(s));for(let a of en)if(a!=e&&visi
 }
 function area(s,o,r,v){stunAt(o,r);ring(o,r,color(s));for(let e of en)if(visibleEnemy(e)&&dist(o,e)<r+e.r)hit(s,e,v)}
 function directPower(s,e,v){
-return s?v*(s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
+return s?v*(s.i!==10&&s.ev&&!penalty(s.ev)?.75:1)*(s.link?(s.link.ok?1.8:1.5):1)*schoolPower(s.i)*(s.ev=='power'||s.ev==='heavyMirror'?2:s.ev=='execute'&&e.h<=e.max*(s.i===7&&resonant(7)?.40:.35)?3:1):v
 }
 function finalPower(e,v,fixed=false,when=t){
 if(!clearing&&e.n==4&&when<bossTime()+2)v*=.3
@@ -2535,6 +2536,7 @@ return Math.atan2(y+v*eta,x+u*eta)
 }
 // Reserve only the next predictable damage tick. Rebuild after movement or expiry.
 function planZone(f){
+if(f.kind==='solar')return
 let {s,kind:k,v,r}=f
 if(k==='meteor'){bookBlast(f,f.secondary?null:s,v*1.6,r,f.l);return}
 if(k==='mine'){
@@ -2679,7 +2681,7 @@ let r=s?reachOf(s):110*reachScale(),life=(r+(s?.i==3?29*reachScale():0))/speed;l
 if(!s&&o.h!=null&&!needed(o))shot.seen.add(o);shots.push(shot);forecastShot(shot)
 }
 
-function beam(s,o,a,r,v){const width=s.i===10&&resonant(10)?10:5;line(o,offset(o,a,r),color(s),width);for(let e of en){if(!visibleEnemy(e))continue;let x=e.x-o.x,y=e.y-o.y,k=x*Math.cos(a)+y*Math.sin(a);if(k>=0&&k<=r&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<e.r+width*reachScale())hit(s,e,v)}}
+function beam(s,o,a,r,v){const width=5;line(o,offset(o,a,r),color(s),width);for(let e of en){if(!visibleEnemy(e))continue;let x=e.x-o.x,y=e.y-o.y,k=x*Math.cos(a)+y*Math.sin(a);if(k>=0&&k<=r&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<e.r+width*reachScale())hit(s,e,v)}}
 function randomOpen(list){
 let pool=list.filter(needed)
 return sample(pool.some(e=>!e.incoming)?pool.filter(e=>!e.incoming):pool)
@@ -2827,8 +2829,97 @@ function assassinEcho(f,age){
  g.restore()
 }
 
+const solarCount=n=>[0,1,2,2,3,4,4,5][n]
+const solarLife=n=>1.25+.25*n
+const solarWidth=()=>5*reachScale()*(resonant(10)?2:1)
+const solarRank=e=>e.n===4?4:e.warden||e.elite||e.group?3:e.hunter?2:e.n===3?1:0
+function solarTargets(s,list){
+ return list.filter(e=>isInRange(s,e)).sort((a,b)=>solarRank(b)-solarRank(a)||b.max-a.max||b.h-a.h||dist(p,a)-dist(p,b))
+}
+function startSolar(s,list,v){
+ const pool=solarTargets(s,list),roots=pool.slice(0,solarCount(s.l))
+ if(!roots.length)return false
+ const beams=roots.map(root=>{
+  const branches=s.ev==='spreadSun'?list.filter(e=>e!==root&&visibleEnemy(e)&&dist(root,e)<=80*reachScale())
+   .sort((a,b)=>dist(root,a)-dist(root,b)).slice(0,3):[]
+  return {root,branches}
+ })
+ addZone({kind:'solar',s,v,beams,x:p.x,y:p.y,r:reachOf(s),l:solarLife(s.l),cd:.25,pulses:0})
+ return true
+}
+function solarSegments(f,visit){
+ for(const {root,branches} of f.beams)if(root?.h>0){
+  visit(p,root,1)
+  for(const e of branches)if(e.h>0)visit(root,e,.5)
+ }
+}
+function solarTick(f,d,targets){
+ f.x=p.x;f.y=p.y
+ const {s,beams}=f,live=new Set(en)
+ let pool
+ for(const beam of beams){
+  if(beam.root?.h>0&&live.has(beam.root)){
+   beam.branches=beam.branches.filter(e=>e.h>0&&live.has(e))
+   continue
+  }
+  beam.root=null;beam.branches=[]
+  if(s.ev==='seekSun'){
+   pool??=solarTargets(s,targets)
+   beam.root=pool.find(e=>!beams.some(b=>b.root===e))
+  }
+ }
+ if(s.ev!=='seekSun'&&!beams.some(b=>b.root)){f.l=0;return}
+ f.cd-=d
+ while(f.cd<=1e-8&&f.l-f.cd>=-1e-8){
+  f.cd+=.25;f.pulses++
+  // Resolve all segments together so overlapping beams cannot multiply damage.
+  const hits=new Map()
+  solarSegments(f,(a,b,k)=>{
+   const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1,w=solarWidth()*(k===1?1:.6)
+   hits.set(b,Math.max(k,hits.get(b)||0))
+   for(const e of targets){
+    if(e===a||e.h<=0||hits.get(e)>=k)continue
+    const u=Math.max(0,Math.min(1,((e.x-a.x)*dx+(e.y-a.y)*dy)/len))
+    if(Math.hypot(e.x-a.x-u*dx,e.y-a.y-u*dy)<=e.r+w/2)hits.set(e,k)
+   }
+  })
+  for(const [e,k] of hits)hit(s,e,f.v*k)
+  if(s.ev==='blazeSun'&&f.pulses%4===0)for(const e of hits.keys()){
+   const power=directPower(s,e,f.v)
+   splash32(s,e,26,power,'#ff9633')
+   zone32(s,e,21,1,'solarFire',power*.4)
+  }
+ }
+ if(f.l<1e-8||s.ev!=='seekSun'&&!beams.some(b=>b.root?.h>0))f.l=0
+}
+function solarArt(f){
+ g.save();g.lineCap='round'
+ solarSegments(f,(a,b,k)=>{
+  const w=solarWidth()*(k===1?1:.6)
+  seg(a.x,a.y,b.x,b.y,'#ff721939',w*2)
+  seg(a.x,a.y,b.x,b.y,'#ff9d28cc',w)
+  seg(a.x,a.y,b.x,b.y,'#fff6a5',w*.64)
+  seg(a.x,a.y,b.x,b.y,'#fff',w*.25)
+  const u=(t*2.8)%1
+  dot(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,w*.48,'#fff')
+  glow(b.x,b.y,w*3,'#ff9c23');star(b.x,b.y,w*1.7,'#fff7bd',t*4)
+ })
+ g.restore()
+}
+function solarFireArt(f){
+ const fade=Math.min(1,f.l*4)
+ g.save();g.globalAlpha=fade
+ glow(f.x,f.y,f.r*1.3,'#ff5f12')
+ dot(f.x,f.y,f.r,'#e840192e')
+ for(let j=0;j<11;j++){
+  const u=(t*2+j*.37)%1,x=f.x+Math.cos(j*2.4)*f.r*.74,y=f.y+Math.sin(j*2.4)*f.r*.51
+  oval(x,y-f.r*u*.5,f.r*.14*(1-u),f.r*.38*(1-u),j%2?'#ff8134':'#ffdf62',.25*Math.sin(j+t*8))
+ }
+ g.restore()
+}
 function cast(s,targets){
 if(p.retired[s.i])return false
+if(s.i===10)return startSolar(s,targets,14+4*s.l)
 let radius=reachOf(s),z=reachScale();let allTargets=targets.filter(e=>isInRange(s,e));targets=allTargets.filter(needed).sort((a,b)=>(a.incoming||0)-(b.incoming||0));if(!targets.length)return false
 let boosted=resonant(s.i),n=s.l,c=color(s),b=targets[0],a=angle(p,b),v=14+n*4,k=schools[s.i][3],far=targets.at(-1),q=sample(targets)
 if(kingFusion(s)){
@@ -2860,7 +2951,6 @@ case 'root':case 'judge':{
 let list=k=='slash'?[...targets].reverse():k=='judge'?[...targets].sort((a,b)=>a.h-b.h):[...targets]
 for(let j=0;j<n+extraCount(s.i)&&list.length;j++){let e=list.splice(k=='root'?Math.floor(R()*list.length):0,1)[0];if(!needed(e)){j--;continue}darkStrike(s.i,e,offset(e,-.7,16),offset(e,Math.PI-.7,16),c,4);hit(s,e,k=='judge'&&e.h<e.max*(boosted?.65:.5)?v*3:v*1.6,k==='judge')}break}
 case 'pool':case 'well':zone(b,38+4*n,3);break
-case 'ray':{let axis=angle(p,targets.reduce((a,b)=>a.h-(a.incoming||0)>b.h-(b.incoming||0)?a:b));beam(s,p,axis,radius,v*2);if(spec(s))for(let j of [-1,1])beam(s,p,axis+j*.25,radius,v);break}
 case 'quake':n+=extraCount(12);if(spec(s))for(let j=1;j<=n;j++)for(let a of [-1,1])zone(offset(p,face+a*.34,30*j*z),19,.4+j*.11,"meteor");for(let j=0;j<n+1;j++)zone(offset(p,face,30*(j+1)*z),29,.1+j*.11,'meteor');break
 case 'mine':zone(p,43+3*n,12);break
 case 'surf':if(spec(s))for(let a of [face,face+Math.PI])zone(p,35+n*4,radius/100,k,a);zone(p,35+n*4,radius/100,k,face+T/4);zone(p,35+n*4,radius/100,k,face-T/4);break
@@ -3205,7 +3295,7 @@ if(delay.length){
   else cast(o.s,targets)
  }
 }
-for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k==="king"){kingTick(f,targets,d);continue}if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
+for(let f of fields){let {s,r,kind:k,v}=f;f.l-=d;if(k==="solar"){solarTick(f,d,targets);continue}if(k==="king"){kingTick(f,targets,d);continue}if(k=="breath"){breathe(f,d,targets);continue}if(f.secondary){secondaryTick(f,d,targets);continue}if(s.link?.ok&&s.i==23&&f.l<=0)zone32(s,f,46,8,"mine",60);if(spec(s)&&[14,23].includes(s.i)&&f.l<=0&&k!="meteor")area(s,f,r*1.2,v*1.6)
 if(k=='meteor'){if(f.l<=0){area(s,f,r,v*1.6);if(s.link?.ok&&s.i===5){
  if(s.link.b===18){
   const axis=f.r<26*reachScale()?Math.PI/2:0
@@ -3653,6 +3743,8 @@ g.restore()
 }
 
 function fieldArt(f){
+if(f.kind==='solar')return solarArt(f)
+if(f.kind==='solarFire')return solarFireArt(f)
 if(f.kind==='king')return kingArt(f,false)
 if(f.fall){meteorMark(f);return}
 if(f.kind==="wind"||f.kind==="vortex"){cyclone(f);return}if(f.kind==="breath"){flame({...f,l:.35*(1-(t*2%1))});return}let {x,y,s,r,kind:k}=f,c=f.secondary&&s.link?.ok?schools[s.link.b][4]:color(s)
@@ -4392,7 +4484,7 @@ null,null,null,null,
 ['귀검','관통검이 사거리 끝에서 돌아옴'],
 ['잔상 베기','그림자 습격을 0.24초 간격으로 2회 연속 시전'],
 ['부식','독 안개에 맞은 적에게 3초간 지속 피해'],
-['일광 분기','태양 광선 양쪽에 보조 광선 발사'],
+null,
 ['만월','달 조각의 귀환 경로가 폭발'],
 ['단층','주 지진 양옆에 여진 발생'],
 ['씨앗 폭발','덩굴이 묶은 자리에서 가시가 퍼짐'],
@@ -4420,6 +4512,10 @@ if(index>=0){variants[i][index]='spec'+i;effects['spec'+i]=specialties[i]}
 for(let j=0;j<3;j++)if(['freeze','blood'].includes(variants[i][j]))variants[i][j]='echo'
 }
 for(let [k,v] of Object.entries(effects))v[1]+=k==='power'||k==='execute'||k==='burst'?' · 쿨타임 +30%':' · 기본 타격 피해 −25%'
+variants[10]=['spreadSun','seekSun','blazeSun']
+effects.spreadSun=['퍼지는 빛','고정 대상마다 반경 80 안의 적 최대 3명에게 50% 피해의 광선을 연결합니다. 고정 대상이 쓰러지면 갈래도 사라집니다.']
+effects.seekSun=['섬멸하는 태양','고정 대상이 쓰러지면 남은 지속시간 동안 다른 강한 적에게 광선을 연결합니다.']
+effects.blazeSun=['강렬한 태양','1초마다 광선에 맞은 모든 적의 위치에서 폭발이 일어나고 1초간 불길이 남습니다.']
 variants[24][0]='heavyMirror'
 effects.heavyMirror=['중광경','타격 피해 2배 · 공전 주기 +30%']
 variants[24][2]='swiftMirror'
@@ -4473,7 +4569,7 @@ const recipes=[
 [0,1,1,'칠성검진','일곱 비검이 공전하다 적을 추적하고, 돌아온 검부터 다시 벼려집니다.','각 검은 5회까지 관통하며 공진석 장착 시 10회입니다. 추적과 접촉의 기본 피해는 27, 같은 검의 공전 재타격 간격은 0.32초입니다. 다른 적을 우선 추적하되 홀로 남은 적에게는 선회해 돌아갑니다. 귀환 후 검마다 따로 충전되며 꼬리 → 몸통 → 칼끝 순으로 빛납니다.'],
 [29,3,1,'암살','그림자 습격 두 번 후 붉은 눈의 반투명한 분신이 적 뒤에서 목을 벱니다.','0.24초 간격으로 3회 타격합니다. 마지막 참격은 심연의 즉사 확률 5%에 4%p를 더해 대상마다 9% 확률로 즉사시킵니다. 특급과 보스는 즉사에 면역입니다.'],
 [13,1,2,'독가시 정원','독 안개에 붙잡힌 적의 발밑에서 가시가 점점 깊게 자랍니다.','반경 66의 독이 3초간 머물며 매 타격마다 0.7초간 묶습니다. 0.7초 안에 다시 맞으면 가시 피해가 6씩 올라 최대 30이 됩니다. 벗어나면 누적이 풀립니다. 부가 효과 간격 0.075초.'],
-[11,1,2,'일식의 수레','태양 광선이 갈라진 자리에서 초승달 두 개가 양쪽으로 벌어졌다 돌아옵니다.','중앙 광선은 양옆 광선의 2배 위력입니다. 초승달은 각각 63 피해로 관통하며 돌아설 때 타격 기록이 초기화돼 같은 적을 한 번 더 벱니다. 부가 효과 간격 0.14초.'],
+[11,1,2,'일식의 수레','태양 광선이 갈라진 자리에서 초승달 두 개가 양쪽으로 벌어졌다 돌아옵니다.','고정 대상마다 주변 최대 3명에게 위력 50%의 광선이 이어집니다. 초승달은 각각 63 피해로 관통하며 돌아설 때 타격 기록이 초기화돼 같은 적을 한 번 더 벱니다. 부가 효과 간격 0.14초.'],
 [10,2,1,'월식의 칼날','적을 통과한 달 조각이 비행 궤도와 직각으로 빛을 쏩니다.','달 조각은 최대 7개가 왕복합니다. 적중하면 반경 28에 타격의 55% 피해를 주고, 양옆 길이 100의 광선으로 각각 56 피해를 줍니다. 귀환 중에는 광선이 45° 기울어집니다. 부가 효과 간격 0.14초.'],
 [22,2,3,'지축 역전','세 갈래로 벌어진 단층이 주변 적을 폭심으로 끌어당깁니다.','중앙 8회와 양옆 각 7회의 지진이 순서대로 터집니다. 적중 시 반경 57 안에 55 피해를 주고 최대 33만큼 끌어와 다음 지진에 겹칩니다. 0.55초 안에 폭심이 다시 되면 반경 23에 30 피해가 추가됩니다. 부가 효과 간격 0.075초.'],
 [9,2,1,'맹독의 뿌리','뿌리가 적을 묶고 그 자리에 피어난 독이 뒤따르는 적에게 번집니다.','최대 7명을 1초간 묶고 0.25초 뒤 재시전합니다. 반경 41의 독밭은 2초간 유지되며 묶인 적에게는 독밭 피해가 50% 증가합니다. 부가 효과 간격 0.075초.'],
