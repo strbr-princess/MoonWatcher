@@ -1951,7 +1951,7 @@ function raceEnd(){
  <button class="ghost" onclick="labPanel()">실험실 설정</button><button onclick="raceStart()">다시 측정</button></section>`)
 }
 
-const GAME_VERSION='1.0.46'
+const GAME_VERSION='1.0.47'
 function menu(){hatClicks=hatToast=hatFlash=0;let day=dayData();if(checkFeats(day))persist();panel('menu','<div style="height:35vh"></div><small>Moon Light Magician</small>'+(feats.title!=null?'<div class=title44>✦ '+milestones[feats.title][2]+' ✦</div>':'')+'<h1>달빛 마법사</h1><p>첫 지역 15분 · 이후 30분에 등장하는 마법사를 쓰러뜨리세요</p><div class=menuBtns><button class=ghost onclick="dex()">도감</button><button class=ghost onclick="shop()">상점</button><button onclick="prep()">학파 연구</button><button onclick="atlas()">지역 선택 ▶</button></div><button class="ghost taskMenu" onclick="tasks()">일일 도전과제　'+Object.keys(day.paid).length+'/7　·　업적</button><div class=cloudActions><button class=ghost onclick="enterLab()">개발자 실험실</button><button class=ghost onclick="cloudMenu(&quot;upload&quot;)">↑ 클라우드 업로드</button><button class=ghost onclick="cloudMenu(&quot;download&quot;)">↓ 클라우드 내려받기</button></div><footer>WASD · 방향키 · 드래그 이동　 /　자동 공격　 /　F 배속</footer><span class="gameVersion">v'+GAME_VERSION+'</span>')}
 function bossTime(stage=mapStage){return stage===1?900:1800}
 const ELITE_INTERVAL=300,BASE_CAP=100
@@ -2440,7 +2440,14 @@ function enemy(n,r){let a=R()*T,h=[0,9,12,46,24000][n]*(n==4?1+.17*(mapStage-1):
 function clock(){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
 
 pause.onclick=toggle
-onkeydown=e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyF'&&state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();speedUp()}if(['Escape','KeyP'].includes(e.code))toggle();if(e.code=='KeyM')sound=!sound;if(state=='relic'&&['1','2','3'].includes(e.key))takeRelic(+e.key-1);else if(state=='evolve'&&['1','2','3'].includes(e.key))evolvePick(Object.values(p.skills).find(s=>s.l==7&&!s.ev).i,+e.key-1);else if(state=='up'&&['1','2','3','4'].includes(e.key))pick(+e.key-1);if(e.code=='Enter'&&['menu','end'].includes(state)){e.preventDefault();atlas()}}
+onkeydown=e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;keys[e.code]=1;if(e.repeat)return
+if(state==='box'&&!unlockNotice.open&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(/^Numpad[123]$/.test(e.code)||/^[123]$/.test(e.key))){
+ e.preventDefault()
+ const button=ui.querySelectorAll('.loot43 .actions43')[Number(e.code.startsWith('Numpad')?e.code.slice(-1):e.key)-1]?.querySelector('button')
+ if(button&&!button.disabled)button.click()
+ return
+}
+if(e.code==='KeyF'&&state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();speedUp()}if(['Escape','KeyP'].includes(e.code))toggle();if(e.code=='KeyM')sound=!sound;if(state=='relic'&&['1','2','3'].includes(e.key))takeRelic(+e.key-1);else if(state=='evolve'&&['1','2','3'].includes(e.key))evolvePick(Object.values(p.skills).find(s=>s.l==7&&!s.ev).i,+e.key-1);else if(state=='up'&&['1','2','3','4'].includes(e.key))pick(+e.key-1);if(e.code=='Enter'&&['menu','end'].includes(state)){e.preventDefault();atlas()}}
 onkeyup=e=>keys[e.code]=0;onblur=()=>{keys={};stick=null}
 // Keep browser selection and long-press menus out of movement gestures.
 for(const type of ['selectstart','dragstart','contextmenu']){
@@ -4260,7 +4267,7 @@ a.exchange=Math.ceil(p.need*[.2,.45,.9,2,3][a.g]);items.push(a)
 }
 if(p.auto&&!p.warpRewards){acquire(routeItems(items)[0]);return true}
 p.box={items,count:0}
-panel('box','<div class="sheet market chest43"><div class=row><strong>정예 아티팩트 상자'+(p.warpRewards?' · 남은 상자 '+p.chests.length:'')+'</strong><b id=chestBalance></b></div><small>한 번 눌러 선택 · 같은 카드 또는 같은 경험치 버튼을 다시 눌러 확정</small><p id=steps43></p><div class="stock loot43">'+items.map((a,j)=>'<div class="prize tier'+a.g+'" style="--ink:'+inks[a.g]+'">'+faceItem(a)+'<div class=actions43></div></div>').join('')+'</div><p id=hint43></p><button id=close43 onclick="finishBox()">'+(p.warpRewards?'다음으로':'전투 계속')+'</button></div>')
+panel('box','<div class="sheet market chest43"><div class=row><strong>정예 아티팩트 상자'+(p.warpRewards?' · 남은 상자 '+p.chests.length:'')+'</strong><b id=chestBalance></b></div><small>숫자키 1~3 또는 카드로 선택 · 같은 키나 카드를 다시 누르면 획득 · 경험치 교환은 해당 버튼 두 번</small><p id=steps43></p><div class="stock loot43">'+items.map((a,j)=>'<div class="prize tier'+a.g+'" style="--ink:'+inks[a.g]+'">'+faceItem(a)+'<div class=actions43></div></div>').join('')+'</div><p id=hint43></p><button id=close43 onclick="finishBox()">'+(p.warpRewards?'다음으로':'전투 계속')+'</button></div>')
 refreshBox()
 return true
 }
@@ -4273,7 +4280,7 @@ ui.querySelectorAll('.actions43').forEach((node,j)=>{
 let a=items[j]
 if(a.done){node.textContent='✓ '+a.done;node.parentNode.classList.add('taken43');return}
 let price=cost?'◆ '+cost+' · ':'무료 · '
-node.innerHTML='<button '+(low?'disabled':'')+' onclick="takeBox('+j+',false)">'+price+'획득</button><button class=ghost '+(low||p.lv>=p.cap?'disabled':'')+' onclick="takeBox('+j+',true)">'+price+'경험치 +'+a.exchange+'</button>'
+node.innerHTML='<button '+(low?'disabled':'')+' onclick="takeBox('+j+',false)">['+(j+1)+'] '+price+'획득</button><button class=ghost '+(low||p.lv>=p.cap?'disabled':'')+' onclick="takeBox('+j+',true)">'+price+'경험치 +'+a.exchange+'</button>'
 })
 $('hint43').textContent=count===3?'세 가지 보상을 모두 받았습니다.':low?'다음 보상까지 보석 '+(cost-p.wallet)+'개가 부족합니다.':count?'남은 보상을 추가로 선택하거나 전투를 계속하세요.':'원하는 카드 한 장을 골라 획득하거나 경험치로 교환하세요.'
 $('close43').hidden=!count
